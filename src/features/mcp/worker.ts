@@ -1,12 +1,14 @@
 // Remote control's place in the background worker. Everything real loads on demand (gate.ts).
 import { answer, type WorkerModule } from "../../core/worker";
-import { mcpBusy, mcpInstalled, mcpMessage, mcpPermission, mcpStart } from "./gate";
+import { mcpBusy, mcpInstalled, mcpMessage, mcpPermission, mcpStart, mcpVpn } from "./gate";
 import { MCP_AGAIN, MCP_RPC, MCP_SHARE, mcpAsk, type McpStatus, mcpShare } from "./messages";
+import { provideVpn } from "./public";
 
 const NO: McpStatus = { ok: false, error: "The MCP helper did not accept the request." };
 export const worker: WorkerModule = {
   /** The browser asks for the permission in the panel, which it may close: the answer is an event here. */
   top() {
+    provideVpn(mcpVpn);
     chrome.permissions?.onAdded?.addListener((p) => void mcpPermission(true, p).catch(() => undefined));
     chrome.permissions?.onRemoved?.addListener((p) => void mcpPermission(false, p).catch(() => undefined));
   },

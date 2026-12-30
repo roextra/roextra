@@ -110,7 +110,8 @@ Read but not owned: `roxtra.settings`; `rx.pt.uid` and `rx.us.mark` (core identi
 | `switch` | yes | yes | `id, force?, from?` -> reloaded, userId, name, displayName |
 | `unlock` | yes | yes | `pass` |
 | `saveCurrent` | yes | yes | `from?` -> action, account |
-| `addAnother` | **no** | yes | saves, signs out locally, opens `/login` in that tab |
+| `addAnother` | yes, with `vpn` | yes | saves, signs out locally, connects that VPN location (none from the window), opens `/login` in that tab, or a new one from the page |
+| `vpn`, `chooseVpn` | yes | **no** | the VPN locations on this PC; which one an account uses ([VPN.md](../../VPN.md)) |
 | `preview`, `confirmAdd`, `cancelPending` | yes | no | `cookie` -> ticket, info, already, full; then `ticket` |
 | `patch`, `move`, `remove` | yes | no | `id` + `label`/`color`, or `dir` -1/1 -> accounts |
 | `setLock`, `changeLock`, `lockNow`, `wipe` | yes | no | `pass`; `old, pass` |

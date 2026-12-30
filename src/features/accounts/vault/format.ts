@@ -8,6 +8,8 @@ export type Account = {
   id: string; userId: number; name: string; displayName: string; avatar: string; label: string; color: string; added: number;
   /** From an import; no switch has confirmed it yet. */
   unverified?: true;
+  /** The VPN location this account uses (scripts/vpn.ps1). None: your own address. */
+  vpn?: string;
   /** Plain login from before passphrases were required. Read, never written. */
   cookie?: string;
   enc?: Sealed;
@@ -33,6 +35,8 @@ const clip = (v: unknown, n: number): string => (typeof v === "string" ? v.repla
 
 /** The user's own word for an account. */
 export const cleanLabel = (v: unknown): string => (typeof v === "string" ? v.replace(/[\s\x00-\x1F\x7F<>]+/g, " ").trim().slice(0, 24) : "");
+/** "" for none. The names scripts/vpn.ps1 makes. */
+export const cleanVpn = (v: unknown): string => typeof v === "string" && /^[\w-]{1,28}$/.test(v) ? v : "";
 const SWATCHES = ["#e0634b", "#e2a13c", "#5aa75a", "#3fa7a0", "#8a8f99", "#c46aa0", "#a8844f", "#6f9fd8"] as const;
 /** It goes into a style: only #rrggbb ever comes out. `i`: the account's place in the list. */
 export const cleanColor = (v: unknown, i = 0): string => (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : SWATCHES[i % SWATCHES.length] ?? SWATCHES[0]);
@@ -93,7 +97,7 @@ function readAccount(a: unknown, i: number): Account | null {
   const plain = checkCookie(a.cookie), login = isSealed(a.enc) ? { enc: { iv: a.enc.iv, ct: a.enc.ct } } : plain.ok ? { cookie: plain.value } : null;
   return login && {
     id: a.id, ...cleanProfile({ ...a, userId: a.userId }), label: cleanLabel(a.label), color: cleanColor(a.color, i),
-    added: typeof a.added === "number" && Number.isFinite(a.added) ? a.added : 0, ...(a.unverified === true ? { unverified: true } : {}), ...login,
+    added: typeof a.added === "number" && Number.isFinite(a.added) ? a.added : 0, ...(a.unverified === true ? { unverified: true } : {}), ...(cleanVpn(a.vpn) ? { vpn: cleanVpn(a.vpn) } : {}), ...login,
   };
 }
 /** What is stored, checked. Throws Damaged when the whole can't be trusted: another version, no list, or logins without a readable lock.
@@ -122,7 +126,7 @@ export function putAccount(v: Vault, a: Account): Put {
   const old = v.accounts.find((x) => x.userId === a.userId);
   if (!old) return v.accounts.length >= MAX_ACCOUNTS ? { ok: false, why: `You can keep up to ${MAX_ACCOUNTS} accounts. Remove one first.` } : { ok: true, vault: { ...v, accounts: [...v.accounts, a] }, action: "added", account: a };
   const { cookie: _c, enc: _e, unverified: _u, ...keep } = old;
-  const account: Account = { ...keep, name: a.name, displayName: a.displayName, avatar: a.avatar || old.avatar, ...(a.unverified ? { unverified: true } : {}), ...(a.enc ? { enc: a.enc } : a.cookie ? { cookie: a.cookie } : {}) };
+  const account: Account = { ...keep, name: a.name, displayName: a.displayName, avatar: a.avatar || old.avatar, ...(a.unverified ? { unverified: true } : {}), ...(a.vpn ? { vpn: a.vpn } : {}), ...(a.enc ? { enc: a.enc } : a.cookie ? { cookie: a.cookie } : {}) };
   return { ok: true, vault: { ...v, accounts: v.accounts.map((x) => x === old ? account : x) }, action: "updated", account };
 }
 /** Gone with its login, also from records we could not read. */
@@ -132,6 +136,8 @@ export function dropAccount(v: Vault, id: string): Vault {
 }
 export const patchAccount = (v: Vault, id: string, p: { label?: unknown; color?: unknown }): Vault => ({ ...v, accounts: v.accounts.map((a, i) => a.id !== id ? a
   : { ...a, ...(p.label === undefined ? {} : { label: cleanLabel(p.label) }), ...(p.color === undefined ? {} : { color: cleanColor(p.color, i) }) }) });
+/** "": no VPN. */
+export const setAccountVpn = (v: Vault, id: string, vpn: string): Vault => ({ ...v, accounts: v.accounts.map((a) => { if (a.id !== id) return a; const { vpn: _, ...rest } = a; return vpn ? { ...rest, vpn } : rest; }) });
 /** Move one item to another index, clamped. A bad `from` changes nothing. */
 export function reorder<T>(list: readonly T[], from: number, to: number): T[] {
   const out = list.slice();

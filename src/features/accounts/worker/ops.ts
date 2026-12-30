@@ -5,15 +5,16 @@ import { forget as forgetViewer, readSettings } from "../../../core/worker";
 import type { AccountsForMcp, AccountPick } from "../public";
 import { loginOf, makeLock, passphraseProblem, relock, seal, toB64, unlockKey, unseal } from "../vault/crypto";
 import {
-  type Account, AcctError, checkCookie, Damaged, dropAccount, makeAccount, MAX_ACCOUNTS, moveAccount, packVault, patchAccount, type Profile, type PublicAccount, putAccount, redact, scrub, type Sealed, type Vault, type Who,
+  type Account, AcctError, checkCookie, cleanVpn, Damaged, dropAccount, makeAccount, MAX_ACCOUNTS, moveAccount, packVault, patchAccount, type Profile, type PublicAccount, putAccount, redact, scrub, type Sealed, setAccountVpn, type Vault, type Who,
 } from "../vault/format";
 import { exportJson, parseImport } from "../vault/transfer";
 import { alone, changed, digest, endSwap, getLive, isSwapping, K_BACK, K_MARKER, type Live, loginMark, mustBe, removeLive, together, useState, WWW } from "./login";
 import { headshot, headshots, unsure, whoAmI } from "./roblox";
 import { isOurWindow, mayAsk, ownUrl, PAGE, windowMoved } from "./senders";
 import {
-  answerQuestion, dropQuestion, K_KEY, K_OPEN, K_PENDING, K_VAULT, keyFor, lookAtMarker, namesShown, openKey, type Question, rawVault, readMarker, readVault, recover, renewedFor, savedLogin, tryLogin, unfinished, writeVault,
+  answerQuestion, dropQuestion, K_KEY, K_OPEN, K_PENDING, K_VAULT, keyFor, lookAtMarker, namesShown, openKey, type Question, rawVault, readMarker, readVault, recover, renewedFor, savedLogin, signOut, tryLogin, unfinished, writeVault,
 } from "./swap";
+import { leaving, onNow, vpn, wayFor } from "./vpn";
 
 type Sender = chrome.runtime.MessageSender;
 type Input = Record<string, unknown>;
@@ -59,8 +60,10 @@ async function saveLogin(v: Vault, key: string, live: Live, who: Who, picture = 
   const c = checkCookie(live.value);
   if (!c.ok) throw new AcctError("format", "The current session has an unexpected format, so it was not saved.");
   const a = await sealed(v, picture ? { ...who, avatar: await headshot(who.userId) } : who, c.value, key);
+  // A new account stays with the connection it was logged in through.
+  const on = v.accounts.some((x) => x.userId === who.userId) ? "" : await onNow();
   await mustBe(live.value);
-  const saved = await put(v, a);
+  const saved = await put(v, on ? { ...a, vpn: on } : a);
   if (picture && !saved.account.avatar) refreshPictures([who.userId]);
   return saved;
 }
@@ -96,9 +99,13 @@ async function exactly(v: Vault, key: string, live: Live | null): Promise<Accoun
   return undefined;
 }
 const known = (v: Vault, key: string, live: Live | null) => async () => { const a = await exactly(v, key, live); return a?.unverified ? undefined : a; };
+/** Roblox was not reached and a VPN is on: its server may have died, and that must not hold anybody there. Plain offline stays an error. */
+const stranded = async (e: unknown): Promise<boolean> => !(e instanceof AcctError) && !!await onNow().catch(() => "");
 /** Who the login in the browser is. */
 async function ownerOf(v: Vault, key: string, live: Live | null, mode: "current" | "protect"): Promise<Who | null> {
   try { return await whoAmI(mode, known(v, key, live)); } catch (e) {
+    // A login saved byte for byte and checked before is safe to leave.
+    if (mode === "protect" && await stranded(e)) { const a = await known(v, key, live)(); if (a) return a; throw unsure(); }
     if (!(e instanceof AcctError) || e.code !== "moderated") throw e;
     if (mode === "protect") throw unsure();
     return null;
@@ -167,7 +174,7 @@ async function state(m: Input, sender: Sender): Promise<State> {
 async function nothingToLose(v: Vault, key: string, confirmed?: unknown): Promise<{ live: Live | null; who?: Who }> {
   const live = await getLive();
   if (!live) return { live };
-  const who = await ownerOf(v, key, live, confirmed === null ? "current" : "protect");
+  const who = await ownerOf(v, key, live, confirmed === null ? "current" : "protect").catch(async (e) => { if (confirmed !== null || !await stranded(e)) throw e; return null; });
   if (!who || who.userId === confirmed) return { live };
   const still = (await getLive())?.value === live.value, saved = v.accounts.find((a) => a.userId === who.userId);
   if (saved && still && (await loginOf(saved, key).catch(() => null))?.reveal() === live.value) return { live, who };
@@ -186,10 +193,18 @@ async function reloadTabs(moderated?: boolean, here?: number): Promise<{ reloade
   return { reloaded: done.filter((r) => r.status === "fulfilled").length, of: tabs.length };
 }
 async function swapTo(a: Account, live: Live | null, key: string): Promise<Who> {
-  const who = (await tryLogin(await savedLogin(a.id, key), live, key, a)).who!; // read again: leaving may just have saved a renewed copy
+  const way = await wayFor(await readVault(), a.vpn);
+  const who = (await tryLogin(await savedLogin(a.id, key), live, key, a, way)).who!; // read again: leaving may just have saved a renewed copy
   await forget();
   refreshPictures([who.userId]);
   return who;
+}
+/** Signs out in this browser only, and changes to the connection `way`. */
+async function leave(live: Live | null, key: string, way: string | undefined): Promise<void> {
+  const from = await leaving(way);
+  await mustBe(live?.value);
+  if (from === undefined) await removeLive(live?.value); else await signOut(live, key, from, way!);
+  await forget();
 }
 /** X or Escape while Roblox was asked: that is a no. */
 async function stillOpen(m: Input, sender: Sender): Promise<void> { if (sender.frameId && !await isOurWindow(sender, m.token)) throw new AcctError("sender", "Not allowed."); }
@@ -203,28 +218,45 @@ async function switchTo(m: Input, sender: Sender) {
   const { reloaded } = await reloadTabs(moderated, sender.tab?.id).catch(() => ({ reloaded: 0 })); // the switch itself is done
   return { reloaded, userId, name, displayName, ...(moderated ? { moderated } : {}) };
 }
-/** "Add an account" in the window: save who is signed in, sign out in this browser only (Roblox is not told, so the saved login stays
+/** Which VPN an account uses, "" for none. Is it the one signed in now, its connection changes first, and the choice is saved only when that worked. */
+async function chooseVpn(m: Input) {
+  const { v, key } = await opened(), a = v.accounts.find((x) => x.id === m.id), way = cleanVpn(m.vpn);
+  if (!a) throw new AcctError("missing", "That account is not saved any more.");
+  if (way !== m.vpn) throw bad();
+  if (way && !(await vpn()).locations.includes(way)) throw new AcctError("vpn", "That VPN location is not on this computer any more.");
+  const live = await getLive(), here = live && (await exactly(v, key, live) ?? await ownerOf(v, key, live, "current"));
+  if (live && here?.userId === a.userId) {
+    await tryLogin(live.value, live, key, a, way);
+    await reloadTabs().catch(() => undefined);
+  }
+  await writeVault(setAccountVpn(await readVault(), a.id, way));
+  return {};
+}
+/** "Add an account" in the window, and "Log in to another account" on the Accounts page: save who is signed in, sign out in this browser only (Roblox is not told, so the saved login stays
  *  good) and open the sign-in page in that tab. When saving fails nothing is signed out. */
 async function addAnother(m: Input, sender: Sender) {
   const { v, key } = await opened(), live = await getLive(), who = live && await ownerOf(v, key, live, "protect");
   if (live && who) await saveLogin(v, key, live, who);
   await stillOpen(m, sender);
   await mustBe(live?.value);
-  await removeLive(live?.value);
-  await forget();
-  await chrome.tabs.update(sender.tab!.id!, { url: WWW + "login" });
+  // `id`: to log in to that saved account again, so through its own location
+  const now = await readVault(), way = await wayFor(now, cleanVpn(m.vpn) || now.accounts.find((a) => a.id === m.id)?.vpn);
+  await leave(live, key, way); // no sign-in page before the right connection is there
+  await stayHere();
+  if (sender.frameId) await chrome.tabs.update(sender.tab!.id!, { url: WWW + "login" });
+  else await chrome.tabs.create({ url: WWW + "login" });
   return {};
 }
 
 // ── add by cookie: first a check that shows whose it is, then a separate yes ──
-type Pending = { ticket: string; enc: Sealed; info: Profile; t: number };
+type Pending = { ticket: string; enc: Sealed; info: Profile; t: number; vpn?: string };
 async function preview(m: Input) {
   const { v, key } = await opened(), c = checkCookie(m.cookie);
   if (!c.ok) throw new AcctError("format", c.why);
-  const { who, value } = await tryLogin(c.value, await getLive(), key);
+  const way = cleanVpn(m.vpn), { who, value } = await tryLogin(c.value, await getLive(), key, undefined, await wayFor(v, way));
   if (!who) throw new AcctError("invalid", "Roblox couldn't verify this login. Log in on Roblox to check the account.");
   const info: Profile = { ...who, avatar: await headshot(who.userId) }, ticket = crypto.randomUUID();
-  await chrome.storage.session.set({ [K_PENDING]: { ticket, enc: await seal(key, value, "preview:" + ticket), info, t: Date.now() } satisfies Pending });
+  await chrome.storage.session.set({ [K_PENDING]: { ticket, enc: await seal(key, value, "preview:" + ticket), info, t: Date.now(), ...(typeof m.vpn === "string" ? { vpn: way } : {}) } satisfies Pending });
   const already = v.accounts.some((a) => a.userId === info.userId);
   return { ticket, info, already, full: !already && v.accounts.length >= MAX_ACCOUNTS };
 }
@@ -239,7 +271,10 @@ async function confirmAdd(m: Input): Promise<Saved> {
   const p = await takePending(m.ticket), expired = () => new AcctError("expired", "That check has expired. Paste the cookie and check it again.");
   if (!p) throw expired();
   const { v, key } = await opened(), cookie = await unseal(key, p.enc, "preview:" + p.ticket).catch(() => { throw expired(); });
-  return put(v, await sealed(v, p.info, cookie, key));
+  const had = v.accounts.some((a) => a.userId === p.info.userId); // then its own location stays until the new one worked
+  const saved = await put(v, { ...await sealed(v, p.info, cookie, key), ...(p.vpn && !had ? { vpn: p.vpn } : {}) });
+  if (p.vpn !== undefined) await chooseVpn({ id: saved.account.id, vpn: p.vpn }); // it may be the one signed in
+  return saved;
 }
 
 // ── the list. Labels and order are no secret, so these work while locked ──
@@ -358,7 +393,7 @@ async function importAll(m: Input) {
     // A file can claim any name for any login, so it never replaces one we have.
     if (v.accounts.some((a) => a.userId === it.profile.userId)) { duplicates++; continue; }
     if (v.accounts.length >= MAX_ACCOUNTS) { skipped++; continue; }
-    v = { ...v, accounts: [...v.accounts, { ...await sealed(v, it.profile, it.cookie, key), label: it.label, color: it.color, unverified: true }] };
+    v = { ...v, accounts: [...v.accounts, { ...await sealed(v, it.profile, it.cookie, key), label: it.label, color: it.color, ...(it.vpn ? { vpn: it.vpn } : {}), unverified: true }] };
     added++;
   }
   if (added) await writeVault(v);
@@ -368,6 +403,7 @@ async function importAll(m: Input) {
 // ── who asks, and what comes back ──
 export const OPS: Record<string, (m: Input, sender: Sender) => Promise<object>> = {
   state, switch: switchTo, unlock, saveCurrent, addAnother, preview, confirmAdd, cancelPending: async (m) => { await takePending(m.ticket); return {}; },
+  vpn: () => vpn(), chooseVpn,
   patch: (m) => edit(m, (v, id) => patchAccount(v, id, m)), move: async (m) => move(m), remove: (m) => edit(m, dropAccount), dropUnreadable,
   setLock, changeLock, removeLock, lockNow, wipe, exportAll, importAll, resetRecovery,
   resolveRecovery: async (m) => { await answerQuestion(m.ticket, m.action); await forget(); return {}; },
@@ -433,24 +469,27 @@ async function enter(o: AccountPick & { force?: boolean }, forNow = false): Prom
     return { live: await getLive(), who: undefined };
   });
   // Already there: writing the saved copy again could undo a renewal.
-  const stay = here?.userId === a.userId && !a.unverified;
+  const way = await wayFor(v, a.vpn), on = way === undefined ? undefined : await onNow();
+  const stay = here?.userId === a.userId && !a.unverified && on === way;
   if (stay) await mustBe(live?.value);
   const away = forNow && here?.userId !== a.userId;
-  if (away) await chrome.storage.local.set({ [K_BACK]: { from: a.userId, to: here?.userId ?? null, t: Date.now() } satisfies Back });
+  if (away) await chrome.storage.local.set({ [K_BACK]: { from: a.userId, to: here?.userId ?? null, t: Date.now(), ...(on === undefined ? {} : { vpn: on }) } satisfies Back });
   const who = stay ? here : await swapTo(a, live, key).catch(async (e) => { if (away) await stayHere(); throw e; });
   return { a, who, ...(here ? { here } : {}) };
 }
-type Back = { from: number; to: number | null; t: number };
+/** `vpn`: the connection from before, for when nobody was signed in. A saved account comes back through its own. */
+type Back = { from: number; to: number | null; t: number; vpn?: string };
 const stayHere = (): Promise<void> => chrome.storage.local.remove(K_BACK).catch(() => undefined);
 /** Ends acting as another account: who was there before comes back, or nobody. It is written down before the switch, so that a worker that dies in
  *  between does it at its next start. Not when somebody else has signed in since, and not after an hour: by then it is the login the user knows. */
 async function goBack(): Promise<void> {
   const b = (await chrome.storage.local.get(K_BACK))[K_BACK] as Back | undefined;
   if (!b) return;
-  const v = await readVault(), key = await keyFor(v), live = await getLive(), who = live && await ownerOf(v, key, live, "current");
+  const v = await readVault(), key = await keyFor(v), live = await getLive();
+  const who = live && (await known(v, key, live)() ?? await ownerOf(v, key, live, "current")); // its own VPN may have died: then Roblox can't say it
   if (Date.now() - b.t < 3_600_000 && (!who || who.userId === b.from)) {
     if (b.to) await enter({ userId: b.to });
-    else { const { live: now } = await nothingToLose(v, key); await removeLive(now?.value); await forget(); }
+    else { const { live: now } = await nothingToLose(v, key); await leave(now, key, b.vpn); }
   }
   await stayHere();
 }

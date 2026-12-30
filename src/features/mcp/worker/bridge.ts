@@ -143,6 +143,14 @@ export async function revoked(): Promise<void> {
   close(true);
   await remember(false);
 }
+/** The VPN locations on this computer, and with `use` a change of which one is connected ("": none). Throws the helper's own short word for what went wrong. */
+export async function vpn(use?: string): Promise<Obj> {
+  if (!port && !(await now()).ok) throw new Error("not connected");
+  if (!port) throw new Error("not connected");
+  const r = await send("vpn", use === undefined ? {} : { use }, 40_000);
+  if (r.ok !== true) throw new Error(typeof r.error === "string" ? r.error : "no answer");
+  return r;
+}
 export const shareFrom = (m: unknown, sender: chrome.runtime.MessageSender): Promise<McpStatus> => share(shareRequest(m, sender, chrome.runtime.id));
 async function share(snapshot: RoleSnapshot | null): Promise<McpStatus> {
   if (!snapshot) return NOT_SHARED;

@@ -17,3 +17,14 @@ export const mcpCall = (op: "connect" | "status" | "disconnect" | "clearLog"): P
 /** Hand the report on two roles to the helper on this computer. Only from the Configure page of that same community, and only on a real press.
  *  Errors come back as fixed text that can be shown as it is. */
 export const shareSnapshot = (snapshot: RoleSnapshot): Promise<McpStatus> => ask(() => send(mcpShare, { snapshot }), "The MCP helper did not accept this report.");
+
+// ── the VPN on this computer, for the worker part of saved accounts. Never usable from a page ──
+/** `on`: the location Roblox is reached through now, "" for none. `game`: the Roblox app is open. */
+export type Vpn = { locations: string[]; on: string; game: boolean };
+type UseVpn = (use?: string) => Promise<Vpn>;
+// On the worker's own global, which no page can reach: a part of the worker that loads on demand has its own copy of this file.
+const here = globalThis as { __rxVpn?: UseVpn };
+/** For Remote control's own worker part. */
+export const provideVpn = (f: UseVpn): void => { here.__rxVpn = f; };
+/** Without `use` it only looks. With it: connects that location, or none for "". Throws when the helper is not connected, or could not do it. */
+export const useVpn: UseVpn = async (use) => { if (!here.__rxVpn) throw new Error("not connected"); return here.__rxVpn(use); };

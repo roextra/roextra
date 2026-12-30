@@ -9,7 +9,7 @@ li{background:var(--rx-surface-0)}li+li{box-shadow:0 -1px 0 var(--rx-line)}
 .top .face{border-radius:50%;box-shadow:0 0 0 2px var(--rx-surface-0),0 0 0 4px var(--c,transparent)}
 .top .who>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .marks{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
-.top .ax-switch{min-width:84px}
+.top .ax-switch{min-width:84px}.top .ax-vpn{max-width:140px}
 .grip{display:grid;place-items:center;width:28px;height:40px;padding:0;border:0;border-radius:var(--rx-r1);background:none;color:var(--rx-text-muted)}
 .edit{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:var(--rx-s3);padding:4px 0 var(--rx-s4) 40px}
 .cap{margin-bottom:6px;font-weight:600;color:var(--rx-text-strong)}

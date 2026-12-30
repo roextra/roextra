@@ -14,7 +14,7 @@ export function mayAsk(sender: Sender, op: string): boolean {
   if (!sender.url || !URL.canParse(sender.url)) return false;
   const u = new URL(sender.url), own = new URL(chrome.runtime.getURL("/")), framed = !!sender.frameId;
   if (u.protocol !== own.protocol || u.host !== own.host) return false; // a frame opened at its secret address still reports this one
-  if (u.pathname === PAGE) return !framed && op !== "addAnother";
+  if (u.pathname === PAGE) return !framed;
   return u.pathname === FRAME && framed && FRAME_OPS.has(op) && !!sender.tab?.url?.startsWith(WWW);
 }
 

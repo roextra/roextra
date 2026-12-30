@@ -44,6 +44,17 @@ export async function whoAmI(mode: "current" | "protect" | "switch" = "current",
   if (typeof j?.id !== "number" || !Number.isSafeInteger(j.id) || j.id <= 0 || typeof j.name !== "string") return unknown();
   return { userId: j.id, name: j.name, displayName: typeof j.displayName === "string" ? j.displayName : j.name };
 }
+/** The browser itself gets answers from Roblox, whatever they say. Right after the connection changed its requests fail for up to 4 seconds
+ *  (measured 2026-12-29), and one it had open before may still answer once: so two good ones in a row, a second apart. */
+export async function steady(): Promise<void> {
+  const end = Date.now() + 15_000;
+  for (let good = 0; ;) {
+    good = await fetch(WHO, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(3000) }).then(() => good + 1, () => 0);
+    if (good === 2) return;
+    if (Date.now() > end) throw new Error("no connection");
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
 /** By user id. Without those that have none in time: a picture never holds anything up for long. */
 export async function headshots(ids: readonly number[], ms: number): Promise<Map<number, string>> {
   try {
