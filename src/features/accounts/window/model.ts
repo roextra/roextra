@@ -24,6 +24,7 @@ export function switcher(o: { ask: Ask; manage(): void; show(view: View): void; 
     running = true; o.busy(true, at);
     try { await run(); } catch (e) { failed(e as Refusal); } finally { running = false; o.busy(false, at); const l = late; late = null; l?.(); }
   }
+  let aim = ""; // the account of the last switch
   const refresh = (label: string, main = false) => act(label, load, { main });
 
   function failed(e: Refusal): void {
@@ -34,7 +35,7 @@ export function switcher(o: { ask: Ask; manage(): void; show(view: View): void; 
     if (code === "restore") return say("Recovery is unfinished. Open Manage accounts to review the backup.", true, manage(undefined, true));
     if (code === "damaged") return say(message, true, manage(undefined, true));
     // dead or blocked: only a real sign-in helps, and Roblox shows a ban notice right after it
-    if (code === "expired" || code === "moderated") return say(message, true, act("Log in to that account", () => o.ask("addAnother"), { main: true }), refresh("Back to accounts"));
+    if (code === "expired" || code === "moderated") return say(message, true, act("Log in to that account", () => o.ask("addAnother", { id: aim }), { main: true }), refresh("Back to accounts"));
     if ((code === "locked" || code === "off") && st) { st = code === "locked" ? { ...st, unlocked: false } : { ...st, enabled: false }; return draw(message); }
     if (code === "locked" || code === "off") return say(message, true, manage());
     const names = e.current ? [`${nameOf(e.current)} (@${e.current.name})`] : [];
@@ -43,6 +44,7 @@ export function switcher(o: { ask: Ask; manage(): void; show(view: View): void; 
   }
 
   const switchTo = (at: Action | Row, a: PublicAccount, how: "save" | "force" | "" = "") => go(at, async () => {
+    aim = a.id;
     if (how === "save") await o.ask("saveCurrent", { from: st?.current?.userId });
     try { await o.ask("switch", { id: a.id, force: how === "force", from: st?.current?.userId ?? null }); }
     catch (e) {

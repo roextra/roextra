@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { Bad, parseSnapshot } from "../agent.mjs";
 import { guestNames } from "./guests-file.mjs";
 import { HOST_FILE, connect, disconnect, inLink, isObj, link, linkExists, load, onlyKeys, quietRm, readBridge, replaceFile, status } from "./state.mjs";
+import { look, use } from "./vpn.mjs";
 
 const MAX_FRAME = 2 * 1024 * 1024, MAX_LINE = 1024 * 1024; // Chrome takes at most 1 MB per message to the extension
 const RPC_MS = 210_000; // calls may wait behind an account switch, so this is well past the worker's own 105 s
@@ -137,6 +138,12 @@ const OPS = {
     try { replaceFile(inLink(l, "report.json"), report); } catch { throw link() === l ? "could not save" : "not connected"; }
     return status({ link: l, report });
   },
+  /** Without `use` it only looks. Never open to chats: they reach the browser, not these. */
+  async vpn(m) {
+    if (process.platform !== "win32") throw "windows only";
+    if (m.use !== undefined && typeof m.use !== "string") throw "bad request";
+    return { ok: true, ...await (m.use === undefined ? look() : use(m.use)) };
+  },
 };
 /** @param {any} m @returns {Promise<object | null>} null: no answer */
 async function answer(m) {
@@ -151,7 +158,7 @@ async function answer(m) {
   }
   const tag = reqId ? { reqId } : {};
   if (!Object.hasOwn(OPS, op)) return { ok: false, error: "unknown op", ...tag };
-  if (!onlyKeys(m, ["op", "reqId", ...(op === "share" ? ["snapshot"] : [])])) return { ok: false, error: "bad request", ...tag };
+  if (!onlyKeys(m, ["op", "reqId", ...(op === "share" ? ["snapshot"] : op === "vpn" ? ["use"] : [])])) return { ok: false, error: "bad request", ...tag };
   try { return { ...await OPS[op]?.(m), ...tag }; }
   catch (e) { return { ok: false, error: typeof e === "string" ? e : "could not save", ...tag }; }
 }

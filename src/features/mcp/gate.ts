@@ -1,6 +1,7 @@
 // The always loaded part: it knows when the rest is needed. Not connected and nothing asked: nothing else of MCP is loaded.
 import { accountsForMcp } from "./areas";
 import { MCP_AGAIN, MCP_RPC, MCP_SHARE, type McpStatus } from "./messages";
+import type { Vpn } from "./public";
 import { isObj } from "./worker/value";
 
 type Bridge = typeof import("./worker/bridge");
@@ -43,6 +44,12 @@ export async function mcpPermission(granted: boolean, p: chrome.permissions.Perm
   if (!p.permissions?.includes("nativeMessaging")) return;
   const b = await bridge();
   if (granted) await b.connect(); else await b.revoked();
+}
+/** For saved accounts. Not connected: nothing is loaded and nothing is asked. */
+export async function mcpVpn(use?: string): Promise<Vpn> {
+  if ((await chrome.storage.local.get("mcp.connected"))["mcp.connected"] !== true) throw new Error("not connected");
+  const { locations, on, game } = await (await bridge()).vpn(use);
+  return { locations: Array.isArray(locations) ? locations.filter((l) => typeof l === "string") : [], on: typeof on === "string" ? on : "", game: game === true };
 }
 /** The updater waits while a call runs, and for a minute after it. */
 export const mcpBusy = (): boolean => loaded?.mcpBusy() ?? false;

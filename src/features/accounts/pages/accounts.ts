@@ -7,6 +7,7 @@ import { saveSettings } from "../../../core/settings/save";
 import { settingsReady, watchSettings } from "../../../core/settings/store";
 import { button, enter, h, icon, iconButton, mask, mount } from "../../../ui";
 import { avatar, badge, collapse, disclosure, emptyState, reorder, skeleton, swap } from "../../../ui/flow.shared";
+import { openMenu, select } from "../../../ui/float.shared";
 import { colorField, textField } from "../../../ui/forms.shared";
 import { iCheck, iEdit, iGrip, iLock, iPeople, iRefresh, iTrash, iWarn } from "../../../ui/icons";
 import { sortable } from "../../../ui/list.shared";
@@ -37,6 +38,11 @@ document.body.append(host);
 const { box, signal } = mount(host, { css: CSS });
 
 // ── state, and one action at a time ──
+/** The VPN locations on this computer (scripts/vpn.ps1). Without any, and with no account that uses one, nothing about it is shown. */
+let net: { locations: string[]; /** undefined: nobody knows yet, or the helper does not answer. */ on?: string } = { locations: [] };
+const place = (name: string) => name ? name.replaceAll("_", " ") : "No VPN";
+const places = (own = "") => ["", ...new Set([...net.locations, ...(own ? [own] : [])])].map((value) => ({ value, label: place(value) }));
+const lookAtVpn = () => { net = { locations: net.locations }; return ask<typeof net>("vpn").then((n) => { net = n; main?.update(); }, () => {}); }; // no helper: nothing to choose
 let st: State | null = null, broken = "", damaged = false, checking = false, busy = false, again = 0, shown = "", main: Main | null = null, running: Promise<void> | null = null;
 const alert = h("div", { "aria-live": "assertive" }), view = h("div");
 let last: ReturnType<typeof toast> | null = null;
@@ -77,6 +83,7 @@ async function refresh(check: boolean): Promise<void> {
     checking = open && (check || !main || s.likely !== was?.current?.userId);
     st = { ...s, current: checking && (s.likely || !s.signedIn) ? null : was?.current ?? null }; // not saved: nothing says it is another one now, so it stays while Roblox is asked
     draw();
+    if (open) void lookAtVpn();
     if (checking) st = await ask<State>("state");
     if (unsure) problem(null);
     if (!checking) return;
@@ -194,11 +201,15 @@ async function switchTo(b: Button, a: PublicAccount, asked = false): Promise<voi
   if (ask2 && st) { st = { ...st, current: (ask2 as Refusal).current ?? null }; await switchTo(b, a, true); } // somebody else signed in since this page was drawn
 }
 
+const setVpn = (a: PublicAccount, to: string, b: Button | null = null) => act(b, async () => { await ask("chooseVpn", { id: a.id, vpn: to }); return to ? `${named(a)} uses ${place(to)}` : `${named(a)} uses no VPN`; }, { check: true });
+
 function line(first: PublicAccount): Line {
   const face = h("span", { class: "face" }), name = h("div", { class: "who" }), marks = h("span", { class: "marks" });
   const grip = h("button", { type: "button", class: "grip", "data-rx-grip": true }, icon(iGrip));
   const go = button({ label: "Switch", size: "s", onPress: () => void switchTo(go, l.a) });
   go.el.classList.add("ax-switch");
+  const way = select({ label: "VPN", hideLabel: true, size: "s", value: first.vpn ?? "", choices: places(first.vpn), onChange: (to) => void setVpn(l.a, to).then((ok) => { if (!ok) { drawn = ""; main?.update(); } }) });
+  way.el.classList.add("ax-vpn");
   const edit = iconButton({ icon: iEdit, label: "Edit", size: "s", pressed: false, onPress: () => toggle(!!fold.hidden) });
   const save = (p: object) => void act(null, async () => { try { await ask("patch", { id: l.a.id, ...p }); } catch (e) { drawn = ""; throw e; } }); // not saved: the row is drawn again with what is
   const label = textField({ label: "Label", maxLength: 24, placeholder: "For example Main", onSubmit: () => label.input.blur(), onSave: (v) => save({ label: v }) });
@@ -213,13 +224,13 @@ function line(first: PublicAccount): Line {
   remove.el.classList.add("ax-remove");
   const fold = h("div", { class: "fold", hidden: true }, h("div", { class: "edit" }, label.el, h("div", null, h("div", { class: "cap" }, "Color"), color.el), remove.el));
   const toggle = (open: boolean) => { edit.set({ pressed: open }); void collapse(fold, open); if (open && !label.el.hidden) label.input.focus({ preventScroll: true }); };
-  const el = h("li", { class: "ax-row", "data-id": first.id, "data-user": first.userId }, h("div", { class: "top" }, grip, face, name, marks, go.el, edit.el), fold);
+  const el = h("li", { class: "ax-row", "data-id": first.id, "data-user": first.userId }, h("div", { class: "top" }, grip, face, name, marks, way.el, go.el, edit.el), fold);
   let drawn = "", pic = "", alias = "";
   const l: Line = { el, a: first, set(a, now, slot) {
     l.a = a;
     const hidden = hides("ownName");
     alias = `Account ${slot}`;
-    const next = JSON.stringify([a, now, hidden, slot]);
+    const next = JSON.stringify([a, now, hidden, slot, net.locations]);
     if (next === drawn) return;
     drawn = next;
     if (pic !== a.avatar + a.displayName) { pic = a.avatar + a.displayName; face.replaceChildren(own(avatar({ name: a.displayName || a.name, src: a.avatar || null, size: 44 }))); }
@@ -231,6 +242,8 @@ function line(first: PublicAccount): Line {
     grip.setAttribute("aria-label", `Move ${target}`); grip.title = "Drag to move. On the keyboard: Space, then the arrows";
     go.el.setAttribute("aria-label", `Switch to ${target}`); go.el.hidden = now;
     edit.set({ label: `Edit ${target}` });
+    way.el.hidden = !a.vpn && !net.locations.length;
+    way.set({ value: a.vpn ?? "", choices: places(a.vpn) });
     if (hidden) label.input.blur(); // finish an active edit before clearing the field
     label.el.hidden = hidden;
     if (!label.input.matches(":focus")) label.set({ value: hidden ? "" : a.label, disabled: hidden });
@@ -246,6 +259,12 @@ function mainView(): Main {
   const save = press("Save", "ax-save-cur", keep, { kind: "primary" }), renew = press("Update", "ax-update-cur", keep); // an imported login, or a banned account's, is never replaced without being asked; every other one follows by itself
   const recheck = iconButton({ icon: iRefresh, label: "Check again", onPress: () => void act(null, async () => {}, { check: true }) });
   recheck.el.id = "ax-refresh";
+  /** The account in the browser and the connection don't belong together: signed in by hand, or something else changed the VPN. */
+  const wrong = h("div", { hidden: true, id: "ax-vpn-wrong" }), wrongText = h("span"), mine = () => st?.accounts.find((a) => a.userId === st?.current?.userId);
+  const fix = press("Connect", "ax-vpn-fix", (b) => { const a = mine(); if (a) void setVpn(a, a.vpn ?? "", b); }, { size: "s" });
+  wrong.append(h("p", { class: "line bad" }, icon(iWarn), wrongText, fix.el));
+  const other = press("Log in to another", "ax-vpn-add", (b) => { openMenu(b.el, { label: "Log in to another account through", items: places().map((p) => ({ label: p.label, onPress: () => void act(b, async () => { await ask("addAnother", { vpn: p.value }); return "Log in on the new tab, then come back and press Save"; }, { check: true }) })) }); }, { size: "s" });
+  const scope = h("p", { class: "muted small tip", id: "ax-vpn-scope" }, "The VPN counts for the whole PC: Roblox in this browser, the Roblox app and Studio all go through it. One location at a time, the one of the account that is logged in.");
   now.append(h("span", { class: "face" }), nowText, save.el, renew.el, recheck.el);
 
   const ul = h("ul", { id: "ax-list", "aria-label": "Saved accounts" }), count = h("span", { class: "muted num" }), none = h("div"), odd = h("div"), lines = new Map<string, Line>();
@@ -254,8 +273,8 @@ function mainView(): Main {
     if (id) void act(null, async () => { await ask("move", { id, to }); }); // a refusal draws the old order again
   } });
 
-  const el = h("div", { class: "main" }, now, h("section", null, h("div", { class: "head" }, h("h2", null, "Saved accounts"), count, h("span", { class: "gap" }), st?.open ? null : press("Lock now", "ax-locknow", (b) => void lockNow(b), { size: "s", icon: iLock }).el),
-    ul, none, odd, h("p", { class: "muted small tip" }, "Switching reloads your Roblox tabs. Don't log out on Roblox: that ends the saved login too. Use Add an account in the window on Roblox instead.")),
+  const el = h("div", { class: "main" }, now, wrong, h("section", null, h("div", { class: "head" }, h("h2", null, "Saved accounts"), count, h("span", { class: "gap" }), other.el, st?.open ? null : press("Lock now", "ax-locknow", (b) => void lockNow(b), { size: "s", icon: iLock }).el),
+    ul, none, odd, h("p", { class: "muted small tip" }, "Switching reloads your Roblox tabs. Don't log out on Roblox: that ends the saved login too. Use Add an account in the window on Roblox instead."), scope),
   h("section", { class: "more" }, addPart(), passPart(!!st?.open), backupPart()));
   let shown = "";
   function update(): void {
@@ -272,6 +291,9 @@ function mainView(): Main {
     }
     save.el.hidden = !cur || !!saved || checking; renew.el.hidden = !saved || !(saved.unverified || s.current?.byNotice) || checking;
     recheck.set({ disabled: checking });
+    const a = checking ? undefined : mine(), off = !!a && net.on !== undefined && (a.vpn ?? "") !== net.on;
+    wrong.hidden = !off; other.el.hidden = scope.hidden = !net.locations.length;
+    if (off) { wrongText.textContent = `Roblox sees this account through ${net.on ? place(net.on) : "your own address"}, but it is set to ${a.vpn ? place(a.vpn) : "no VPN"}.`; fix.set({ label: a.vpn ? "Connect" : "Disconnect" }); }
     count.textContent = `${s.accounts.length} of ${s.max}`;
     const change = () => {
       const keep = new Set(s.accounts.map((a) => a.id));
@@ -298,10 +320,12 @@ const addPart = () => part("ax-add", "Add by cookie", () => {
   const found = h("div"), field = textField({ label: "The .ROBLOSECURITY value", type: "password", placeholder: "Paste it here", onSubmit: () => check(), onInput: () => { field.set({ error: null }); } });
   field.input.id = "ax-cookie"; field.input.removeAttribute("maxlength");
   const go = press("Check this cookie", "ax-check", () => check());
+  let through = net.locations.length ? "" : undefined;
+  const way = net.locations.length ? select({ label: "VPN", value: "", choices: places(), onChange: (v) => { through = v; } }).el : null; // the check itself is a login too
   const clear = () => { void collapse(found, false); };
   const check = () => void act(go, async () => {
     clear();
-    const p = await ask<Preview>("preview", { cookie: field.input.value });
+    const p = await ask<Preview>("preview", { cookie: field.input.value, vpn: through });
     field.set({ value: "" });
     const yes = press(p.full ? "The list is full" : "Save this account", "ax-confirm-add", async (b) => {
       const target = dialogName(p.info);
@@ -315,7 +339,7 @@ const addPart = () => part("ax-add", "Add by cookie", () => {
   });
   found.hidden = true;
   return [h("p", null, "Logging in to Roblox and pressing Save is safer. Use this only when you can't."),
-    warn("This cookie is a login. Whoever has it is that account, without a password or a 2-step check. Only paste one of your own accounts, never one somebody sent you."), field.el, h("div", { class: "row" }, go.el), found];
+    warn("This cookie is a login. Whoever has it is that account, without a password or a 2-step check. Only paste one of your own accounts, never one somebody sent you."), field.el, h("div", { class: "row" }, way, go.el), found];
 });
 const passPart = (open: boolean) => part("ax-pass", open ? "Set a passphrase" : "Change or remove the passphrase", () => {
   const go = () => void act(ok, async () => {

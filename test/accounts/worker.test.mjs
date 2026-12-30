@@ -117,7 +117,7 @@ for (const [why, sender] of [
 ]) for (const op of ops) assert.equal((await ask(sender, op, { id: "abcdef12" })).code, "sender", `${op} must be refused: ${why}`);
 // Fails if the window on roblox.com gains an operation it does not need (erase, export, import, remove, passphrase).
 for (const op of ops.filter((x) => !FRAME_OPS.includes(x))) assert.equal((await ask(FRAME, op, { id: "abcdef12" })).code, "sender", `${op} must be refused in the window`);
-assert.equal((await send("addAnother")).code, "sender", "the sign-in shortcut belongs to the window only");
+// The Accounts page may use it too since 1.4: "Log in to another", with a VPN location. test/accounts/vpn.test.mjs
 assert.equal(JSON.stringify([local.d, session.d, live]), before, "refused requests change nothing");
 assert.equal((await ask({ ...FRAME, id: "other-extension" }, "switch")).code, "sender", "another extension");
 r = await ask(FRAME, "state"); assert.equal(r.ok, true); assert.equal(JSON.stringify(r).includes("A1b2A1b2"), false, "the window never receives a session");

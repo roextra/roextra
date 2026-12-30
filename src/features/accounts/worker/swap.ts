@@ -4,6 +4,7 @@
 //   {had:false, target}        nobody was signed in; `target` is the hash of the login we are about to write
 //   {had:true, target, enc}    somebody was; `enc` is their login, sealed for "restore:<target>"
 //   {..., manual:true}         another sign-in or sign-out was seen: never restore by ourselves again, the user decides
+//   {..., vpn:"Canada"}         the connection was changed too, from this one ("": none): it goes back before the login does
 //   {had:true, value}          from old versions, plain text; sealed as soon as we have a key
 // The marker goes away only when the browser holds the right login again. While it exists, loginMark() answers null.
 import { hides, readSettings } from "../../../core/worker";
@@ -11,6 +12,7 @@ import { seal, unseal, keyFits, loginOf } from "../vault/crypto";
 import { type Account, AcctError, checkCookie, cleanProfile, packVault, parseVault, type Sealed, type Vault, type Who } from "../vault/format";
 import { beginSwap, changed, digest, endSwap, getLive, K_MARKER, type Live, mustBe, removeLive, setLive } from "./login";
 import { whoAmI } from "./roblox";
+import { goBack, leaving, vpn } from "./vpn";
 
 export const K_VAULT = "rx.accounts", K_KEY = "rx.accounts.key", K_PENDING = "rx.accounts.pending", K_OPEN = "rx.accounts.open";
 const one = async (area: chrome.storage.StorageArea, key: string): Promise<unknown> => (await area.get(key))[key];
@@ -43,12 +45,12 @@ export async function savedLogin(id: string, key: string): Promise<string> {
 }
 
 // ── the marker ──
-type Marker = { had?: boolean; target?: string; enc?: Sealed; value?: string; manual?: boolean } | null;
+type Marker = { had?: boolean; target?: string; enc?: Sealed; value?: string; manual?: boolean; vpn?: string } | null;
 export const readMarker = async (): Promise<Marker | undefined> => await one(chrome.storage.local, K_MARKER) as Marker | undefined;
 const writeMarker = (m: Marker) => chrome.storage.local.set({ [K_MARKER]: m });
 export const unfinished = (): AcctError => new AcctError("restore", "Recovery is unfinished. Open Manage accounts to retry or review the backup.");
 // Storage may give keys back in another order, so this reads fields, never the whole.
-const snapshot = (m: Marker, live: Live | null) => digest(JSON.stringify([m?.had, m?.target, m?.manual, m?.value, m?.enc?.iv, m?.enc?.ct, live?.value]));
+const snapshot = (m: Marker, live: Live | null) => digest(JSON.stringify([m?.had, m?.target, m?.manual, m?.value, m?.enc?.iv, m?.enc?.ct, m?.vpn, live?.value]));
 let question: { ticket: string; digest: string } | undefined;
 export const dropQuestion = (): void => { question = undefined; };
 async function finish(): Promise<void> {
@@ -56,10 +58,35 @@ async function finish(): Promise<void> {
   question = undefined;
   endSwap();
 }
-async function putBack(old: string | undefined, live: Live | null): Promise<void> {
+async function putBack(old: string | undefined, live: Live | null, way: string | undefined): Promise<void> {
   await mustBe(live?.value);
+  if (way !== undefined && (await vpn()).on !== way) { // looked first: without the helper the login stays where it is
+    await removeLive(live?.value);
+    await goBack(way);
+    await mustBe(undefined);
+    if (old) await setLive(old, live);
+    return mustBe(old);
+  }
   if (old) await setLive(old, live); else await removeLive(live?.value);
   await mustBe(old);
+}
+/** Signs out in this browser only and changes the connection, for a sign-in to another account. Cut off or failed on the way: the marker has the way back. */
+export async function signOut(live: Live | null, key: string, from: string, to: string): Promise<void> {
+  await writeMarker(live ? { had: true, target: "", enc: await seal(key, live.value, "restore:"), vpn: from } : { had: false, vpn: from });
+  beginSwap();
+  try {
+    await mustBe(live?.value);
+    await removeLive(live?.value);
+    await vpn(to);
+    await mustBe(undefined);
+  } catch (e) {
+    const now = await getLive();
+    if (now && now.value !== live?.value) { await finish(); throw changed(); } // somebody signed in meanwhile: their connection stays
+    await putBack(live?.value, now, from);
+    await finish();
+    throw e;
+  }
+  await finish();
 }
 /** The login in the marker, or undefined when it can't be used: then only an explicit discard is safe. */
 async function loginIn(m: Marker, key: string): Promise<string | undefined> {
@@ -77,25 +104,33 @@ export async function recover(ask = false): Promise<Question | undefined> {
     let m = await readMarker();
     if (m === undefined) { endSwap(); return undefined; }
     let live = await getLive();
-    const ours = !!live && !m?.manual && m?.target === await digest(live.value);
+    const written = !!live && m?.target === await digest(live.value), ours = written && !m?.manual;
     const nobody = m?.had === false && !m.enc && !m.value;
-    if (nobody && !ours && !m?.manual) { await finish(); return undefined; }
-    if (!ours && m?.target && !m.manual) await writeMarker(m = { ...m, manual: true });
+    let left = false; // nobody is signed in, but the connection could not be put back: tried again next time
+    if (nobody && !ours && !m?.manual) {
+      left = m?.vpn !== undefined && !live && await goBack(m.vpn).then(() => false, () => true);
+      if (!left) { await finish(); return undefined; }
+    }
+    if (!left && !ours && m?.target && !m.manual) await writeMarker(m = { ...m, manual: true });
     const key = nobody ? "" : await keyFor(await readVault());
     const old = await loginIn(m, key);
-    if (old && old === live?.value) { await mustBe(old); await finish(); return undefined; }
+    // The same login both times: only the connection was being changed (chooseVpn), and that has to go back too.
+    const same = !!old && old === live?.value, moving = same && written && m?.vpn !== undefined;
+    if (same && !moving) { await mustBe(old); await finish(); return undefined; }
     if (ours && (old || nobody)) {
-      try { await putBack(old, live); await finish(); return undefined; }
+      try { await putBack(old, live, m?.vpn); await finish(); return undefined; }
       catch (e) {
         if (nobody && e instanceof AcctError && e.code === "changed") { await finish(); return undefined; }
-        await writeMarker(m = { ...m, manual: true }); // that was the last try by ourselves: never loop on a refused write
-        live = await getLive();
+        const now = await getLive();
+        // The connection could not be changed, and no login waits or it was not touched: that may work next time. Else it was the last try by ourselves: never loop on a refused write.
+        if (!(e instanceof AcctError && e.code === "vpn" && (now?.value === live?.value || nobody && !now))) await writeMarker(m = { ...m, manual: true });
+        live = now;
       }
     }
     if (old && !m?.enc && key) await writeMarker(m = { had: true, enc: await seal(key, old, "restore:") });
     if (!ask) return undefined;
     // Somebody is signed in. When it is still the account we would put back, with a login Roblox renewed meanwhile, the old one must not win.
-    if (old && live && key) {
+    if (old && live && key && !moving) {
       const v = await readVault();
       for (const a of v.accounts) {
         if (a.unverified || (await loginOf(a, key).catch(() => null))?.reveal() !== old) continue;
@@ -127,7 +162,7 @@ export async function answerQuestion(ticket: unknown, action: unknown): Promise<
   if (action === "restore") {
     const old = await loginIn(m, key);
     if (!old) throw unfinished();
-    await putBack(old, live).catch(() => { throw unfinished(); });
+    await putBack(old, live, m?.vpn).catch((e) => { throw e instanceof AcctError && e.code === "vpn" ? e : unfinished(); });
   } else await mustBe(live?.value);
   await finish();
 }
@@ -153,17 +188,19 @@ async function confirmSaved(id: string, key: string, renewed: string | undefined
 }
 
 /** Puts `value` in the browser, asks Roblox whose it is, and puts `before` back. Only with `target`, and only when it is that account's,
- *  does the new login stay. `value` in the answer: that login, or the newer one Roblox renewed it to meanwhile. */
-export async function tryLogin(value: string, before: Live | null, key: string, target?: Account): Promise<{ who: Who | null; value: string }> {
+ *  does the new login stay. `way`: the VPN location to do it through, "" for none, undefined to leave the connection alone. `value` in the answer: that login, or the newer one Roblox renewed it to meanwhile. */
+export async function tryLogin(value: string, before: Live | null, key: string, target?: Account, way?: string): Promise<{ who: Who | null; value: string }> {
   if (before && !key) throw new AcctError("needpass", "Set a passphrase first to protect your current login.");
-  const mark = await digest(value);
-  const marker: Marker = before ? { had: true, target: mark, enc: await seal(key, before.value, "restore:" + mark) } : { had: false, target: mark };
+  const from = await leaving(way), moves = from !== undefined; // refuses before anything is touched
+  const mark = await digest(value), also = moves ? { vpn: from } : {};
+  const marker: Marker = before ? { had: true, target: mark, enc: await seal(key, before.value, "restore:" + mark), ...also } : { had: false, target: mark, ...also };
   await writeMarker(marker);
   beginSwap();
   let wrote = false, keep = false, conflict = false, mine = value;
   try {
     await mustBe(before?.value);
     wrote = true;
+    if (moves) { await removeLive(before?.value); await vpn(way); await mustBe(undefined); }
     await setLive(value, before);
     await mustBe(value);
     const who = await whoAmI(target ? "switch" : "current", async () => target?.unverified ? undefined : target);
@@ -188,9 +225,9 @@ export async function tryLogin(value: string, before: Live | null, key: string, 
     try {
       if (wrote && !keep) {
         const live = await getLive();
-        if (live?.value !== before?.value) {
-          if (conflict || live?.value !== mine) throw changed();
-          await putBack(before?.value, live);
+        if (moves || live?.value !== before?.value) {
+          if (conflict || (live ? live.value !== mine && live.value !== before?.value : !moves)) throw changed();
+          await putBack(before?.value, live, from);
         }
       }
       if (!keep) await finish();
