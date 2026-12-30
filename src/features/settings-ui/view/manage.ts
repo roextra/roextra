@@ -1,0 +1,154 @@
+// Presets & backup: RoExtra's pages, presets, backup, reset, about. One file in f/, loaded when it is opened; it draws with the page's own kit.
+import type * as Kit from "./kit";
+import type { OwnPages } from "../../foundation/public";
+import type { FriendData } from "../friends";
+import { FRIEND_DATA_KEY, planImport } from "../../../core/settings/import";
+import { checksMask, CSS_ID } from "../../../core/settings/rules";
+import { download, many } from "../../../core/format";
+import { importReport, MAX_FILE } from "../import";
+import type { Opt, Values } from "../model";
+import { presetPatch, type PresetName } from "../presets";
+import { resetPlan, type Patch, type Undo } from "../save";
+import type { SettingsStore } from "../store";
+
+export type ManageEnv = {
+  box: HTMLElement; signal: AbortSignal;
+  opts: readonly Opt[];
+  /** Open one of RoExtra's pages in a tab. null: this is one of them, so a link does it. */
+  open: ((page: OwnPages) => void) | null;
+  store: SettingsStore; friends: FriendData; defaults: Values; values(): Values;
+  apply(patch: Patch, text: string): Promise<boolean>;
+  commit(patch: Patch, expected?: Patch): Promise<boolean>;
+  offer(text: string, u: Undo): void;
+  title(id: string): string;
+  /** On Roblox's page: this button takes a press in plain sight (row.ts). */
+  plain<C extends { el: HTMLElement }>(c: C): C;
+};
+const isFile = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+const some = (n: number) => many(n, "setting");
+
+/** A file merged into this browser. Split from the drawing, so a test can run it. */
+export async function importFile(text: string, e: Pick<ManageEnv, "opts" | "values" | "commit" | "friends" | "title">): Promise<{ title: string; lines: (string | string[])[]; css: string | null; saved: boolean } | null> {
+  let data: unknown;
+  try { data = JSON.parse(text); } catch { return null; }
+  if (!isFile(data)) return null;
+  const plan = planImport(data, e.values()), here = new Set(e.opts.map((o) => o.id));
+  const patch = Object.fromEntries(Object.entries(plan.apply).filter(([id]) => here.has(id))) as Patch;
+  const expected = Object.fromEntries(Object.entries(plan.expected).filter(([id]) =>
+    Object.hasOwn(patch, id) || id === "streamer.preset" && checksMask(patch, plan.expected))) as Patch;
+  const saved = !Object.keys(patch).length || await e.commit(patch, expected);
+  const friends: (string | string[])[] = [], file = data[FRIEND_DATA_KEY];
+  if (file !== undefined) {
+    if (!isFile(file) || file["v"] !== 1 || !isFile(file["accounts"])) friends.push("The friend data in this file was not valid and was skipped.");
+    else try {
+      const { accounts: n, left, failed } = await e.friends.merge(file);
+      friends.push(n ? `Friend pins, Best friends, titles and categories merged for ${many(n, "account")}.` : "Friend data: nothing new to add.");
+      if (left.length) friends.push("These did not fit and were left out:", [...left]);
+      if (failed) friends.push(`Couldn't save the friend data of ${many(failed, "account")}. Try importing the file again.`);
+    } catch { friends.push("The friend data in this file couldn't be saved."); }
+  }
+  return { ...importReport(plan, saved, friends, e.title), css: plan.css, saved };
+}
+
+export function mountManage(kit: typeof Kit, e: ManageEnv): { sync(): void; about(): void } {
+  const { button, collapse, confirm, disclosure, h, openDialog, real, textField, toast } = kit, { box } = e;
+  const block = (title: string, ...rest: Kit.Child[]) => h("section", { class: "part" }, h("h2", null, title), h("div", { class: "in" }, rest));
+  const act = (label: string, text: string, ...right: Kit.Child[]) => h("div", { class: "action" }, h("div", null, h("b", null, label), h("p", { class: "muted" }, text)), right);
+  const id = <T extends { el: HTMLElement }>(name: string, c: T): T => { c.el.id = name; return c; };
+
+  // ── presets: what would change is there to read before you press ──
+  const make = (name: PresetName, label: string, text: string) => {
+    const items = h("ul", { class: "changes" });
+    let patch: Record<string, unknown> = {};
+    const fill = () => items.replaceChildren(...Object.entries(patch).map(([k, on]) => h("li", null, h("b", null, on ? "On" : "Off"), e.title(k))));
+    const go = id(`preset-${name}`, button({ label: "", onPress: () => { const p = presetPatch(e.opts, name, e.values()), n = Object.keys(p).length; if (n) void e.apply(p, `${label}: ${some(n)} changed`); } }));
+    const review = disclosure({ label: "Review changes", body: items, onToggle: (open) => { if (open) fill(); } });
+    return { el: h("div", null, act(label, text, go.el), review.el), sync() {
+      patch = presetPatch(e.opts, name, e.values());
+      const n = Object.keys(patch).length;
+      go.set({ label: n ? `Change ${some(n)}` : "Already applied", disabled: !n });
+      go.el.setAttribute("aria-label", `${label}. ${n ? `Change ${some(n)}` : "Already applied"}`);
+      review.el.hidden = !n;
+      fill();
+    } };
+  };
+  const presets = [
+    make("recommended", "Recommended setup", "Turn on everyday features and turn off account actions like Copy outfit. Keep your account switcher preference."),
+    make("minimal", "Minimal", "Keep outfit previews, Power Search, ad hiding and faster pages. Keep your account switcher preference."),
+  ];
+
+  // ── backup ──
+  const file = h("input", { type: "file", id: "file", accept: "application/json,.json", hidden: true });
+  const save = id("export", button({ label: "Export", onPress: async () => {
+    save.set({ busy: true });
+    try {
+      const { data, omitted } = await e.friends.collect();
+      if (omitted && !await confirm({ signal: e.signal, title: "Export a partial backup?", body: `The file can hold friend details for 50 accounts. Friend details for ${many(omitted, "more account")} will be left out.`, confirm: "Export" })) return;
+      const { "streamer.last": _, ...settings } = e.values();
+      download("roextra-settings.json", JSON.stringify(data ? { ...settings, [FRIEND_DATA_KEY]: data } : settings, null, 2), "application/json");
+    } catch { toast({ text: "Couldn't read friend data. Settings were not exported.", kind: "bad" }); }
+    finally { save.set({ busy: false }); }
+  } }));
+  const load = id("import", button({ label: "Import", onPress: () => file.click() }));
+  file.addEventListener("change", async (ev) => {
+    const f = file.files?.[0];
+    file.value = "";
+    if (!f || !ev.isTrusted) return; // a page script can put a file in here and send the event
+    if (f.size > MAX_FILE) { toast({ text: "That file is too big for a settings file", kind: "bad" }); return; }
+    load.set({ busy: true });
+    const r = await f.text().then((t) => importFile(t, e)).catch(() => null);
+    load.set({ busy: false });
+    if (r) report(r); else toast({ text: "That is not a settings file", kind: "bad" });
+  }, { signal: e.signal });
+
+  function report(r: NonNullable<Awaited<ReturnType<typeof importFile>>>): void {
+    const { css } = r;
+    const renderLine = (l: string | string[], first: boolean) => Array.isArray(l) ? h("ul", { class: "changes" }, l.map((x) => h("li", null, x))) : h("p", { role: first && !r.saved ? "alert" : null }, l);
+    const hasCssWarn = css !== null && typeof r.lines.at(-1) === "string";
+    const cssWarn = hasCssWarn ? (r.lines.at(-1) as string) : "This file also contains custom CSS. It has NOT been applied. CSS from someone else can hide or move buttons, including the ones that ask you to confirm.";
+    const rest = hasCssWarn ? r.lines.slice(0, -1) : r.lines;
+    const body = h("div", null);
+    if (rest.length) body.append(renderLine(rest[0]!, true));
+    if (css !== null) {
+      const see = textField({ label: "Custom CSS from the file (read only)", rows: 6, value: css });
+      see.input.setAttribute("readonly", "");
+      const preview = h("div", null, see.el);
+      const use = id("imp-css", button({ label: "Apply this custom CSS", kind: "normal", onPress: async (ev) => {
+        if (!real(ev, 0.95)) return;
+        use.set({ busy: true });
+        const ok = await e.commit({ [CSS_ID]: css });
+        use.set({ busy: false, label: ok ? "Applied" : "Couldn't save CSS. Try again", disabled: ok });
+        if (ok) void collapse(preview, false);
+      } }));
+      body.append(h("section", { class: "imp-css", "aria-label": "Custom CSS review" }, h("p", { class: "imp-warn" }, cssWarn), preview, h("div", { class: "imp-act" }, use.el)));
+    }
+    for (const l of rest.slice(1)) body.append(renderLine(l, false));
+    const close = id("imp-close", button({ label: "Close", kind: "primary", onPress: () => d.close() }));
+    close.el.setAttribute("data-rx-first", "");
+    // in the page's top layer, not in the panel: the file may just have switched the panel off
+    const d = openDialog({ title: r.title, body, actions: [close.el], css: ".k-md p+p,.k-md ul{margin-top:10px}.k-md li{padding:2px 0 2px 14px;text-indent:-14px}.k-md li::before{content:'•  '}.k-md .k-fd{margin-top:12px}.imp-css{margin:14px 0;padding:12px;border:1px solid var(--rx-line);border-radius:var(--rx-r2);background:var(--rx-surface-2)}.imp-warn{color:var(--rx-warn)}.imp-act{margin-top:12px}" });
+    d.el.id = "imp"; d.body.id = "imp-body";
+  }
+
+  // ── reset ──
+  const reset = id("reset", e.plain(button({ label: "Reset all settings", kind: "danger", onPress: async () => {
+    if (!await confirm({ signal: e.signal, title: "Reset all settings?", body: "Every setting, custom CSS included, goes back to its default. You can undo it right after.", confirm: "Reset", danger: true })) return;
+    const cur = e.values(), plan = resetPlan(e.opts.map((o) => o.id), cur, e.defaults), last = cur["streamer.last"];
+    try { await e.store.reset(); } catch { toast({ text: "Couldn't reset", kind: "bad" }); return; }
+    const text = "All settings reset";
+    if (plan) e.offer(text, last === undefined ? plan : { ...plan, undo: { ...plan.undo, "streamer.last": last } }); else toast({ text });
+  } })));
+
+  const about = h("section", { class: "part", id: "about" }, h("h2", null, "About"), h("div", { class: "in" },
+    h("p", null, h("b", null, `RoExtra ${chrome.runtime.getManifest().version}`), " · License: MIT with the Commons Clause (free to use, not to sell)"),
+    h("p", { class: "muted" }, "Contains three.js, Draco and TweetNaCl.js.", ...(e.open ? [] : [" ", h("a", { href: "/licences.txt", target: "_blank", rel: "noreferrer" }, "Their licences")])))); // a web page may not open our files
+  const { open } = e, page = (name: OwnPages, label: string) => id(`${name}-link`, button({ label, ...(open ? { onPress: () => open(name) } : { href: `${name}.html` }) })).el;
+  box.replaceChildren(
+    block("RoExtra pages", h("div", { class: "tools" }, page("playtime", "Playtime"), page("activity", "Activity"), page("accounts", "Accounts"))),
+    block("Presets", presets.map((p) => p.el)),
+    block("Backup", h("p", { class: "muted" }, "Export settings and friend pins, categories and titles for up to 50 accounts on this device. Private notes and saved logins stay out. Import merges friend details by account."), h("div", { class: "tools" }, save.el, load.el, file)),
+    block("Reset", act("Restore default settings", "All settings, custom CSS included.", reset.el)), about);
+  const sync = () => { if (!box.hidden) for (const p of presets) p.sync(); };
+  sync();
+  return { sync, about: () => about.scrollIntoView({ block: "start" }) };
+}

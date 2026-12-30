@@ -1,0 +1,133 @@
+// "Theme packs" in the Appearance settings: pick, import, look, apply, take off, export, create. Reach it through `themes()` in public.ts.
+// A pack comes from a stranger: validatePack() rebuilds it first, and its own CSS stays off until the user ticks the box.
+import { h, watchKeys } from "../../../core";
+import { button, real, use } from "../../../ui";
+import { badge, card, collapse, disclosure, failed, swap } from "../../../ui/flow.shared";
+import { checkbox, textField } from "../../../ui/forms.shared";
+import { toast, undoable } from "../../../ui/toast.shared";
+import { exportLook } from "./current";
+import { BUILTIN_PACKS, isLow, PACK_KEY, validatePack, type ThemePack } from "./pack.shared";
+import { picture } from "./picture";
+import { Changed, readWorn, wear, wornFrom, type Worn } from "./store";
+import type { Get } from "../streamer/parts";
+
+export interface ThemePacksOptions { get: Get; signal: AbortSignal; /** The address of a picture of Roblox in one of our own packs. */ picture(id: string): string }
+
+const CSS = `
+.pp{display:grid;gap:20px}.pp .k-pane{display:grid;gap:20px}
+.pp-now{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;min-height:40px}.pp-now>p{flex:1;min-width:180px}
+.pp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pp-grid .k-cd{display:grid;gap:8px;align-content:start}
+.pp-grid header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pp-grid img{display:block;width:calc(100% + 32px);margin:-16px -16px 4px;aspect-ratio:16/10;border-radius:var(--rx-r3) var(--rx-r3) 0 0;background:var(--rx-surface-2)}
+.pp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pp-tools{margin-left:-16px}
+.pp-pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.pp-pics>div{container-type:inline-size;max-width:560px}
+.pp-look{position:relative;z-index:1}.pp-look>.k-pane:not(:empty){padding-bottom:20px}
+.pp-paste{display:grid;gap:12px;justify-items:start}.pp-paste>:first-child{width:100%}
+.pp-warn{color:var(--rx-warn)}.pp ul{display:grid;gap:4px}
+@container rx (max-width:460px){.pp-grid{grid-template-columns:1fr}}`;
+
+const count = (n: number, one: string) => n ? `${n} ${one}${n === 1 ? "" : "s"}` : "";
+function download(file: Record<string, unknown>): void {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
+  h("a", { href: url, download: "roextra-theme.json" }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function themePacks(o: ThemePacksOptions): HTMLElement {
+  use(CSS);
+  let worn: Worn | null = null, known = false;
+  const el = h("section", { class: "pp", id: "rx-themepacks", "aria-label": "Theme packs" }), status = h("div", { class: "pp-now", role: "status" }), look = h("div", { class: "pp-look", hidden: true });
+  const bad = (text: string) => toast({ kind: "bad", text });
+
+  /** Save over the theme the user was looking at (`seen`). Says what went wrong and answers false. */
+  async function save(seen: Worn | null, next: Worn | null, said: string): Promise<boolean> {
+    try { await wear(seen, next); } catch (e) {
+      if (e instanceof Changed) show(e.now);
+      bad(e instanceof Changed ? e.message : next ? "Couldn't save the theme pack" : "Couldn't remove the theme pack");
+      return false;
+    }
+    show(next);
+    undoable(said, () => void save(next, seen, seen ? `${seen.pack.name} is back` : "Back to Roblox's own look"));
+    return true;
+  }
+  const put = (seen: Worn | null, pack: ThemePack, source: string, allowCss: boolean) =>
+    save(seen, { pack, source, allowCss, revision: crypto.randomUUID() }, `${pack.name} is on`);
+
+  // ── what is on, and the four that come with RoExtra ──
+  const cards = BUILTIN_PACKS.map((b) => {
+    const on = badge("On", { tone: "good", dot: true }), source = `builtin:${b.id}`, name = String(b.pack.name);
+    const c = card({ label: `Look at ${name}`, onPress: () => check(b.pack, source), body: [h("img", { src: o.picture(b.id), alt: "", loading: "lazy" }), h("header", null, h("h3", null, name), on), h("p", { class: "small muted" }, b.blurb)] });
+    return { el: c, show: () => { const is = worn?.source === source; on.hidden = !is; if (is) c.setAttribute("aria-current", "true"); else c.removeAttribute("aria-current"); } };
+  });
+  function show(now: Worn | null): void {
+    worn = now; known = true;
+    exporter.set({ disabled: false });
+    for (const c of cards) c.show();
+    status.replaceChildren(now ? h("p", null, h("b", null, now.pack.name), ` by ${now.pack.author} is on${now.allowCss && now.pack.css && !now.source.startsWith("builtin:") ? ", with its own CSS" : ""}.`) : h("p", { class: "muted" }, "No theme pack: Roblox's own look."),
+      ...(now ? [button({ label: "Edit", size: "s", onPress: () => void create(now) }).el,
+        button({ label: "Take off", size: "s", kind: "quiet", onPress: () => save(now, null, now.pack.mode === "both" ? "Theme pack taken off" : "Theme pack taken off. Reload Roblox tabs if they keep the wrong light or dark mode.") }).el] : []));
+  }
+
+  // ── a pack before it is on ──
+  let turn = 0;
+  function check(input: unknown, source: string): void {
+    const mine = ++turn, r = validatePack(input), p = r.pack;
+    const close = () => { void collapse(look, false).then((done) => { if (done && mine === turn) look.replaceChildren(); }); };
+    const present = (nodes: (HTMLElement | null)[]) => {
+      const wasOpen = !look.hidden && !look.inert && look.childElementCount > 0;
+      if (wasOpen) void swap(look, nodes, { from: "up" });
+      else { look.replaceChildren(h("div", { class: "k-pane" }, ...nodes)); void collapse(look, true); }
+    };
+    let seen = worn;
+    if (!p) {
+      present([h("h3", null, "This pack can't be used"), h("ul", { class: "small" }, ...r.errors.map((e) => h("li", null, e))), h("div", { class: "pp-row" }, button({ label: "Close", onPress: close }).el)]);
+    } else {
+      const ours = source.startsWith("builtin:"), low = r.warnings.filter(isLow), parts = [count(Object.keys(p.colors).length + Object.keys(p.darkColors ?? {}).length, "color"), count(Object.keys(p.images).length, "picture"), count(Object.keys(p.icons).length, "icon"), p.fonts.body || p.fonts.heading ? "fonts" : "", p.css ? "its own CSS" : ""];
+      let css = ours;
+      const ask = p.css && !ours ? checkbox({ label: "Also use this pack's own CSS", onChange: (on) => { css = on; } }) : null;
+      const go = button({ label: "Apply", kind: "primary", onPress: (e) => { if (css && !ours && !real(e, 0.95)) return; /* CSS can hide buttons: a page that fades this panel out must not get one on */ go.set({ busy: true }); void put(seen, p, source, css).then((ok) => { if (!ok) seen = worn; /* on the page now: the next press is about that one */ else if (mine === turn) { close(); void collapse(paste, false); } }).finally(() => go.set({ busy: false })); } });
+      present([
+        h("div", null, h("h3", null, p.name), h("p", { class: "small muted" }, `Version ${p.version} by ${p.author}. ${p.mode === "both" ? "Light and dark" : p.mode === "light" ? "Light only: Roblox goes light while it is on" : "Dark only: Roblox goes dark while it is on"}. ${parts.filter(Boolean).join(", ")}.`), p.description ? h("p", null, p.description) : null),
+        h("div", { class: "pp-pics" }, ...(p.mode === "both" ? ["light", "dark"] as const : [p.mode]).map((m) => h("div", { "aria-hidden": "true" }, picture(p, m).el))),
+        r.warnings.length ? disclosure({ label: `${count(r.warnings.length, "note")}${low.length ? `, ${low.length} about text that is hard to read` : ""}`, body: () => h("ul", { class: "small" }, ...r.warnings.map((w) => h("li", { class: isLow(w) ? "pp-warn" : "" }, w))) }).el : null,
+        ask ? h("div", null, ask.el, h("p", { class: "small muted" }, "Only if you trust who made it. CSS can hide or move things on Roblox pages. It never reaches RoExtra's own windows, and it can't load anything from other sites.")) : null,
+        h("div", { class: "pp-row" }, go.el, button({ label: "Cancel", kind: "quiet", onPress: close }).el),
+      ]);
+    }
+    look.scrollIntoView({ block: "nearest" });
+  }
+  const file = h("input", { type: "file", accept: "application/json,.json", hidden: true });
+  file.addEventListener("change", (e) => {
+    const f = file.files?.[0];
+    if (!e.isTrusted || !f) return;
+    f.text().then((t) => check(t, "import"), () => bad("Couldn't read that file"));
+    file.value = "";
+  });
+  const json = textField({ label: "Theme pack", placeholder: "{ \"roxtraTheme\": 1, \"name\": \"...\", ... }", rows: 6 });
+  const paste = h("div", { hidden: true }, h("div", { class: "pp-paste" }, json.el, button({ label: "Look at this pack", onPress: () => check(json.input.value, "import") }).el));
+
+  // ── making one ──
+  async function create(from: Worn | null): Promise<void> {
+    const seen = worn, trusted = from?.allowCss === true ? from.pack.css : undefined;
+    let mine = seen, make: typeof import("./creator");
+    try { make = await import("./creator"); } catch { bad("Couldn't open the theme creator. Try again."); return; }
+    if (o.signal.aborted) return;
+    void swap(el, make.openCreator({ start: from?.pack ?? null, mode: o.get("theme.creatorMode") === "classic" ? "classic" : "visual", signal: o.signal, save: (f) => { download(f); toast({ text: "Theme pack saved" }); }, close: () => void swap(el, home, { from: "left" }),
+      apply: async (p) => { const ok = await put(mine, p, "creator", !!p.css && p.css === trusted); mine = worn; return ok; } }), { from: "right" });
+    el.scrollIntoView({ block: "nearest" });
+  }
+
+  const exporter = button({ label: "Export current look", kind: "quiet", disabled: true, onPress: () => { const { file: f, note } = exportLook(o.get, worn?.pack ?? null); download(f); toast({ text: note || "Theme pack saved" }); } });
+  const home = h("div", { class: "pp" }, status, h("div", { class: "pp-grid" }, ...cards.map((c) => c.el)), h("div", null, look, h("div", { class: "pp-row pp-tools" }, button({ label: "Create a theme", kind: "quiet", onPress: () => void create(null) }).el, button({ label: "Import a file", kind: "quiet", onPress: () => file.click() }).el,
+      button({ label: "Paste a pack", kind: "quiet", onPress: () => { const open = !!paste.hidden; void collapse(paste, open); if (open) json.input.focus({ preventScroll: true }); } }).el, exporter.el, file)), paste,
+    disclosure({ label: "Make one with an AI chat", body: h("p", { class: "muted" }, "Give the chat THEMING.md from RoExtra's docs folder and say what it should look like. Then import the file you get. Every pack is checked, and nothing is downloaded.") }).el);
+  el.append(home);
+
+  o.signal.addEventListener("abort", watchKeys([PACK_KEY], (c) => show(wornFrom(c[PACK_KEY]))), { once: true });
+  const read = (): void => void readWorn().then((w) => { if (!known) show(w); }, (e: unknown) => { // a change may have come in first
+    if (!known) status.replaceChildren(failed("Couldn't read which theme is on.", e, read));
+  });
+  read();
+  return el;
+}

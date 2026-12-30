@@ -1,0 +1,28 @@
+{
+  "name": "roextra",
+  "version": "1.4.4",
+  "description": "Free, fast Roblox website extension",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p . && tsc -p test/ui",
+    "watch": "node build.mjs chrome --watch",
+    "test:release": "node test/core/release.browser.mjs",
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "keywords": [],
+  "author": "",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/three": "^0.185.4",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2"
+  },
+  "private": true,
+  "dependencies": {
+    "three": "^0.185.1",
+    "tweetnacl": "^1.0.3"
+  }
+}

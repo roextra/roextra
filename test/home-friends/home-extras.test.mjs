@@ -1,0 +1,25 @@
+// Ported from the Home half of test/unit/bars.test.mjs and three helpers of test/unit/extras.test.mjs, assertions unchanged.
+import assert from "node:assert/strict";
+import { load } from "../kit.mjs";
+const hp = await load("features/home-friends/home/row-model.ts");
+const b = await load("", { code: "export * from \"./features/home-friends/home/row-model.ts\";export * from \"./features/home-friends/data/presence.ts\";" });
+
+assert.equal(hp.friendRank("", "ingame"), 0, "Roblox's order: no rank");
+assert.equal(hp.friendRank("bogus,order", "ingame"), 0, "unknown order: no rank");
+for (const o of hp.FRIEND_ORDERS) {
+  const ranks = [...o.split(",").map((k) => hp.friendRank(o, k === "game" ? "ingame" : k)), hp.friendRank(o, undefined)];
+  assert.ok(ranks.every((n, i) => n > (ranks[i - 1] ?? 0)), `${o}: rising in the order of the setting, no presence yet comes after everyone: ${ranks}`);
+}
+for (const o of hp.FRIEND_ORDERS) assert.deepEqual(o.split(",").sort(), ["game", "offline", "online", "studio"], o);
+assert.equal(hp.homeWidth(""), null);
+assert.equal(hp.homeWidth("wide"), "1600px");
+assert.equal(hp.homeWidth("fill"), "none");
+assert.equal(hp.homeWidth("1;color:red"), null, "only the listed values reach the CSS");
+
+assert.equal(b.universeFromHref("https://www.roblox.com/games/1/x?placeId=1&universeId=42&position=3"), 42);
+assert.equal(b.universeFromHref("/games/1/x"), null);
+assert.equal(b.presenceHref({ kind: "ingame", placeId: 5, rootPlaceId: 4 }), "https://www.roblox.com/games/4");
+assert.equal(b.presenceHref({ kind: "ingame", placeId: 5, rootPlaceId: 0 }), "https://www.roblox.com/games/5");
+assert.equal(b.presenceHref({ kind: "online", placeId: 5 }), null);
+assert.equal(b.presenceHref(undefined), null);
+console.log("home extras: ok");

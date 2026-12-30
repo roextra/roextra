@@ -1,0 +1,11 @@
+[build]
+target = "wasm32-unknown-unknown"
+
+[target.wasm32-unknown-unknown]
+# 1 GB at most: a stranger's file can't take more, and no address is ever negative in JavaScript
+rustflags = ["-C", "target-feature=+simd128", "-C", "link-arg=--max-memory=1073741824",
+  # a sixth smaller, and on real avatars as fast: small functions that run most often are marked `#[inline]`, which this doesn't touch
+  "-C", "llvm-args=--inline-threshold=75",
+  # paths with / on Windows too: a release built on GitHub's Linux has to be the build that was tested, to the byte
+  '--remap-path-prefix=engine\src=engine/src/', '--remap-path-prefix=heads\src=heads/src/',
+  '--remap-path-prefix=shared\src=shared/src/', '--remap-path-prefix=viewer\src=viewer/src/']

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dist-*/
+rust/target/
+test/shots/
+next/test/shots/
+*.zip
+*.crx
+*.pem
+.env*
+# local MCP install: host manifest and the one shared report (scripts/mcp.mjs)
+scripts/native-host.json
+scripts/roxtra-mcp/
