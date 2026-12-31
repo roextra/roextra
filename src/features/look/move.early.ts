@@ -9,8 +9,8 @@ export function run(): void {
   let y = 0;
   // Left by a step to the same address (again.feature.ts, accounts/window/frame.ts): the "#" is back before Roblox reads it. A step that was cancelled leaves it for another page: not used there
   try {
-    const [at, hash, top] = (sessionStorage["rx.again"] ?? "").split("\n");
-    delete sessionStorage["rx.again"];
+    const [at, hash, top] = (sessionStorage["rx.at"] ?? "").split("\n");
+    delete sessionStorage["rx.at"];
     if (at === location.pathname + location.search) { if (hash && !location.hash) history.replaceState(0, "", hash); y = +top; }
   } catch { /* storage is blocked */ }
   if (!("onpagereveal" in window)) return;

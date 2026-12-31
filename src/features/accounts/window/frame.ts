@@ -26,7 +26,7 @@ export function connect(frame: HTMLIFrameElement, signal: AbortSignal, on: { loa
   const again = () => {
     on.close();
     const at = location.pathname + location.search;
-    try { sessionStorage.setItem("rx.again", [at, location.hash, 0].join("\n")); } catch { /* storage is blocked: the first tab, then */ }
+    try { sessionStorage.setItem("rx.at", [at, location.hash, 0].join("\n")); } catch { /* storage is blocked: the first tab, then */ }
     location.replace(location.origin + at); // the origin too: a path can start with "//", which alone would be another site
   };
   addEventListener("message", (e) => {
