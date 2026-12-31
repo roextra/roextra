@@ -32,7 +32,7 @@ export function privateMenu(ctx: Ctx, from: HTMLElement, title: string, place: (
         button({ label: "Join", size: "s", onPress(e) {
           void join({ kind: "private", placeId, accessCode: r.accessCode! }, { press: e, notice: { kind: "server", title, thumb: shownThumb(picture) } });
           pop.close();
-        } }).el, !hides("servers") && webButton(ctx, placeId, { accessCode: r.accessCode! })))), !got.complete && h("p", null, "This list may be incomplete: Roblox did not send all of it.")] : emptyState({ title: "No private servers", text: got.complete ? "You can't join one in this game yet." : "Roblox did not send the whole list." }), { from: "fade" });
+        } }).el, !hides("servers") && !ctx.get("hide.playInBrowser") && webButton(ctx, placeId, { accessCode: r.accessCode! })))), !got.complete && h("p", null, "This list may be incomplete: Roblox did not send all of it.")] : emptyState({ title: "No private servers", text: got.complete ? "You can't join one in this game yet." : "Roblox did not send the whole list." }), { from: "fade" });
     } catch (e) {
       if (!life.signal.aborted) void swap(box, failed("Couldn't load the private servers.", e, () => void swap(box, skeleton("text", { count: 3, height: 32 })).then(load)), { from: "fade" });
     }

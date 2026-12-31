@@ -33,5 +33,8 @@ try {
   assert.notEqual(now.id, old[0]); assert.deepEqual({ ...now, id: 0 }, { id: 0, steps: old[1], fades: true, y: 900, at: "/home?x=1#tab" });
   await p.close(); p = await popup(); assert.equal(await shown(p), false, "the page was loaded again"); await toggle(p); await p.close();
   await home.reload(); p = await popup(); assert.equal(await shown(p), false, "also by the browser's own button"); await p.close();
+  // a reload that was cancelled leaves its place behind: another page must not get it, and it is gone after that
+  await home.evaluate(() => sessionStorage.setItem("rx.again", JSON.stringify(["/other", "#old", 700]))); await home.reload(); await home.waitForTimeout(1000);
+  assert.deepEqual(await home.evaluate(() => [location.hash, scrollY === 700, sessionStorage.getItem("rx.again")]), ["#tab", false, null]);
   console.log("From page to page: ok");
 } finally { await b.close(); }

@@ -25,8 +25,9 @@ export function connect(frame: HTMLIFrameElement, signal: AbortSignal, on: { loa
   // Somebody else is signed in now. Not reload(): the browser fades over (look/move.early.ts) only for a real step, and a step to an address with a "#" would load nothing
   const again = () => {
     on.close();
-    try { if (location.hash) sessionStorage.setItem("rx.hash", location.hash); } catch { /* storage is blocked: the first tab, then */ }
-    location.replace(location.pathname + location.search);
+    const at = location.pathname + location.search;
+    try { sessionStorage.setItem("rx.again", JSON.stringify([at, location.hash])); } catch { /* storage is blocked: the first tab, then */ }
+    location.replace(location.origin + at); // the origin too: a path can start with "//", which alone would be another site
   };
   addEventListener("message", (e) => {
     if (e.source !== frame.contentWindow || e.origin !== origin || e.data?.rxAcct !== 1) return;

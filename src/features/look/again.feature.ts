@@ -7,7 +7,8 @@ export const feature: Feature = { on: "always", pages: "*", when: { message: "rx
 export const start: Start = (ctx) => ctx.receive(pageAgain, () => {
   setTimeout(() => { // the answer goes out first
     if (!("onpagereveal" in window) || matchMedia("(prefers-reduced-motion:reduce)").matches) return location.reload();
-    try { sessionStorage.setItem("rx.y", String(scrollY)); if (location.hash) sessionStorage.setItem("rx.hash", location.hash); } catch { return location.reload(); }
-    location.replace(location.pathname + location.search);
+    const at = location.pathname + location.search;
+    try { sessionStorage.setItem("rx.again", JSON.stringify([at, location.hash, scrollY])); } catch { return location.reload(); }
+    location.replace(location.origin + at); // the origin too: a path can start with "//", which alone would be another site
   });
 });
