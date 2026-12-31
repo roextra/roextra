@@ -23,7 +23,6 @@ import { PACK_CSS_KEY } from "./pack/stored";
 import { lookMode } from "./shapes";
 
 export { maskOwnPage } from "./streamer/css";
-export { stepAgain } from "./step";
 export { hiddenParts, PARTS, togglePreset, type Get, type Part } from "./streamer/parts";
 export { keepUnseen, numberKeys, orderCss, type OrderOptions, type Plan } from "./layout/order";
 export { homeCss, homeFrom, homePlan, sectionWrap, tagSections } from "./home/sections";

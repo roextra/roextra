@@ -223,7 +223,7 @@ const ui = switcher({
   },
   manage() { void openAccounts(); close(); }, show, busy,
 });
-const strange = () => picker ? close() : show({ kind: "say", bad: true, text: "Close this window and open it again.", actions: [] });
+const strange = () => picker ? close() : show({ kind: "say", bad: true, text: "Close this and open it again.", actions: [] });
 const start = (t: string) => { if (token) return; token = t; void ready.then(() => ui.start(), () => show({ kind: "say", bad: true, text: "RoExtra couldn't read its settings. Close this window and reload the page.", actions: [] })); };
 if (!frameToken({ parent, top, self: window, ancestors: location.ancestorOrigins, listen: (run) => addEventListener("message", run) }, start)) strange();
 else setTimeout(() => { if (!token) strange(); }, 5000);

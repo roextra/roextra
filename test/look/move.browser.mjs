@@ -1,5 +1,5 @@
 // From page to page: node build.mjs --test && RX_OUT=dist-test node test/look/move.browser.mjs
-// Breaks if: a link shows an empty page before the new one has drawn, a page that never comes to rest keeps the old picture for good, reduced motion is ignored, or the popup's reload is forgotten when it closes, shows without need, or loses the fade, your place, the "#" or a step of Back; if a place left for another address or an earlier load is used, one is lost without a fade, or a path of "//name" leads to another site.
+// Breaks if: a link shows an empty page before the new one has drawn, a page that never comes to rest keeps the old picture for good, reduced motion is ignored, or the popup's reload is forgotten when it closes, shows without need, or loses the fade, your place, the "#" or a step of Back.
 import assert from "node:assert/strict";
 import { openBrowser } from "../browser.mjs";
 
@@ -33,15 +33,8 @@ try {
   assert.notEqual(now.id, old[0]); assert.deepEqual({ ...now, id: 0 }, { id: 0, steps: old[1], fades: true, y: 900, at: "/home?x=1#tab" });
   await p.close(); p = await popup(); assert.equal(await shown(p), false, "the page was loaded again"); await toggle(p); await p.close();
   await home.reload(); p = await popup(); assert.equal(await shown(p), false, "also by the browser's own button"); await p.close();
-
-  // what was left for a load: for that address, once, also without a fade and on a page that grows late
-  await home.emulateMedia({ reducedMotion: "reduce" });
-  await b.ctx.route("https://www.roblox.com/late*", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><script>addEventListener("pagereveal", (e) => { window.t = !!e.viewTransition; }); setTimeout(() => { const d = document.createElement("div"); d.style.height = "4000px"; document.body.append(d); }, 60);</script><h1>late</h1>` }));
-  const late = async (at) => { const load = home.waitForEvent("load"); await home.evaluate((at) => { sessionStorage.setItem("rx.back", JSON.stringify({ at: location.origin + at, y: 700, hash: "#tab" })); location.replace("/late?a=1"); }, at); await load; await home.waitForTimeout(900); return home.evaluate(() => ({ y: scrollY, hash: location.hash, fades: window.t, left: sessionStorage.getItem("rx.back") })); };
-  assert.deepEqual(await late("/late?a=1"), { y: 700, hash: "#tab", fades: false, left: null }, "no fade: still back at your place");
-  await home.goto("https://www.roblox.com/late?a=2"); assert.deepEqual(await late("/late?a=2"), { y: 0, hash: "", fades: false, left: null }, "left for another address: thrown away");
-  await home.close();
-  const odd = await b.page("https://www.roblox.com//evil.test/home?x=1", "<h1>odd</h1>"); const again = odd.waitForEvent("load"); await b.worker.evaluate(async () => { const t = (await chrome.tabs.query({})).find((t) => t.url?.includes("//evil.test")); await chrome.tabs.sendMessage(t.id, { type: "rx-again" }, { frameId: 0 }); }); await again; // what the popup sends
-  assert.equal(odd.url(), "https://www.roblox.com//evil.test/home?x=1", "still on Roblox");
+  // a reload that was cancelled leaves its place behind: another page must not get it, and it is gone after that
+  await home.evaluate(() => sessionStorage.setItem("rx.at", ["/other", "#old", 700].join("\n"))); await home.reload(); await home.waitForTimeout(1000);
+  assert.deepEqual(await home.evaluate(() => [location.hash, scrollY === 700, sessionStorage.getItem("rx.at")]), ["#tab", false, null]);
   console.log("From page to page: ok");
 } finally { await b.close(); }

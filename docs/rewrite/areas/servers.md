@@ -32,7 +32,7 @@ The brief and the plan disagree with the code in these places. My default is in 
 | Setting | Default | What it does |
 |---|---|---|
 | `servers.enabled` | on | Cards, sort, filters, Load more, Refresh and a rate-limit countdown. Roblox's own list is hidden, and shown again while ours could not be loaded |
-| `hide.playInBrowser` (foundation) | off, login | While off: the Play in Browser icon (`game/web.ts`) beside every Join, also in the list behind a tile's lock, and `tiles/browser.feature.ts` beside that lock. The web client takes `gameInstanceId`, `accessCode` or `privateServerLinkCode`. The rows inherit `--rx-web` (`webRows`): the setting and an unavailable game take the icon from rows already there |
+| `hide.playInBrowser` (foundation) | off, login | While off: the Play in Browser icon (`game/web.ts`) beside every Join, also in the list behind a tile's lock, and `tiles/browser.feature.ts` beside that lock. The web client takes `gameInstanceId`, `accessCode` or `privateServerLinkCode` |
 | `servers.health` | on | Health, ping and fps badges on cards |
 | `servers.recent` | on | Servers you joined in this game, with Rejoin when the server is still loaded. Forget one, Clear all |
 | `servers.friends` | on, login | Marks servers with friends, and offers "Friends only". Rows for friends who are on no card only where Roblox's own `#rbx-friends-running-games` is not on the page (it waits up to 3 s for Roblox's list) |

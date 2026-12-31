@@ -8,6 +8,7 @@ import { openPopover, select } from "../../../ui/float.shared";
 import { iFilter, iRefresh, iServer } from "../../../ui/icons";
 import { unseen } from "../../../core/loaded";
 import { viewer } from "../../../core/net";
+import { PLAY_BOX } from "./buttons";
 import { arrange, CARD_CSS, LINE_CSS, line, plain, serverCard, type Card } from "./card";
 import { heads } from "./heads";
 import { filterServers, friendLabel, isFull, joinUrl, sortServers, type Srv } from "./model.shared";
@@ -16,7 +17,7 @@ import { filterCount, filtersOf, PREFS_KEY, readPrefs, SORTS } from "./prefs";
 import { recentPart } from "./recent";
 import type { RegionPart } from "./region";
 import { goTo, serverStore } from "./store.shared";
-import { webButton, webRows } from "./web";
+import { webButton } from "./web";
 
 export const feature: Feature = { on: "servers.enabled", pages: ["game"], when: { near: "#game-instances" } };
 
@@ -29,8 +30,10 @@ const tall = (region: unknown) => region === null ? 220 : 264;
 const LOST = "Couldn't load the servers";
 /** A list this old is asked for again when the user comes back. */
 const OLD = 300_000;
+const CLOSED = `${PLAY_BOX}>.game-play-button-unplayable`;
 // .all: Roblox keeps 16 px free on both sides of its own server lists, at every width
 const CSS = `${CARD_CSS}${LINE_CSS}
+:host([data-noweb]) .rx-web{display:none!important}
 .all{display:grid;gap:16px;margin:0 0 16px;padding:0 16px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tools>h2{flex:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;position:relative}
@@ -229,7 +232,11 @@ export const start: Start = async (ctx) => {
     }
     show(privateBox, privateOpen);
   }
+  /** No browser icon in any row: switched off, or Roblox says "Unavailable" and nobody gets in. */
+  const webs = () => { root.toggleAttribute("data-noweb", ctx.get("hide.playInBrowser") || !!document.querySelector(CLOSED)); };
+  ctx.each(CLOSED, () => { webs(); return webs; });
   const options = async () => {
+    webs();
     privates.el.hidden = !signedIn || !ctx.get("servers.private");
     if (privates.el.hidden && privateOpen) { privateOpen = false; privates.set({ pressed: false }); show(privateBox, false); }
     let lost: unknown = null;
@@ -246,9 +253,8 @@ export const start: Start = async (ctx) => {
     if (tried) void askFriends(false); // switched on just now
     if (lost) throw lost;
   };
-  ctx.watch(["servers.health", "servers.recent", "servers.friends", "servers.private", "servers.region"], () => void ctx.again(options));
+  ctx.watch(["servers.health", "servers.recent", "servers.friends", "servers.private", "servers.region", "hide.playInBrowser"], () => void ctx.again(options));
 
-  webRows(ctx);
   ctx.place(root, { at: "#game-instances", where: "last" });
   ctx.each(THEIRS, draw);
   void ctx.find("#rbx-public-running-games", 3000).then(() => { drawn = true; if (!ctx.signal.aborted) draw(); });

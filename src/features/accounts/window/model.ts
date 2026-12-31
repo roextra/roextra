@@ -29,7 +29,7 @@ export function switcher(o: { ask: Ask; manage(): void; show(view: View): void; 
   function failed(e: Refusal): void {
     const { code, message } = e;
     // the worker does not know this window: no real press opened it, so say nothing about the accounts
-    if (code === "sender" || code === "private") return say(code === "private" ? message : "Close this window and open it again.", true);
+    if (code === "sender" || code === "private") return say(code === "private" ? message : "Close this and open it again.", true);
     if (code === "changed") return say("The browser login changed. Refresh to see who's logged in.", true, refresh("Refresh accounts", true), manage());
     if (code === "restore") return say("Recovery is unfinished. Open Manage accounts to review the backup.", true, manage(undefined, true));
     if (code === "damaged") return say(message, true, manage(undefined, true));
