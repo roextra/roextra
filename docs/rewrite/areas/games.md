@@ -32,7 +32,7 @@ Every feature runs on `/games/<placeId>` and its language forms (`/de/games/1`, 
 - `games.botDetector`, **off**: "Some / Lots of possible bots" line from avatar headshots.
 - `games.altText`, on: ALT button on carousel pictures that carry a real description. No request.
 - `games.smallThumb`, **off**: 480 x 270 media, wider details column. CSS only.
-- `hide.playInBrowser` (owned by foundation), while off, signed in: Play in Browser between Notify and Playlist (`browser.feature.ts`). The press loads `web-client.ts`, which opens `play.roblox.com/games/start` in a new tab. Hidden while Roblox shows its own button.
+- `hide.playInBrowser` (owned by foundation), while off, signed in: Play in Browser between Notify and Playlist (`browser.feature.ts`). The press loads `web-client.ts`, which opens `play.roblox.com/games/start` in a new tab. Hidden while Roblox shows its own button or says the game is unavailable.
 - `discover.playlists` (owned by discover-chat), on, signed in: Playlist button beside Favorite. My part is the button; the popover is theirs.
 
 ### Tabs

@@ -6,15 +6,16 @@ import { iWeb } from "../../ui/icons";
 import { gameOf } from "./game.shared";
 import { ROW, rowButton, rowCss } from "./row-button";
 
-const PLAY = "#game-details-play-button-container", THEIRS = `${PLAY} [data-testid="play-on-web-button"]`;
+// Not beside Roblox's own button, nor where nobody can play
+const PLAY = "#game-details-play-button-container", NOT = `html:has(${PLAY} [data-testid="play-on-web-button"],${PLAY}>.game-play-button-unplayable) #rx-gx-webs{display:none}`;
 export const feature: Feature = { on: { id: "hide.playInBrowser", not: true }, pages: ["game"], when: "now" };
 
 // as wide as Favorite, with the longer name over both edges: the row shares out the space between its parts, and the four icons must stand evenly
-const BOX = "#rx-gx-webs:not([hidden]){display:flex;justify-content:center;width:44px}#rx-gx-web{flex:none;white-space:nowrap}";
+const BOX = "#rx-gx-webs{display:flex;justify-content:center;width:44px}#rx-gx-web{flex:none;white-space:nowrap}";
 
 export const start: Start = async (ctx) => {
   if (!await ctx.find(ROW) || viewer() === null) return; // the client needs a login
-  const id = "rx-gx-web", css = ctx.style(rowCss(id) + BOX), game = await gameOf(ctx);
+  const id = "rx-gx-web", css = ctx.style(rowCss(id) + BOX + NOT), game = await gameOf(ctx);
   if (!game) { css(""); return; }
   const b = rowButton(id, "Play in Browser", iWeb, { "aria-label": "Play in Browser (opens a new tab)" });
   let busy = false;
@@ -25,5 +26,4 @@ export const start: Start = async (ctx) => {
   });
   const li = h("li", { id: "rx-gx-webs" }, b.el);
   ctx.place(li, { at: () => document.querySelector(`${ROW}>.game-follow-button-container`) ?? document.querySelector(`${ROW}>.game-favorite-button-container`) ?? document.querySelector(ROW)?.firstElementChild ?? null, where: "after" });
-  ctx.each(THEIRS, () => { li.hidden = true; return () => { li.hidden = false; }; }); // Roblox offers it itself
 };

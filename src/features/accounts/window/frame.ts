@@ -1,5 +1,6 @@
 // Our own page (pages/switcher.ts) in a frame on Roblox's page: in the window (window.ts) and in the creator site's picker (picker.ts).
 // No account data here: the worker answers only that page.
+import { stepAgain } from "../../look/public";
 import { tellWindow } from "../link";
 
 type Say = { close?: boolean; again?: boolean; height?: number };
@@ -22,16 +23,11 @@ export function connect(frame: HTMLIFrameElement, signal: AbortSignal, on: { loa
     if (loads++) return on.close(); // something else was loaded into it, or the page moved it
     on.loaded?.();
   }, o);
-  // Somebody else is signed in now. Not reload(): the browser fades over (look/move.early.ts) only for a real step, and a step to an address with a "#" would load nothing
-  const again = () => {
-    on.close();
-    try { if (location.hash) sessionStorage.setItem("rx.hash", location.hash); } catch { /* storage is blocked: the first tab, then */ }
-    location.replace(location.pathname + location.search);
-  };
   addEventListener("message", (e) => {
     if (e.source !== frame.contentWindow || e.origin !== origin || e.data?.rxAcct !== 1) return;
     const d = e.data as Say;
-    if (d.close === true) on.close(); else if (d.again === true) again(); else if (typeof d.height === "number") on.height?.(d.height);
+    if (d.close === true) on.close(); else if (d.again === true) { on.close(); stepAgain(); } // somebody else is signed in now
+    else if (typeof d.height === "number") on.height?.(d.height);
   }, o);
   addEventListener("pagehide", () => on.close(), o); // coming back with the Back button must not show a window the worker forgot
   return {

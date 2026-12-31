@@ -92,6 +92,8 @@ try {
   await page.fill("#rx-link-in", `https://www.roblox.com/games/${PLACE}/x?privateServerLinkCode=4455`); await page.click("#rx-link-save"); await wait(500);
   check("a saved invite link too, a share link has no icon", await links.locator(".rx-web").count() === 1 && await inBrowser(links.locator(".rx-web")) === `${PLACE},,,4455`);
   if (shots) await page.screenshot({ path: `${shots}/private-web.png`, fullPage: true });
+  const seen = () => page.locator("#rx-private .rx-web, #rx-saved-links .rx-web").evaluateAll((all) => all.filter((e) => e.checkVisibility()).length), had = await seen();
+  await b.set({ "hide.playInBrowser": true }); await wait(400); const hid = await seen(); await b.set({ "hide.playInBrowser": false }); await wait(400); check("the setting reaches private rows and saved links already there", had === 3 && hid === 0 && await seen() === 3, { had, hid });
   await b.set({ "streamer.p.servers": true, "streamer.preset": "custom" }); await wait(600); const covered = await page.locator("#rx-private .rx-web, #rx-saved-links .rx-web").count();
   await b.set({ "streamer.preset": "off" }); await wait(600); check("streamer mode: no icon that would show the code", covered === 0 && await page.locator("#rx-private .rx-web").count() === 2, covered);
   await page.locator('[data-pid="92"] .rx-go').click(); await wait(700);

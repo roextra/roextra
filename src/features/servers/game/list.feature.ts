@@ -16,7 +16,7 @@ import { filterCount, filtersOf, PREFS_KEY, readPrefs, SORTS } from "./prefs";
 import { recentPart } from "./recent";
 import type { RegionPart } from "./region";
 import { goTo, serverStore } from "./store.shared";
-import { webButton } from "./web";
+import { webButton, webRows } from "./web";
 
 export const feature: Feature = { on: "servers.enabled", pages: ["game"], when: { near: "#game-instances" } };
 
@@ -246,8 +246,9 @@ export const start: Start = async (ctx) => {
     if (tried) void askFriends(false); // switched on just now
     if (lost) throw lost;
   };
-  ctx.watch(["servers.health", "servers.recent", "servers.friends", "servers.private", "servers.region", "hide.playInBrowser"], () => void ctx.again(options));
+  ctx.watch(["servers.health", "servers.recent", "servers.friends", "servers.private", "servers.region"], () => void ctx.again(options));
 
+  webRows(ctx);
   ctx.place(root, { at: "#game-instances", where: "last" });
   ctx.each(THEIRS, draw);
   void ctx.find("#rbx-public-running-games", 3000).then(() => { drawn = true; if (!ctx.signal.aborted) draw(); });
