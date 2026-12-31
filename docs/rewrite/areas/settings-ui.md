@@ -50,6 +50,7 @@ Films of the built extension on Roblox's real pages (kept copies, no account, no
 | `rx.nt.names` | `{[id]:{n,u}}`, shared by all accounts | activity: read, write |
 | `rx.us.last`, `rx.us.names`, `rx.us.mig.*` | user scope helpers | read, through helpers |
 | `mcp.log` | `{t,tool,target,result,code?,undo?,ms}[]` | popup: read |
+| `rx.popup.<tab>` (session) | `{load, was}`: that load of the page, and each switch changed since as it was | popup: read, write. Shows Reload the page again |
 | `roxtra.themePack`, `roxtra.themeCss` | owned by `look` | hosted block |
 
 **Export file:** `roextra-settings.json`. Every setting id at its current value, plus `roxtra.friendData: {v:1, accounts}`. It must stay readable both ways: 0.8.0 files import here, and new files import in 0.8.0. Files with old ids (`retro.corners`, `retro.font`, `perf.lowPowerThumbs`, `store.psRegen`) still import.
@@ -66,6 +67,7 @@ An import never enables a risky setting or turns an existing opt-in off when the
 | `rx-reset-settings` | panel to worker | `{ids?}`: these, or everything |
 | `rx-open-page {page, q?}` | content to worker | our settings (`q`: a search, at most 80 characters), Playtime, Activity or Accounts; rate limited |
 | `rx-mcp {op}` | popup to worker | `status`, `connect`, `disconnect`, `clearLog` |
+| `rx-again` | popup to the page (`look/again.feature.ts`) | load again with a fade; no answer: `tabs.reload` |
 
 Roblox is asked only by the Activity page: who is signed in, names (`users/v1/users`, up to 100 ids), and the friend list (since 2026-12 without names).
 

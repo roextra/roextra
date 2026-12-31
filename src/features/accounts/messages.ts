@@ -5,8 +5,8 @@ import type { Reply } from "./worker/ops";
 
 const fields = (v: unknown): Record<string, unknown> | null => v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : null;
 export const acct = /* @__PURE__ */ message<Record<string, unknown>, Reply>("rx-acct", { from: () => true, input: fields });
-/** The window on www.roblox.com opened (with its secret) or closed. */
-export const acctWindow = /* @__PURE__ */ message<Record<string, unknown>, boolean>("rx-acct-window", { from: "roblox", input: fields, limit: [20, 500] });
+/** The window on www.roblox.com or create.roblox.com opened (with its secret) or closed. worker/senders.ts checks the site. */
+export const acctWindow = /* @__PURE__ */ message<Record<string, unknown>, boolean>("rx-acct-window", { from: (s) => !!s.tab && s.frameId === 0, input: fields, limit: [20, 500] });
 /** "Manage accounts" in the window: opens our own page, nothing else. */
 export const acctOpen = /* @__PURE__ */ message("rx-acct-open", { from: "frame", input: nothing, limit: [5, 1000] });
 /** What the user answered to "Appear offline?" or "In Studio?", and the account the page showed. */

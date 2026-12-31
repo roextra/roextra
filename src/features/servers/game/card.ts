@@ -5,6 +5,7 @@ import { avatar, badge, progress, reorder, rollingNumber } from "../../../ui/flo
 import { copy } from "../../../ui/toast.shared";
 import { iLink } from "../../../ui/icons";
 import { FPS_LAGGY, FPS_OK, friendLabel, health, isServerId, joinUrl, PING_LAGGY, PING_OK, type Srv } from "./model.shared";
+import { webButton } from "./web";
 
 export const CARD_CSS = `
 .sv{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border-radius:var(--rx-r3);background:var(--rx-surface-1);box-shadow:inset 0 0 0 1px var(--rx-line)}
@@ -46,7 +47,7 @@ export function serverCard(ctx: Ctx, placeId: number, first: CardData, join: (pr
   ctx.on(sid, "click", () => void copy(id));
   const link = iconButton({ icon: iLink, label: "Copy a link to this server", size: "s", onPress: () => copy(joinUrl(placeId, id)) });
   const more = extra(first.server);
-  const el = h("li", { class: "sv rx-row", "data-id": id }, faces, names, h("div", null, h("div", { class: "cnt num rx-count" }, h("b", null, count.el), max), bar.el), info, more, sid, h("div", { class: "end" }, go.el, link.el));
+  const el = h("li", { class: "sv rx-row", "data-id": id }, faces, names, h("div", null, h("div", { class: "cnt num rx-count" }, h("b", null, count.el), max), bar.el), info, more, sid, h("div", { class: "end" }, go.el, webButton(ctx, placeId, { gameInstanceId: id }), link.el));
 
   let was: CardData | null = null;
   const drawFaces = (d: CardData) => {

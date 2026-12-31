@@ -1,10 +1,11 @@
 // The list behind the lock on a game tile. The same servers, pins and hidden ones as the Private servers block on the game's page.
-import { h, type Ctx } from "../../../core";
+import { h, hides, type Ctx } from "../../../core";
 import { viewer } from "../../../core/net";
 import { button, mask, tip, use } from "../../../ui";
 import { openPopover } from "../../../ui/float.shared";
 import { emptyState, failed, skeleton, swap } from "../../../ui/flow.shared";
 import { readSaved, SAVED } from "../game/store.shared";
+import { webButton } from "../game/web";
 import { serversOf } from "../private/lists";
 import { arrangePrivate, openPrivate } from "../private/saved";
 import { join, shownThumb } from "../public";
@@ -31,7 +32,7 @@ export function privateMenu(ctx: Ctx, from: HTMLElement, title: string, place: (
         button({ label: "Join", size: "s", onPress(e) {
           void join({ kind: "private", placeId, accessCode: r.accessCode! }, { press: e, notice: { kind: "server", title, thumb: shownThumb(picture) } });
           pop.close();
-        } }).el))), !got.complete && h("p", null, "This list may be incomplete: Roblox did not send all of it.")] : emptyState({ title: "No private servers", text: got.complete ? "You can't join one in this game yet." : "Roblox did not send the whole list." }), { from: "fade" });
+        } }).el, !hides("servers") && webButton(ctx, placeId, { accessCode: r.accessCode! })))), !got.complete && h("p", null, "This list may be incomplete: Roblox did not send all of it.")] : emptyState({ title: "No private servers", text: got.complete ? "You can't join one in this game yet." : "Roblox did not send the whole list." }), { from: "fade" });
     } catch (e) {
       if (!life.signal.aborted) void swap(box, failed("Couldn't load the private servers.", e, () => void swap(box, skeleton("text", { count: 3, height: 32 })).then(load)), { from: "fade" });
     }

@@ -1,7 +1,9 @@
 // The only file that touches the browser's cookie API. Other code gets loginMark(): a short hash, never the login.
 import { AcctError } from "../vault/format";
 
-export const WWW = "https://www.roblox.com/";
+export const WWW = "https://www.roblox.com/", CREATE = "https://create.roblox.com/";
+/** The two sites with our switcher. */
+export const isSite = (url = ""): boolean => url.startsWith(WWW) || url.startsWith(CREATE);
 const NAME = ".ROBLOSECURITY";
 export type Live = chrome.cookies.Cookie;
 export const changed = (): AcctError => new AcctError("changed", "The browser login changed. Check Manage accounts before trying again.");

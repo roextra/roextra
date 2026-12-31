@@ -26,6 +26,17 @@ const GEAR = `(() => { window.native = 0; const btn = document.querySelector("#n
     document.body.append(wrap); btn.setAttribute("data-state", "open"); };
   btn.addEventListener("click", () => (wrap ? close() : open())); })();`;
 
+// The profile menu of create.roblox.com, as measured signed in (2026-12-31): a Radix dialog with a menu inside
+const CREATOR = `(() => { window.native = 0; const btn = document.querySelector("#who"); let box = null;
+  const close = () => { box?.remove(); box = null; btn.dataset.state = "closed"; };
+  btn.addEventListener("click", () => { if (box) return close(); box = document.createElement("div"); box.id = "radix-2"; box.setAttribute("role", "dialog"); box.dataset.state = "open"; box.style.cssText = "position:fixed;top:52px;right:16px";
+    box.innerHTML = '<div role="menu"><div role="group"><button role="menuitem">Copy User ID</button><button role="menuitem" id="sw"><span>Switch accounts</span></button></div><div role="group"><button role="menuitem">Sign out</button></div></div>';
+    box.querySelector("#sw").addEventListener("click", () => { window.native++; close(); }); document.body.append(box); btn.dataset.state = "open"; });
+  const pick = document.querySelector("#pick"); let list = null; window.groups = 0;
+  pick.addEventListener("click", () => { if (list) { list.remove(); list = null; pick.dataset.state = "closed"; return; } list = document.createElement("div"); list.id = "radix-3"; list.setAttribute("role", "dialog"); list.style.cssText = "position:fixed;top:60px;left:10px";
+    list.innerHTML = '<div><div role="menu"><div><div><button role="menuitemcheckbox">me</button></div></div><div class="shrink-0"><button type="button" class="foundation-web-button"><div></div><span><span>Create a Group</span></span></button></div></div></div>';
+    list.querySelector(".foundation-web-button").addEventListener("click", () => { window.groups++; }); document.body.append(list); pick.dataset.state = "open"; }); })();`;
+
 export async function openAccounts(settings = {}) {
   const b = await openBrowser({ settings, ext: path.resolve(process.env.RX_OUT ?? "dist-test", "chrome") });
   const { ctx, worker } = b, roblox = { silent: false, bare: false, asked: 0, loads: 0 };
@@ -51,6 +62,12 @@ export async function openAccounts(settings = {}) {
       return r.fulfill({ contentType: "text/html", body: `<!doctype html><html><head><title>mock</title>${p ? `<meta name="user-data" data-userid="${p.id}" data-name="${p.name}">` : ""}</head><body class="rbx-body dark-theme" style="background:#121215;color:#ddd">
 <div id="header" class="rbx-header" style="display:flex;justify-content:flex-end;height:48px"><ul class="rbx-navbar-right" style="list-style:none;margin:0"><li id="navbar-settings"><button aria-label="Settings" aria-haspopup="true" aria-controls="radix-1" data-state="closed" style="width:36px;height:36px">*</button></li></ul></div>
 <h1 id="me">${p ? "signed in as " + p.name : "signed out"}</h1><script>${GEAR}</script></body></html>` });
+    }
+    if (u.host === "create.roblox.com" && q.resourceType() === "document") {
+      roblox.loads++;
+      const p = PEOPLE[await jar()];
+      return r.fulfill({ contentType: "text/html", headers: { "content-security-policy": "default-src 'self'; frame-src 'self' *.roblox.com; frame-ancestors 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'" }, body: `<!doctype html><html lang="en-US" class="color-mode-dark"><head><title>mock</title></head><body style="background:#121215;color:#ddd"><div id="__next">
+<button id="who" aria-haspopup="dialog" aria-controls="radix-2" data-state="closed" style="float:right"><div class="MuiAvatar-root">*</div></button><button id="pick" aria-haspopup="dialog" aria-controls="radix-3" data-state="closed"><div class="MuiAvatar-root">*</div>me</button><h1 id="me">${p ? "signed in as " + p.name : "signed out"}</h1></div><script>${CREATOR}</script></body></html>` });
     }
     if (!u.pathname.startsWith("/search-landing-page-api/")) b.leaks.push(`${q.method()} ${u.host}${u.pathname}`); // Home asks that one at its start
     return r.abort();

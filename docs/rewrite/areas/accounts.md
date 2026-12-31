@@ -18,7 +18,7 @@ Phase 1 spec, corrected where phase 2 built it differently. What is built: secti
 
 | # | Feature | Setting (default) | Runs on |
 |---|---|---|---|
-| 1 | After setup, Roblox's "Switch Accounts" in the gear menu opens our window | `accounts.enabled` (on) | every www.roblox.com page |
+| 1 | After setup, Roblox's "Switch Accounts" in the gear menu opens our window | `accounts.enabled` (on) | every www.roblox.com page, and the profile menu and group picker of create.roblox.com |
 | 2 | The arrow beside your profile in the left sidebar opens the same window | `accounts.enabled` | every www.roblox.com page |
 | 3 | Window: who is signed in, one-click switch, Save, Add an account, Manage accounts, Unlock | `accounts.enabled` | extension page framed on www.roblox.com |
 | 4 | Asks before leaving an unsaved login: Save and switch / Switch without saving / Back | `accounts.enabled` | window and Accounts page |

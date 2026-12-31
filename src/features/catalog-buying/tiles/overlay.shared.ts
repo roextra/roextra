@@ -19,7 +19,7 @@ export interface Part {
 }
 
 // ── the game on a card ──
-const NAME = ".game-card-name,[data-sdui-text].text-title-medium,.game-card-name-secondary,.item-card-name", MENU = ".game-tile-overflow-button";
+const NAME = ".game-card-name,[data-sdui-text].text-title-medium,.game-card-name-secondary,.item-card-name", MENU = ".game-tile-overflow-button,.sdui-tile-overflow-menu button";
 /** The first link that says what the card is; an event is no game, whatever else its link names. Not our own pill. */
 function linkOf(card: Element): Element | null {
   const a = card.querySelector(':is(a[href*="/games/"],a[href*="placeId="],a[href*="/events/"]):not(.rx-tb-pill)');
@@ -60,7 +60,7 @@ const CSS = `:where([${MARK}]){position:relative}
 .rx-tb :is(.rx-tb-b,.rx-tb-pill,.rx-tb-av):focus-visible{outline:2px solid var(--rx-focus)!important;outline-offset:1px!important;box-shadow:0 0 0 4px var(--rx-surface-0)!important}
 .rx-tb ${ANY}[aria-busy=true]{cursor:progress!important}.rx-tb ${ANY}[aria-busy=true]>*{opacity:.45}
 .rx-tb-b>.k-ic{display:block;width:calc(var(--s,var(--b))*.6);height:calc(var(--s,var(--b))*.6);pointer-events:none}.rx-tb-play>.k-ic{fill:currentColor}
-.rx-tb .rx-tb-play{margin-left:auto!important}.rx-tb-solo .rx-tb-play{--s:var(--big);position:absolute!important;inset:0!important;margin:auto!important}
+.rx-tb .rx-tb-play,.rx-tb .rx-tb-end:not(.rx-tb-end~*){margin-left:auto!important}.rx-tb-solo .rx-tb-play{--s:var(--big);position:absolute!important;inset:0!important;margin:auto!important}
 .rx-tb .rx-tb-pill{flex:0 1 auto!important;width:auto!important;min-width:0!important;padding:0 5px!important;overflow:hidden!important;border-radius:var(--rx-pill)!important;font:600 12px/1 var(--rx-font)!important;white-space:nowrap!important}
 .rx-tb-long .rx-tb-pill{padding:0 10px!important}.rx-tb-long .rx-tb-s,.rx-tb:not(.rx-tb-long) .rx-tb-l{display:none}`;
 

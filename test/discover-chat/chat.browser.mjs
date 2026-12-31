@@ -35,3 +35,18 @@ await run("chat", {}, async (b, check, step) => {
   });
   await step("chat: badges", async () => { await b.set({ "chat.noBadges": true }); await page.locator(".foundation-web-badge").waitFor({ state: "hidden" }); check("badges hidden without a reload", true); });
 });
+
+// The enlarge button fills the page but never covers the top bar or the left menu, and the next page does not start covered.
+const big = `<div id="header" style="position:fixed;inset:0 0 auto;height:40px"></div><div class="left-nav" style="position:fixed;top:40px;bottom:0;left:0;width:289px"></div><button id="slim" style="position:fixed;top:5px;left:5px;z-index:2000" onclick="document.querySelector('.left-nav').style.width='73px'">slim</button><button id="shut" style="position:fixed;top:5px;left:80px;z-index:2000" onclick="document.querySelector('.left-nav').style.visibility='hidden'">shut</button><div class="react-chat-root" style="position:fixed;right:12px;bottom:0;z-index:1050"><section class="react-chat-window" style="display:flex"><button id="grow">grow</button></section></div><style>.react-chat-window{width:720px;height:560px}.react-chat-window-expanded{width:1000px;height:85vh}</style>
+<script>{ const K = "reactChatOpenDialogs", w = document.querySelector(".react-chat-window"), s = JSON.parse(localStorage.getItem(K) || '{"10":{"version":1,"isCollapsed":false,"isExpanded":false}}'), draw = () => w.classList.toggle("react-chat-window-expanded", s[10].isExpanded); draw(); document.getElementById("grow").onclick = () => { s[10].isExpanded = !s[10].isExpanded; localStorage.setItem(K, JSON.stringify(s)); draw(); }; }</script>`;
+await run("chat: enlarge", {}, async (b, check) => {
+  const page = await b.page("/my/messages", doc(big), { "https://users.roblox.com/v1/users/authenticated": { id: 10 } });
+  const size = () => page.evaluate(() => { const r = document.querySelector(".react-chat-window").getBoundingClientRect(); return r.right === document.documentElement.clientWidth && r.bottom === innerHeight ? `from ${r.x},${r.y}` : `${r.width}x${r.height}`; });
+  check("small at first", await size() === "720x560", await size()); await page.waitForTimeout(1500);
+  await page.click("#grow"); check("enlarged: beside the bars", await size() === "from 289,40", await size());
+  await page.click("#slim"); await page.waitForTimeout(600); check("a narrow menu", await size() === "from 73,40", await size());
+  await page.click("#shut"); await page.waitForTimeout(600); check("a closed menu", await size() === "from 0,40", await size());
+  await page.click("#grow"); check("and back", await size() === "720x560", await size());
+  await page.click("#grow"); await page.reload();
+  check("the next page starts small, the rest of the note is kept", await size() === "720x560" && await page.evaluate(() => localStorage.reactChatOpenDialogs) === '{"10":{"version":1,"isCollapsed":false,"isExpanded":false}}', await size());
+});

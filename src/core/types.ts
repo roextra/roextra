@@ -18,7 +18,7 @@ export type Slot = { readonly at: string; readonly where: Where; readonly height
 export type Feature = { readonly on: On | "always"; readonly pages: readonly PageName[] | "*"; readonly when: When; readonly slot?: Slot };
 export type Start = (ctx: Ctx) => void | Promise<void>;
 /** Code that must run before the first paint, before settings are known. On its pages it loads even when its setting is off: keep it tiny. */
-export type Early = { readonly pages: readonly PageName[] | "*"; readonly world?: "MAIN" };
+export type Early = { readonly pages: readonly PageName[] | "*"; readonly world?: "MAIN"; /** Also on create.roblox.com. No core there: it comes later. */ readonly create?: true };
 
 /** One feature in the core's table: name, on, pages ("*" or names), when, shared files it needs, slot. */
 export type Row = readonly [name: string, on: On | "always", pages: "*" | readonly PageName[], when: When, needs: readonly string[], slot?: Slot];

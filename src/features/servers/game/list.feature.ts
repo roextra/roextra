@@ -16,6 +16,7 @@ import { filterCount, filtersOf, PREFS_KEY, readPrefs, SORTS } from "./prefs";
 import { recentPart } from "./recent";
 import type { RegionPart } from "./region";
 import { goTo, serverStore } from "./store.shared";
+import { webButton } from "./web";
 
 export const feature: Feature = { on: "servers.enabled", pages: ["game"], when: { near: "#game-instances" } };
 
@@ -148,7 +149,7 @@ export const start: Start = async (ctx) => {
     restOfFriends.el.hidden = away.length === all.length;
     show(friendBox, away.length > 0);
   }
-  const joinButton = (id: string, label: string) => { const b = button({ label, size: "s", href: joinUrl(placeId, id), onPress: (e) => { if (plain(e)) join(e, id); } }).el; b.classList.add(label === "Join" ? "rx-join" : "rx-go"); return b; };
+  const joinButton = (id: string, label: string) => { const b = button({ label, size: "s", href: joinUrl(placeId, id), onPress: (e) => { if (plain(e)) join(e, id); } }).el; b.classList.add(label === "Join" ? "rx-join" : "rx-go"); return h("span", { class: "rx-ways", style: { display: "contents" } }, b, webButton(ctx, placeId, { gameInstanceId: id })); };
 
   const drawRecent = uid ? recentPart(ctx, store, uid, recentBox, (id) => joinButton(id, "Rejoin"), (text) => { note = text; draw(); }) : () => {};
 
@@ -245,7 +246,7 @@ export const start: Start = async (ctx) => {
     if (tried) void askFriends(false); // switched on just now
     if (lost) throw lost;
   };
-  ctx.watch(["servers.health", "servers.recent", "servers.friends", "servers.private", "servers.region"], () => void ctx.again(options));
+  ctx.watch(["servers.health", "servers.recent", "servers.friends", "servers.private", "servers.region", "hide.playInBrowser"], () => void ctx.again(options));
 
   ctx.place(root, { at: "#game-instances", where: "last" });
   ctx.each(THEIRS, draw);

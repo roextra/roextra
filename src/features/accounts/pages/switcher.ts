@@ -1,19 +1,21 @@
-// The content of the Switch Accounts window on www.roblox.com: our own page in a frame, so nothing about accounts passes through Roblox's page.
+// The content of the Switch Accounts window, and with ?v=rows of our rows in the creator site's picker (window/picker.ts), on www.roblox.com and create.roblox.com: our own page in a frame, so nothing about accounts passes through Roblox's page.
 // The worker lets it do only what the window needs. What it shows is decided in window/model.ts; here it is drawn.
 import { hides } from "../../../core";
 import { settingsReady, watchSettings } from "../../../core/settings/store";
 import { button, h, icon, mask, mount, real } from "../../../ui";
 import { avatar, badge, enterAll, progress, reorder, skeleton, swap } from "../../../ui/flow.shared";
 import { textField } from "../../../ui/forms.shared";
-import { iCheck, iPlus, iWarn } from "../../../ui/icons";
+import { iCheck, iLock, iPlus, iWarn } from "../../../ui/icons";
 import { ownPage } from "../../../ui/own-page";
 import { maskOwnPage } from "../../look/public";
 import { ask, openAccounts } from "../link";
 import { type Action, type Row, switcher, type View } from "../window/model";
-import { frameToken, WWW } from "../window/token";
+import { frameToken } from "../window/token";
 
-ownPage(new URLSearchParams(location.search).get("t") === "light" ? "light" : "dark");
-const main = document.getElementById("root")!, host = h("div", { style: "height:100%" });
+const asks = new URLSearchParams(location.search), picker = asks.get("v") === "rows";
+ownPage(asks.get("t") === "light" ? "light" : "dark");
+document.documentElement.classList.toggle("pick", picker);
+const main = document.getElementById("root")!, host = h("div", { style: picker ? null : "height:100%" });
 main.append(host);
 const root = mount(host, { css: `
 .rx{height:100%}.rx>.k-pane{height:100%}
@@ -31,11 +33,16 @@ li .k-btn{margin-right:var(--rx-s2)}li>.k-bar{position:absolute;inset:auto 8px 2
 ul{transition:opacity var(--rx-dur-2) var(--rx-ease)}.v[data-busy] li:not([data-at]){opacity:.5}
 .wait{display:flex;align-items:center;gap:var(--rx-s3);min-height:64px;padding:var(--rx-s2)}.wait>:last-child{width:45%}
 .say{display:grid;align-content:center;justify-items:center;gap:var(--rx-s3);flex:1;padding:var(--rx-s4) var(--rx-s5);text-align:center;font-size:16px;line-height:24px}
-.lock{flex:1;display:grid;align-content:center;padding:0 var(--rx-s5)}` });
+.lock{flex:1;display:grid;align-content:center;padding:0 var(--rx-s5)}${picker ? `
+.rx,.rx>.k-pane,.v{height:auto}.say,.lock,.foot,.note{padding:var(--rx-s2);margin:0;font-size:14px;line-height:20px}.foot{padding-top:0}
+/* the measures of Roblox's rows beside them: 28px for the tick, a 20px picture, 40px high */
+.row{gap:6px;min-height:40px;padding:8px 10px 8px 28px;border-radius:8px;font-size:14px;line-height:20px}.row .k-ic{color:var(--rx-text)}.who{color:var(--rx-text)}
+` : ""}` });
 const box = root.box, wait = () => h("li", { class: "wait", "aria-hidden": "true" }, skeleton("circle", { width: 48 }), skeleton("text"));
-box.append(h("div", { class: "v" }, h("div", { class: "scroll" }, h("ul", { "aria-label": "Saved accounts", "aria-busy": "true" }, wait(), wait(), wait())))); // until the worker answers
+if (picker) new ResizeObserver(() => parent.postMessage({ rxAcct: 1, height: Math.ceil(box.getBoundingClientRect().height) }, "*")).observe(box); // only a number
+else box.append(h("div", { class: "v" }, h("div", { class: "scroll" }, h("ul", { "aria-label": "Saved accounts", "aria-busy": "true" }, wait(), wait(), wait())))); // until the worker answers
 
-const close = () => parent.postMessage({ rxAcct: 1, close: true }, WWW);
+const tell = (what: "close" | "again") => parent.postMessage({ rxAcct: 1, [what]: true }, "*"), close = () => tell("close"); // says nothing about accounts, so any parent may hear it
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) close(); });
 document.addEventListener("keydown", (e) => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }, true); // the key that opened the window may still be down
 addEventListener("click", (e) => { if (e.detail > 1) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // the second half of a double click on a row could land on "Switch without saving"
@@ -102,6 +109,32 @@ function list(): Drawn {
   }
   return { kind: "list", el, update, privacy: () => have.forEach(identify) };
 }
+/** In the picker: only the others, in the shape of Roblox's rows. What else there is to say or do is in the window. */
+function others(): Drawn {
+  const ul = h("ul", { "aria-label": "Your other accounts" }), notes = h("div", { "aria-live": "polite" }), el = h("div", { class: "v" }, notes, ul);
+  let rows: Row[] = [];
+  const draw = () => {
+    const at = root.box.querySelector<HTMLElement>("li :focus")?.dataset["user"], hidden = hides("ownName");
+    lines.clear();
+    ul.replaceChildren(...rows.map((row) => {
+      const { who } = row, name = hidden ? `Account ${row.slot}` : who.name;
+      const li = h("li", null, h("button", { type: "button", class: "row tint", "data-user": who.userId, "aria-label": `Switch to ${name}`, onclick: (e: MouseEvent) => { if (real(e)) void row.press?.(); } },
+        ...(hidden ? [h("span", { class: "who" }, name)] : [mask(avatar({ name: who.name, src: row.avatar || null, size: 20 }), "ownName"), mask(h("span", { class: "who" }, h("span", null, name)), "ownName")])));
+      lines.set(row, li);
+      return li;
+    }));
+    if (at) ul.querySelector<HTMLElement>(`[data-user="${at}"]`)?.focus();
+  };
+  return { kind: "list", el, privacy: draw, update(v) {
+    if (v.kind !== "list" || v.checking) return; // not known yet who is signed in: Roblox's own row has them
+    rows = v.rows; draw();
+    notes.replaceChildren(...(v.error ? [h("p", { class: "note bad", role: "alert" }, icon(iWarn, 20), h("span", null, v.error))] : []));
+  } };
+}
+let asked = false; // the passphrase takes a press first: most people open this picker for a group
+function locked(open: () => void): HTMLElement {
+  return h("div", { class: "v" }, h("button", { type: "button", class: "row tint", id: "unlock", onclick: (e: MouseEvent) => { if (real(e)) { asked = true; open(); } } }, icon(iLock, 20), h("span", { class: "who" }, "Unlock saved accounts")));
+}
 function lock(): Drawn {
   let send: (pass: string) => Promise<void> = async () => {}, sent = "";
   const go = () => void send(sent = pass.input.value), pass = textField({ label: "Passphrase", type: "password", onSubmit: go, onInput: () => pass.set({ error: null }) });
@@ -146,6 +179,13 @@ addEventListener("focus", () => { if (document.activeElement === document.body) 
 function show(v: View): void {
   buttons.clear();
   if (drawn?.kind === v.kind && v.kind !== "say") return drawn.update(v);
+  if (picker) {
+    if (v.kind === "lock" && !asked) { drawn = null; return box.replaceChildren(locked(() => show(v))); }
+    const first = !drawn, next = v.kind === "list" ? others() : v.kind === "lock" ? lock() : say();
+    next.update(v); drawn = next; box.replaceChildren(next.el);
+    if (v.kind !== "list" && (!first || asked)) home(); // the picker's own row has the focus until you press one of ours
+    return;
+  }
   const from = !drawn ? "fade" : v.kind === "list" ? "left" : "right", next = v.kind === "list" ? list() : v.kind === "lock" ? lock() : say();
   next.update(v); drawn = next;
   void swap(box, next.el, { from });
@@ -172,14 +212,18 @@ let token = "";
 const ui = switcher({
   ask: async (op, input) => {
     // the very first question can come before the worker knows this frame: the browser lists it a moment later
-    for (let i = 0; ; i++) try { return await ask(op, { ...input, token }); } catch (e) {
+    for (let i = 0; ; i++) try {
+      const r = await ask(op, { ...input, token });
+      if ((r as { self?: boolean }).self) tell("again");
+      return r as never;
+    } catch (e) {
       if ((e as { code?: string }).code !== "sender" || i > 2 || drawn) throw e;
       await new Promise((r) => setTimeout(r, 60 * (i + 1)));
     }
   },
   manage() { void openAccounts(); close(); }, show, busy,
 });
-const strange = () => show({ kind: "say", bad: true, text: "Close this window and open it again from the gear menu.", actions: [] });
+const strange = () => picker ? close() : show({ kind: "say", bad: true, text: "Close this window and open it again from the gear menu.", actions: [] });
 const start = (t: string) => { if (token) return; token = t; void ready.then(() => ui.start(), () => show({ kind: "say", bad: true, text: "RoExtra couldn't read its settings. Close this window and reload the page.", actions: [] })); };
 if (!frameToken({ parent, top, self: window, ancestors: location.ancestorOrigins, listen: (run) => addEventListener("message", run) }, start)) strange();
 else setTimeout(() => { if (!token) strange(); }, 5000);

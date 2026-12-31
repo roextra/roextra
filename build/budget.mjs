@@ -35,7 +35,7 @@ export function pageCosts({ out, parts, features, early, pages, settings, needs,
     const here = (f) => site && f.pages === "*" || f.pages.includes(page), starts = site ? ["all", page] : [page];
     const run = selfStarters(features, settings, page).filter(here), inPacks = starts.flatMap((p) => packs[p]?.files ?? []);
     const files = new Set(run.flatMap((f) => [f.name, ...needs(f.name)]));
-    const list = [["core.js", size("content/core.js")], ["theme.css", site ? size("content/theme.css") : 0], ["feature list", starts.reduce((n, p) => n + size(`f/page-${p}.js`), 0)], ...early.filter(here).map((e) => [e.name + " (early)", e.bytes]), ...[...files].map((n) => [n, parts.get(n).bytes])];
+    const list = [["core.js", size("content/core.js")], ["theme.css", site ? size("content/theme.css") : 0], ["feature list", starts.reduce((n, p) => n + size(`f/page-${p}.js`), 0)], ...early.filter((e) => here(e) || !site && e.create).map((e) => [e.name + " (early)", e.bytes]), ...[...files].map((n) => [n, parts.get(n).bytes])];
     const loose = inPacks.reduce((n, f) => n + (parts.get(f)?.bytes ?? size(`f/${f}.js`)), 0);
     list.push(["packing", starts.reduce((n, p) => n + size(`f/pack-${p}.js`), 0) - loose]); // what the packs weigh more than their files
     costs[page] = { bytes: list.reduce((n, [, b]) => n + b, 0), files: list.filter(([, b]) => b) };

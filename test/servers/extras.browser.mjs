@@ -61,7 +61,7 @@ try {
     const all = Object.fromEntries(["Playlist", "Hide", "Random", "Info", "Servers"].map((k) => [`discover.tile${k}`, true]));
     await b.set(all); await c.mouse.move(5, 700); await c.waitForTimeout(500); await c.hover("#one"); await c.waitForTimeout(700);
     const boxes = await Promise.all((await c.locator("#one .rx-tb :is(.rx-tb-b,.rx-tb-pill)").all()).map(spot)), pic = await spot(c.locator("#one .game-card-thumb-container"));
-    check("all tile buttons on: nothing overlaps or leaves the picture", boxes.length === 7 && boxes.every((x, i) => x.l >= pic.l && x.r <= pic.r && x.b <= pic.b && boxes.slice(i + 1).every((y) => apart(x, y))), boxes);
+    check("all tile buttons on: nothing overlaps or leaves the picture", boxes.length === 8 && boxes.every((x, i) => x.l >= pic.l && x.r <= pic.r && x.b <= pic.b && boxes.slice(i + 1).every((y) => apart(x, y))), boxes);
     await shot(c, "tile-all", { x: 140, y: 20, width: 700, height: 300 });
     await b.set({ "discover.tileButtons": false }); await c.mouse.move(5, 700); await c.waitForTimeout(500); await c.hover("#wide"); await c.locator("#wide .rx-qp").waitFor(); await lock("wide").waitFor(); await c.waitForTimeout(400);
     check("tile buttons off: Quick play's own Play and the lock side by side", apart(await spot(c.locator("#wide .rx-qp")), await spot(lock("wide"))), [await spot(c.locator("#wide .rx-qp")), await spot(lock("wide"))]);

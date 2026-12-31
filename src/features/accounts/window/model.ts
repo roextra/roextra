@@ -18,7 +18,7 @@ export function switcher(o: { ask: Ask; manage(): void; show(view: View): void; 
   const act = (label: string, run: () => Promise<unknown>, more: Partial<Action> = {}): Action => { const a: Action = { label, ...more, run: () => go(a, run) }; return a; };
   const say = (text: string | { text: string; names: string[] }, bad: boolean, ...actions: Action[]) => { turn++; o.show({ kind: "say", ...(typeof text === "string" ? { text } : text), bad, actions }); };
 
-  /** One thing at a time. A switch or a sign-in reloads this page's tab, so only a failure draws again. */
+  /** One thing at a time. A switch or a sign-in loads this page's tab again, so only a failure draws again. */
   async function go(at: Action | Row | null, run: () => Promise<unknown>): Promise<void> {
     if (running) return;
     running = true; o.busy(true, at);

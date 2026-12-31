@@ -1,21 +1,21 @@
 // Who may ask for what. Web pages and our own content scripts can't reach an account operation at all.
 import { readSettings } from "../../../core/worker";
-import { WWW } from "./login";
+import { isSite } from "./login";
 
 export const PAGE = "/options/accounts.html";
-export const FRAME = "/options/switcher.html"; // the only account page www.roblox.com can frame
+export const FRAME = "/options/switcher.html"; // the only account page Roblox's sites can frame
 const FRAME_OPS = new Set(["state", "switch", "unlock", "saveCurrent", "addAnother"]);
 type Sender = chrome.runtime.MessageSender;
 /** Our own address. Never the secret one that getURL gives for a web-accessible file. */
 export const ownUrl = (path: string): string => { const u = new URL(chrome.runtime.getURL("/")); return `${u.protocol}//${u.host}${path}`; };
 
-/** The Accounts page as a whole tab, or the window framed in a www.roblox.com tab. */
+/** The Accounts page as a whole tab, or the window framed in a www.roblox.com or create.roblox.com tab. */
 export function mayAsk(sender: Sender, op: string): boolean {
   if (!sender.url || !URL.canParse(sender.url)) return false;
   const u = new URL(sender.url), own = new URL(chrome.runtime.getURL("/")), framed = !!sender.frameId;
   if (u.protocol !== own.protocol || u.host !== own.host) return false; // a frame opened at its secret address still reports this one
   if (u.pathname === PAGE) return !framed && op !== "addAnother";
-  return u.pathname === FRAME && framed && FRAME_OPS.has(op) && !!sender.tab?.url?.startsWith(WWW);
+  return u.pathname === FRAME && framed && FRAME_OPS.has(op) && isSite(sender.tab?.url);
 }
 
 // A window counts only while the tab has a record of it: written when our script opened it after a real click, with a token our script gave
@@ -29,10 +29,10 @@ const windows = async (): Promise<[string, Win][]> => {
   const names = (s.getKeys ? await s.getKeys() : Object.keys(await s.get(null))).filter((k) => k.startsWith(WIN));
   return names.length ? Object.entries(await s.get(names)) as [string, Win][] : [];
 };
-/** Our script in the top frame of a www.roblox.com tab opened or closed the window. false: not for us. */
+/** Our script in the top frame of such a tab opened or closed the window. false: not for us. */
 export async function windowMoved(m: { open?: unknown; token?: unknown }, sender: Sender): Promise<boolean> {
   const tab = sender.tab?.id;
-  if (tab == null || sender.frameId !== 0 || !sender.url?.startsWith(WWW) || sender.tab?.incognito) return false;
+  if (tab == null || sender.frameId !== 0 || !isSite(sender.url) || sender.tab?.incognito) return false;
   if (m.open !== true) { await chrome.storage.session.remove(WIN + tab); return true; }
   if (typeof m.token !== "string" || !TOKEN.test(m.token) || (await readSettings()).get("accounts.enabled") !== true) return false;
   await chrome.storage.session.set({ [WIN + tab]: { token: m.token, at: Date.now(), ...(sender.documentId ? { doc: sender.documentId } : {}) } satisfies Win });
