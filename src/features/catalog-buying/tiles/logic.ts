@@ -1,9 +1,9 @@
 // What counts as a game card, and the small rules of its buttons. Only computes.
 import type { Presence } from "../../../core/lookups";
 
-/** Roblox's game cards: classic, wide, the newer tile (many share that id), a community's game, Favorites and Inventory, and the rows, full lists and first
+/** Roblox's game cards: classic, wide, the newer tile (many share that id; in a grid, as in Recommended For You, it has none), a community's game, Favorites and Inventory, and the rows, full lists and first
  *  hit of a search, where the container itself is the card. */
-export const TILE = "li.game-card,li.hover-game-tile,[id=collection-carousel-item],li:has(>.game-tile),li.place-item,.game-carousel>.game-card-container,.game-grid>.game-card-container";
+export const TILE = "li.game-card,li.hover-game-tile,[id=collection-carousel-item],li:has(>.game-tile),li.place-item,.game-carousel>.game-card-container,.game-grid>.game-card-container,.grid .sdui-game-tile";
 /** The picture on one. */
 export const THUMB = '.game-card-thumb-container,[data-testid="sdui-tile-image-container"],.featured-game-icon-container,.thumbnail-2d-container';
 

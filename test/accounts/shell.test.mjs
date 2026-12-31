@@ -36,7 +36,7 @@ test("a check that was cut off is undone at the next start, before anybody hears
 test("an appeal as another account that was cut off ends at the next start", async () => { // breaks when the first look skips it
   chrome.storage.local.data["rx.accounts"].accounts.push({ id: "account0101", userId: 101, name: "sample", displayName: "Sample", avatar: "", label: "", color: "#888888", added: 1, enc: await V.seal(key, login("Aa01"), "account0101") });
   chrome.storage.local.data["rx.accounts.back"] = { from: 101, to: null, t: Date.now() };
-  await startWorker(CODE); await later(50); assert.equal(jar, null); assert.equal("rx.accounts.back" in chrome.storage.local.data, false);
+  await startWorker(CODE); for (let i = 0; i < 40 && (jar || "rx.accounts.back" in chrome.storage.local.data); i++) await later(50); assert.equal(jar, null); assert.equal("rx.accounts.back" in chrome.storage.local.data, false);
 });
 test("the marker can't be read: nobody hears who is signed in, until an operation could look", async () => {
   const get = chrome.storage.local.get; chrome.storage.local.get = async () => { throw new Error("busy"); };

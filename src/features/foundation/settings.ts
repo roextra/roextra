@@ -76,7 +76,7 @@ export default [
     keywords: "giftsplosion event promo banner card sidebar left menu image ad remove" },
   { id: "hide.playInBrowser", group: "Cleanup", type: "toggle", default: false, page: "/games",
     label: "Hide the Play in browser button",
-    desc: "Removes the Play in browser button next to Play on game pages; Play takes the full width.",
+    desc: "Removes Roblox's Play in browser button next to Play on game pages (Play takes the full width), and RoExtra's Play in Browser buttons beside Playlist, on servers, on game tiles and on friends in a game.",
     keywords: "play in browser web cloud button remove" },
   { id: "hide.ignoreAll", group: "Cleanup", type: "toggle", default: false, page: "/users/friends",
     label: "Hide Ignore All on friend requests",

@@ -86,6 +86,14 @@ try {
   check("a saved link goes at once, and the message doesn't name it", await links.count() === 1 && !/bb22cc33/.test(await stored()) && await said("Link removed").count() === 1 && await dialog().count() === 0);
   if (shots) await page.screenshot({ path: `${shots}/private-link-removed.png`, fullPage: true });
   await undo("Link removed"); check("Undo brings it back with its place, name and date", await stored() === both && /Club/.test(await links.last().textContent()) && await links.count() === 2, [both, await stored()]);
+  const inBrowser = async (at) => { const came = b.ctx.waitForEvent("page"); await at.click(); const tab = await came; await tab.waitForURL(/play\.roblox/); const q = new URL(tab.url()).searchParams; await tab.close(); return ["placeId", "gameInstanceId", "accessCode", "privateServerLinkCode"].map((k) => q.get(k) ?? "").join(); };
+  await b.ctx.route("https://play.roblox.com/**", (r) => r.fulfill({ contentType: "text/html", body: "client" }));
+  check("a private server opens in the browser client; one you can't join has no icon", await inBrowser(page.locator('[data-pid="92"] .rx-web')) === `${PLACE},,code-zoe-12345,` && await page.locator('[data-pid="93"] .rx-web').count() === 0);
+  await page.fill("#rx-link-in", `https://www.roblox.com/games/${PLACE}/x?privateServerLinkCode=4455`); await page.click("#rx-link-save"); await wait(500);
+  check("a saved invite link too, a share link has no icon", await links.locator(".rx-web").count() === 1 && await inBrowser(links.locator(".rx-web")) === `${PLACE},,,4455`);
+  if (shots) await page.screenshot({ path: `${shots}/private-web.png`, fullPage: true });
+  await b.set({ "streamer.p.servers": true, "streamer.preset": "custom" }); await wait(600); const covered = await page.locator("#rx-private .rx-web, #rx-saved-links .rx-web").count();
+  await b.set({ "streamer.preset": "off" }); await wait(600); check("streamer mode: no icon that would show the code", covered === 0 && await page.locator("#rx-private .rx-web").count() === 2, covered);
   await page.locator('[data-pid="92"] .rx-go').click(); await wait(700);
   check("Join opens that private server", launched.length === 1 && target(launched[0]) === "private code-zoe-12345", launched.map(target));
   await page.close();

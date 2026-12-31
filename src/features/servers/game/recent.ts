@@ -39,7 +39,7 @@ export function recentPart(ctx: Ctx, store: ServerStore, uid: number, box: HTMLE
     if (rows.length) {
       drawn = new Map(rows.map(({ id, t, live }) => {
         const words = `Joined ${ago(t)}`, sub = live ? `${live.playing} of ${live.max} players` : "Not in the loaded servers";
-        const el = drawn.get(id) ?? line({ id, title: words, sub, end: [iconButton({ icon: iClose, label: "Forget this server", size: "s", onPress: () => void forget(id) }).el] }), go = el.querySelector("a");
+        const el = drawn.get(id) ?? line({ id, title: words, sub, end: [iconButton({ icon: iClose, label: "Forget this server", size: "s", onPress: () => void forget(id) }).el] }), go = el.querySelector(".rx-ways");
         el.querySelector("b")!.textContent = words; el.querySelector(".rx-count")!.textContent = sub;
         if (!live) go?.remove(); else if (!go) el.lastElementChild!.before(rejoin(id));
         return [id, el];

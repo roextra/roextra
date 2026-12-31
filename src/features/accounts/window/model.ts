@@ -18,7 +18,7 @@ export function switcher(o: { ask: Ask; manage(): void; show(view: View): void; 
   const act = (label: string, run: () => Promise<unknown>, more: Partial<Action> = {}): Action => { const a: Action = { label, ...more, run: () => go(a, run) }; return a; };
   const say = (text: string | { text: string; names: string[] }, bad: boolean, ...actions: Action[]) => { turn++; o.show({ kind: "say", ...(typeof text === "string" ? { text } : text), bad, actions }); };
 
-  /** One thing at a time. A switch or a sign-in reloads this page's tab, so only a failure draws again. */
+  /** One thing at a time. A switch or a sign-in loads this page's tab again, so only a failure draws again. */
   async function go(at: Action | Row | null, run: () => Promise<unknown>): Promise<void> {
     if (running) return;
     running = true; o.busy(true, at);
@@ -29,7 +29,7 @@ export function switcher(o: { ask: Ask; manage(): void; show(view: View): void; 
   function failed(e: Refusal): void {
     const { code, message } = e;
     // the worker does not know this window: no real press opened it, so say nothing about the accounts
-    if (code === "sender" || code === "private") return say(code === "private" ? message : "Close this window and open it again from the gear menu.", true);
+    if (code === "sender" || code === "private") return say(code === "private" ? message : "Close this and open it again.", true);
     if (code === "changed") return say("The browser login changed. Refresh to see who's logged in.", true, refresh("Refresh accounts", true), manage());
     if (code === "restore") return say("Recovery is unfinished. Open Manage accounts to review the backup.", true, manage(undefined, true));
     if (code === "damaged") return say(message, true, manage(undefined, true));

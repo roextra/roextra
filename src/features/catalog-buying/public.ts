@@ -42,7 +42,7 @@ export const paymentRecord = (): Promise<typeof import("./buy/record")> => impor
 export const tileHasPlay = (get: Ctx["get"], tile: Element): boolean => get("discover.tileButtons") && get("discover.tilePlay") && !!tile.querySelector(THUMB);
 
 /** The one set of buttons over a game tile's picture, for a button of another area: `(await tileButtons()).tilePart(ctx, { row, order, el })`. Only while
- *  "discover.tileButtons" is on. Bottom row: info 1, servers 2, private servers 9 (right corner). */
+ *  "discover.tileButtons" is on. Bottom row: info 1, servers 2, Play in Browser 8 and private servers 9 (right corner: class "rx-tb-end"). */
 export const tileButtons = (): Promise<typeof import("./tiles/overlay.shared")> => import("./tiles/overlay.shared");
 
 /** Power Search with this text already typed. Rejects while it is off or can't load. */

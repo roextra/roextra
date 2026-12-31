@@ -14,6 +14,7 @@ import { copy, toast, undoable } from "../../../ui/toast.shared";
 import { arrange, plain } from "../game/card";
 import { privateJoinUrl } from "../game/model.shared";
 import { changeSaved, gameName, readSaved, SAVED, watchSaved, type ServerStore } from "../game/store.shared";
+import { webButton } from "../game/web";
 import { join } from "../public";
 import { canRegenerate, seenServer } from "./details";
 import { change, copyInvite } from "./io";
@@ -220,6 +221,7 @@ export function block(ctx: Ctx, store: ServerStore): { el: HTMLElement; refresh(
     const covered = hides("servers"); // a link shows its address, with the code in it, while the pointer is on it
     const go = first.accessCode ? button({ label: "Join", size: "s", ...(covered ? {} : { href: privateJoinUrl(placeId, first.accessCode) }), onPress: (e) => { if (covered || plain(e)) void join(target, { press: e, notice: { kind: "server", title: gameName() } }); } }).el : null;
     go?.classList.add("rx-go");
+    const web = first.accessCode && !covered ? webButton(ctx, placeId, { accessCode: first.accessCode }) : null; // the new tab shows the code in its address
     const more = iconButton({ icon: iMore, label: "More for this server", size: "s", onPress() {
       const pinned = saved.pinned.includes(id);
       openMenu(more.el, { label: "More for this server", items: saved.hidden.includes(id) ? [{ label: "Unhide", onPress: () => put(id, "hidden", false) }] : [
@@ -228,7 +230,7 @@ export function block(ctx: Ctx, store: ServerStore): { el: HTMLElement; refresh(
         { label: "Hide", onPress: () => void hide(id) }] });
     } });
     const el = h("li", { class: "ln rx-line", "data-pid": id }, h("div", null, h("div", { class: "ps-nm" }, mask(h("b", null, first.name), "servers"), marks),
-      h("span", { class: "muted small" }, own ? "by you · " : first.owner ? [mask(h("span", null, `by ${first.owner}`), "servers"), " · "] : null, count), mine?.els), go, more.el);
+      h("span", { class: "muted small" }, own ? "by you · " : first.owner ? [mask(h("span", null, `by ${first.owner}`), "servers"), " · "] : null, count), mine?.els), go, web, more.el);
     let words = "";
     const row: Omit<Row, "key"> = { el, server: first, off: own && !about(id).looks ? ctx.near(el, () => { if (!about(id).looks) look(id, about(id).asks > 0); }) : () => {}, // only the very first reading may be a shared one
       fill() {
@@ -238,6 +240,7 @@ export function block(ctx: Ctx, store: ServerStore): { el: HTMLElement; refresh(
       const now = [...(saved.pinned.includes(id) ? ["Pinned"] : []), ...(d?.expired ? ["Expired"] : d?.active === false ? ["Inactive"] : [])];
       if (words !== now.join()) { words = now.join(); marks.replaceChildren(...now.map((x) => badge(x, { tone: x === "Expired" ? "warn" : "neutral" }))); }
       if (go) go.hidden = hidden;
+      if (web) web.hidden = hidden;
       mine?.fill(hidden);
     } };
     return row;
@@ -310,7 +313,8 @@ export function block(ctx: Ctx, store: ServerStore): { el: HTMLElement; refresh(
   function linkRow(l: SavedLink, when: string): HTMLElement {
     const open = button({ label: "Open", size: "s", ...(hides("servers") ? { onPress: () => location.assign(l.url) } : { href: l.url }) }).el;
     open.title = "Opens a Roblox page that joins the server";
-    return h("li", { class: "ln", "data-url": l.url }, h("div", null, mask(h("b", null, l.name || "Unnamed link"), "servers"), h("span", { class: "muted small" }, when)), open,
+    const code = hides("servers") ? null : new URL(l.url).searchParams.get("privateServerLinkCode"); // a share link has none, and only Roblox can look its server up
+    return h("li", { class: "ln", "data-url": l.url }, h("div", null, mask(h("b", null, l.name || "Unnamed link"), "servers"), h("span", { class: "muted small" }, when)), open, code && webButton(ctx, placeId, { privateServerLinkCode: code }),
       iconButton({ icon: iLink, label: "Copy this link", size: "s", onPress: () => copy(l.url) }).el, iconButton({ icon: iClose, label: "Remove this saved link", size: "s", onPress: () => void forget(l) }).el);
   }
   const links = disclosure({ label: "Saved links", body: [linkList, h("div", { class: "ps-form" }, paste.el, name.el, keepIt.el)] satisfies Child }), linksTitle = links.el.querySelector("button > span")!;

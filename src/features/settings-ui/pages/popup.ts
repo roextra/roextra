@@ -1,5 +1,6 @@
 // The toolbar popup: Streamer mode, and the switches for the Roblox page in the current tab. Everything else is one press away.
 import { h, readStored, setting, settingsReady, watchSettings, type SettingId } from "../../../core";
+import { open } from "../../../core/messages";
 import { saveSettings } from "../../../core/settings/save";
 import { button, enter, mount } from "../../../ui";
 import { disclosure, emptyState } from "../../../ui/flow.shared";
@@ -36,8 +37,26 @@ const masks: Record<Part, string> = {
 async function main(): Promise<void> {
   const [, list] = await Promise.all([settingsReady(), fetch("popup.json").then((r) => r.json() as Promise<PageSwitch[]>)]);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  const error = h("p", { id: "save-error", role: "alert", hidden: true }), reload = button({ label: "Reload the page", onPress: () => { if (tab?.id !== undefined) void chrome.tabs.reload(tab.id); close(); } });
-  reload.el.id = "reload"; reload.el.hidden = true;
+  const error = h("p", { id: "save-error", role: "alert", hidden: true }), reload = button({ label: "Reload the page", onPress: () => void again() });
+  /** The page does it itself, so the browser can fade over (look/again.feature.ts). One without our script: a plain reload. */
+  async function again() {
+    if (tab?.id !== undefined) try { open(await chrome.tabs.sendMessage(tab.id, { type: "rx-again" }, { frameId: 0 })); } catch { await chrome.tabs.reload(tab.id); }
+    close();
+  }
+  // What was changed since the page loaded, as it was then: the button is still there when the popup is opened again. It belongs to one load of the page.
+  const KEY = `rx.popup.${tab?.id}`, loadOf = async () => (await chrome.webNavigation.getFrame({ tabId: tab!.id!, frameId: 0 }))?.documentId;
+  let was: Record<string, boolean> = {};
+  try {
+    const kept = (await chrome.storage.session.get(KEY))[KEY] as { load: string; was: typeof was } | undefined;
+    if (kept && kept.load === await loadOf()) was = kept.was;
+  } catch { /* then it lasts as long as the popup */ }
+  const owes = () => Object.keys(was).length > 0;
+  async function changed(id: string, on: boolean) {
+    if (was[id] === on) delete was[id]; else was[id] ??= !on;
+    if (!owes()) reload.el.hidden = true; else if (reload.el.hidden) void enter(reload.el, { from: "fade" });
+    try { const load = await loadOf(); if (load) await chrome.storage.session.set({ [KEY]: { load, was } }); } catch { /* as above */ }
+  }
+  reload.el.id = "reload"; reload.el.hidden = !owes();
   /** Rejects after saying so: the switch goes back by itself. */
   const keep = async (save: Promise<void>) => {
     error.hidden = true;
@@ -85,7 +104,7 @@ async function main(): Promise<void> {
     here.replaceChildren();
     if (!mine.length) here.append(emptyState(www || creator ? { title: "No quick switches here", text: "See all options in Settings." } : { title: "No Roblox page open", text: "Open one to see its features here." }));
     for (const { id, title } of mine) {
-      const t = toggle({ label: title, hideLabel: true, checked: setting(id as SettingId) === true, onChange: (on) => keep(saveSettings({ [id]: on })).then(() => { if (reload.el.hidden && t.el.isConnected) void enter(reload.el, { from: "fade" }); }) });
+      const t = toggle({ label: title, hideLabel: true, checked: setting(id as SettingId) === true, onChange: (on) => keep(saveSettings({ [id]: on })).then(() => { if (t.el.isConnected) void changed(id, on); }) });
       t.el.dataset["id"] = id;
       draws.push(() => t.set({ checked: setting(id as SettingId) === true }));
       here.append(row(title, null, t.el));
@@ -94,7 +113,8 @@ async function main(): Promise<void> {
   showPage(tab?.url ?? "");
   const updated = (id: number, info: { url?: string; status?: string }, current: chrome.tabs.Tab) => {
     if (id !== tab?.id || (info.url === undefined && info.status !== "loading")) return;
-    reload.el.hidden = true;
+    if (info.status === "loading") was = {};
+    reload.el.hidden = !owes();
     showPage(info.url ?? current.url ?? "");
   };
   chrome.tabs.onUpdated.addListener(updated);

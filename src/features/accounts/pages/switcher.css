@@ -1,3 +1,4 @@
 /* No color-scheme here: one that differs from the frame's makes the browser paint an opaque page behind the list. */
 html,body{height:100%;margin:0;background:transparent;overflow:hidden}
 #root{height:100%;outline:0}
+.pick,.pick body,.pick #root{height:auto}

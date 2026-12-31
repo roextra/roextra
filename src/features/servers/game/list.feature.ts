@@ -16,6 +16,7 @@ import { filterCount, filtersOf, PREFS_KEY, readPrefs, SORTS } from "./prefs";
 import { recentPart } from "./recent";
 import type { RegionPart } from "./region";
 import { goTo, serverStore } from "./store.shared";
+import { webButton } from "./web";
 
 export const feature: Feature = { on: "servers.enabled", pages: ["game"], when: { near: "#game-instances" } };
 
@@ -30,6 +31,7 @@ const LOST = "Couldn't load the servers";
 const OLD = 300_000;
 // .all: Roblox keeps 16 px free on both sides of its own server lists, at every width
 const CSS = `${CARD_CSS}${LINE_CSS}
+:host([data-noweb]) .rx-web{display:none!important}
 .all{display:grid;gap:16px;margin:0 0 16px;padding:0 16px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tools>h2{flex:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;position:relative}
@@ -148,7 +150,7 @@ export const start: Start = async (ctx) => {
     restOfFriends.el.hidden = away.length === all.length;
     show(friendBox, away.length > 0);
   }
-  const joinButton = (id: string, label: string) => { const b = button({ label, size: "s", href: joinUrl(placeId, id), onPress: (e) => { if (plain(e)) join(e, id); } }).el; b.classList.add(label === "Join" ? "rx-join" : "rx-go"); return b; };
+  const joinButton = (id: string, label: string) => { const b = button({ label, size: "s", href: joinUrl(placeId, id), onPress: (e) => { if (plain(e)) join(e, id); } }).el; b.classList.add(label === "Join" ? "rx-join" : "rx-go"); return h("span", { class: "rx-ways", style: { display: "contents" } }, b, webButton(ctx, placeId, { gameInstanceId: id })); };
 
   const drawRecent = uid ? recentPart(ctx, store, uid, recentBox, (id) => joinButton(id, "Rejoin"), (text) => { note = text; draw(); }) : () => {};
 
@@ -229,6 +231,7 @@ export const start: Start = async (ctx) => {
     show(privateBox, privateOpen);
   }
   const options = async () => {
+    root.toggleAttribute("data-noweb", ctx.get("hide.playInBrowser"));
     privates.el.hidden = !signedIn || !ctx.get("servers.private");
     if (privates.el.hidden && privateOpen) { privateOpen = false; privates.set({ pressed: false }); show(privateBox, false); }
     let lost: unknown = null;
@@ -245,7 +248,7 @@ export const start: Start = async (ctx) => {
     if (tried) void askFriends(false); // switched on just now
     if (lost) throw lost;
   };
-  ctx.watch(["servers.health", "servers.recent", "servers.friends", "servers.private", "servers.region"], () => void ctx.again(options));
+  ctx.watch(["servers.health", "servers.recent", "servers.friends", "servers.private", "servers.region", "hide.playInBrowser"], () => void ctx.again(options));
 
   ctx.place(root, { at: "#game-instances", where: "last" });
   ctx.each(THEIRS, draw);

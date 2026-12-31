@@ -43,6 +43,11 @@ try {
   const tall = await cardHeights(page); check("the height kept for a card is a card's", tall[0] === tall[1], tall);
   if (shots) { await page.waitForTimeout(400); await page.screenshot({ path: `${shots}/servers-list.png`, fullPage: true }); }
 
+  const inBrowser = async (at) => { const came = b.ctx.waitForEvent("page"); await at.click(); const tab = await came; await tab.waitForURL(/play\.roblox/); const q = new URL(tab.url()).searchParams; await tab.close(); return ["placeId", "gameInstanceId", "accessCode", "privateServerLinkCode"].map((k) => q.get(k) ?? "").join(); };
+  await b.ctx.route("https://play.roblox.com/**", (r) => r.fulfill({ contentType: "text/html", body: "client" }));
+  check("a card opens its server in the browser client", await inBrowser(page.locator('#rx-list [data-id="a05"] .rx-web')) === `${PLACE},a05,,`);
+  const pal = page.locator("#rx-friends > li").first(); check("a friend's server too", await inBrowser(pal.locator(".rx-web")) === `${PLACE},${await pal.getAttribute("data-id")},,`);
+
   await page.click("#rx-sort"); await press(page.getByRole("option", { name: "Best ping" }));
   const rising = (l) => l.length > 1 && l.every((p, i) => !i || l[i - 1] <= p), pings = await soon(() => page.locator("#rx-list > li:not([data-rx-leaving]) .rx-ping").evaluateAll((l) => l.map((e) => parseInt(e.textContent))), rising);
   check("best ping sorts what is loaded, without a request", rising(pings) && r.count("/servers/Public") === 1, pings);

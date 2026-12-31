@@ -1,8 +1,8 @@
-// Roblox's own two "Switch Accounts" entries: the item in the gear menu and the arrow beside your name in the sidebar. A real press on one
+// Roblox's own "Switch Accounts" entries: the item in the gear menu, the arrow beside your name in the sidebar, and on create.roblox.com the item in the profile menu. A real press on one
 // opens our window instead. Nothing else on the page can: a page script could lay a look-alike under the cursor, or press by itself.
 import type { Ctx } from "../../../core";
 
-const GEAR = "#navbar-settings button", ARROW = ".left-nav nav li > button";
+const GEAR = "#navbar-settings button,button[aria-haspopup=dialog][data-state=open]:has(.MuiAvatar-root)", ARROW = ".left-nav nav li > button";
 const lang = () => document.documentElement.lang;
 
 function isGearItem(el: Element): boolean {

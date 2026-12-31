@@ -23,6 +23,6 @@ export async function unlock(via: Ask, newest: () => string): Promise<void> {
     try { await via("unlock", { pass }); return; } catch (e) { if ((e as Refusal).code !== "wrong" || newest() === pass) throw e; }
   }
 }
-/** Our script on www.roblox.com: the window opened with this secret, or closed. The frame inside says what is wrong, so this never fails. */
+/** Our script on the page: the window opened with this secret, or closed. The frame inside says what is wrong, so this never fails. */
 export const tellWindow = (open: boolean, token?: string): Promise<unknown> => send(acctWindow, { open, token }).catch(() => undefined);
 export const openAccounts = (): Promise<unknown> => send(acctOpen);

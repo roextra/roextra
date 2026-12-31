@@ -8,7 +8,7 @@ import {
   type Account, AcctError, checkCookie, Damaged, dropAccount, makeAccount, MAX_ACCOUNTS, moveAccount, packVault, patchAccount, type Profile, type PublicAccount, putAccount, redact, scrub, type Sealed, type Vault, type Who,
 } from "../vault/format";
 import { exportJson, parseImport } from "../vault/transfer";
-import { alone, changed, digest, endSwap, getLive, isSwapping, K_BACK, K_MARKER, type Live, loginMark, mustBe, removeLive, together, useState, WWW } from "./login";
+import { alone, changed, CREATE, digest, endSwap, getLive, isSwapping, K_BACK, K_MARKER, type Live, loginMark, mustBe, removeLive, together, useState, WWW } from "./login";
 import { headshot, headshots, unsure, whoAmI } from "./roblox";
 import { isOurWindow, mayAsk, ownUrl, PAGE, windowMoved } from "./senders";
 import {
@@ -177,12 +177,12 @@ async function nothingToLose(v: Vault, key: string, confirmed?: unknown): Promis
   if (!still) throw changed();
   throw new AcctError("unsaved", `You are logged in as ${who.displayName} (@${who.name}) and this login is not saved, so nothing was changed.`, who, true);
 }
-/** Reloads the Roblox tabs of the normal windows. For a banned account one of them, `here` if it can be, opens Roblox's notice. */
-async function reloadTabs(moderated?: boolean, here?: number): Promise<{ reloaded: number; of: number }> {
-  const tabs = (await chrome.tabs.query({ url: WWW + "*" })).filter((t) => t.id != null && !t.incognito), notice = WWW + "not-approved";
+/** Reloads the Roblox tabs of the normal windows, but not `self`: that one does it by itself. For a banned account one of them, `here` if it can be, opens Roblox's notice. */
+async function reloadTabs(moderated?: boolean, here?: number, self?: number): Promise<{ reloaded: number; of: number }> {
+  const tabs = (await chrome.tabs.query({ url: [WWW + "*", CREATE + "*"] })).filter((t) => t.id != null && !t.incognito), notice = WWW + "not-approved";
   if (!tabs.length) await chrome.tabs.create({ url: moderated ? notice : WWW + "home" });
   const at = moderated ? tabs.find((t) => t.id === here) ?? tabs[0] : undefined;
-  const done = await Promise.allSettled(tabs.map((t) => t === at ? chrome.tabs.update(t.id!, { url: notice }) : chrome.tabs.reload(t.id!)));
+  const done = await Promise.allSettled(tabs.map((t) => t === at ? chrome.tabs.update(t.id!, { url: notice }) : t.id === self ? undefined : chrome.tabs.reload(t.id!)));
   return { reloaded: done.filter((r) => r.status === "fulfilled").length, of: tabs.length };
 }
 async function swapTo(a: Account, live: Live | null, key: string): Promise<Who> {
@@ -200,8 +200,9 @@ async function switchTo(m: Input, sender: Sender) {
   await stillOpen(m, sender);
   const { userId, name, displayName, moderated } = await swapTo(a, live, key);
   await stayHere();
-  const { reloaded } = await reloadTabs(moderated, sender.tab?.id).catch(() => ({ reloaded: 0 })); // the switch itself is done
-  return { reloaded, userId, name, displayName, ...(moderated ? { moderated } : {}) };
+  const self = !moderated && !!sender.frameId && await isOurWindow(sender, m.token).catch(() => false); // still open: its page goes by itself, so it can fade over
+  const { reloaded } = await reloadTabs(moderated, sender.tab?.id, self ? sender.tab?.id : undefined).catch(() => ({ reloaded: 0 })); // the switch itself is done
+  return { reloaded, userId, name, displayName, ...(self ? { self } : {}), ...(moderated ? { moderated } : {}) };
 }
 /** "Add an account" in the window: save who is signed in, sign out in this browser only (Roblox is not told, so the saved login stays
  *  good) and open the sign-in page in that tab. When saving fails nothing is signed out. */
@@ -394,7 +395,7 @@ export async function handle(m: Input, sender: Sender): Promise<Reply> {
     return e instanceof AcctError ? no(e.code, e.message, e.current, e.namesAccount) : no("error", "Something went wrong: " + String(scrub(e)).slice(0, 160));
   }
 }
-/** Our script on www.roblox.com says that its window opened or closed. */
+/** Our script on the page says that its window opened or closed. */
 export const handleWindow = (m: Input, sender: Sender): Promise<boolean> => sender.id === chrome.runtime.id ? windowMoved(m, sender) : Promise.resolve(false);
 /** "Manage accounts": opens our own page, or shows the tab that has it. */
 export async function openPage(): Promise<void> {

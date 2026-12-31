@@ -8,8 +8,8 @@ const HOSTS = ["presence", "users", "games", "thumbnails"].map((h) => `https://$
 const matchPage = (globs) => ({ matches: [...new Set(globs.map((g) => g.replace(/[#*].*$/, "") + "*").flatMap((p) => [`https://www.roblox.com${p}`, `https://www.roblox.com/*${p}`]))] });
 
 export function manifest(target, { version, f, early, pages, has, shared, clips, packs, workerParts }) {
-  const at = (globs) => globs === "*" ? { matches: [SITE] } : matchPage(globs);
-  const frames = ["options/switcher.html", "avatar/page/index.html"].filter(has); // extension pages shown inside roblox.com
+  const at = (globs, create) => globs === "*" ? { matches: create ? [SITE, CREATE] : [SITE] } : matchPage(globs);
+  const offer = (resources, matches) => resources.length ? [{ resources, matches, ...open }] : [];
   // Page scripts can only load what is listed here. With a per-session address they cannot probe for RoExtra by its fixed id (docs/rewrite/CORE.md).
   const open = target === "chrome" ? { use_dynamic_url: true } : {}; // Firefox gives every install its own random id already
   return {
@@ -29,14 +29,15 @@ export function manifest(target, { version, f, early, pages, has, shared, clips,
     // the browser's own rule, and beside it only this: our pages and their threads may run WebAssembly (rust/) from the package. Text still never becomes code
     content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
     web_accessible_resources: [
-      ...(shared.length ? [{ resources: shared, matches: [SITE, CREATE], ...open }] : []),
-      ...(frames.length || clips.length ? [{ resources: [...frames, ...clips], matches: [SITE], ...open }] : []),
+      ...offer(shared, [SITE, CREATE]),
+      ...offer(["options/switcher.html"].filter(has), [SITE, CREATE]),
+      ...offer([...["avatar/page/index.html"].filter(has), ...clips], [SITE]),
     ],
     content_scripts: [
       { matches: [SITE], js: ["content/core.js", `${f}/pack-all.js`], ...(has("content/theme.css") ? { css: ["content/theme.css"] } : {}), run_at: "document_start" },
       ...Object.keys(pages).filter((p) => packs.includes(p)).map((p) => ({ matches: packMatches(pages[p]), js: [`${f}/pack-${p}.js`], run_at: "document_start" })),
       { matches: [CREATE], js: ["content/core.js"], run_at: "document_idle" },
-      ...early.map((e) => ({ ...at(e.pages === "*" ? "*" : e.pages.flatMap((p) => pages[p])), js: [e.out], run_at: "document_start", ...(e.world ? { world: e.world } : {}) })),
+      ...early.map((e) => ({ ...at(e.pages === "*" ? "*" : e.pages.flatMap((p) => pages[p]), e.create), js: [e.out], run_at: "document_start", ...(e.world ? { world: e.world } : {}) })),
     ],
     ...(target === "firefox"
       ? { background: { scripts: ["background.js", ...workerParts] }, browser_specific_settings: { gecko: { id: "roxtra@localhost", strict_min_version: "147.0" } } }

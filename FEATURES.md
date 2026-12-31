@@ -27,6 +27,7 @@ Choose **RoExtra settings** from the gear menu. The toolbar popup has switches f
 - ✅ Retro home greeting (off by default): your avatar and a big "Hello, <name>!" at the top of Home, with a new message of the day on every visit (built-in list in `messages/motd.txt`, your own list, both or none; {name} {username} {time} placeholders). Streamer mode blurs it (tested with stand-in pages; needs a check on the real Home page)
 
 ## Friends
+- ✅ Friends' pictures that Roblox could not load for a moment (a white page with a dashed line) are asked for again until they are there, on Home, friends lists and profiles.
 - ✅ On Home only: @username under names; status text (game, Studio, last online); names the subplace a friend is in
 - ✅ Select friends for confirmed bulk removal (off by default). Use Roblox’s Trusted filter when available. RoExtra’s fallback depends on an unverified endpoint.
 - ✅ Tell me who is no longer my friend: a list of people missing from your Friends page, above the list; one request per visit
@@ -69,6 +70,7 @@ Choose **RoExtra settings** from the gear menu. The toolbar popup has switches f
 ## Games
 - ✅ Server browser: friends marked, server health chips, a Join link on every server that has room, recent servers with the start of their ID (forget one or clear all); sort by fewest, most, ping, fps or health; hide full, near-empty and laggy servers, set min and max players, friends only; the emptiest server with at least N players; show regions in a batch, with Stop; copy a link to one exact server
 - ✅ Subplaces tab with search and version numbers, and a “Subplace of this experience” line on a subplace's page; a Playlist button on the game page
+- ✅ **Play in Browser** between Notify and Playlist on game pages: opens Roblox’s web client in a new tab, also where Roblox does not offer it (Linux). The card Roblox shows for a friend in a game on Home gets **Join in Browser** under Join. Game tiles have it beside the private servers lock (with the tile buttons on). Server cards, friends’ and recent servers, private servers and saved invite links have it as an icon that opens that server (not on short share links; not on private ones while Streamer mode covers servers, as the address shows the code). It is experimental. "Hide the Play in browser button" removes it
 - ✅ Badge extras on game pages (one switch, with a switch for each part):
   - Sort badges ten ways, among them rarest, most won, newest and name
   - Badge earned date, and a "You have 12 of 40" line
@@ -219,7 +221,7 @@ The read-only dashboard loads data on demand. Cache times range from 1 to 10 min
 ## Accounts
 - ✅ The local account switcher starts enabled. Roblox’s own picker stays in use until you set a passphrase. Switching the feature off keeps saved logins.
 - ✅ Add an account by its cookie, with a check and a confirm
-- ✅ After setup, open RoExtra from the sidebar arrow beside your profile or **Switch Accounts** in the gear menu.
+- ✅ After setup, open RoExtra from the sidebar arrow beside your profile or **Switch Accounts** in the gear menu. On create.roblox.com it is **Switch accounts** in the profile menu, and your other accounts are listed in the picker of you and your groups.
 - ✅ Banned and warned accounts can be saved, opened and left again. Opening one shows Roblox’s notice, with **Switch account** under it. An account Roblox locks until a human check opens if it was saved before; it can’t be added while locked, because Roblox doesn’t say whose login it is. Tested on stand-in pages only.
 - ✅ Saved logins need a passphrase and are encrypted with it; RoExtra refuses to save one without it
 - ✅ At the end of Account info: if this is your first account and if you are in the Trusted Creator Program; a Light / Dark switch for the theme saved on your account (off by default, asks first)
@@ -228,6 +230,7 @@ The read-only dashboard loads data on demand. Cache times range from 1 to 10 min
 ## Chat
 - ✅ **Mark all as read** in Roblox’s chat header starts on. One click marks the unread chats among your newest 500 as read, up to ten at a time, without asking. A second click stops later batches. It cannot undo batches already sent.
 - ✅ Hide chat unread badges (off by default)
+- ✅ The enlarge button of the chat fills the page beside the top bar and the left menu. The next page starts with the small window again.
 - Both tested with stand-in chat markup and mocked requests only; needs a check on a logged-in page
 
 ## Privacy and streaming
@@ -240,6 +243,7 @@ The read-only dashboard loads data on demand. Cache times range from 1 to 10 min
 
 ## Look and speed
 - ✅ Follow Roblox’s theme and adjust corner roundness, font and page width. AMOLED black and custom accents start off.
+- ✅ From page to page without a blank page in between: the old page stays until the new one has drawn (at most 0.7 s), then fades over. Also after an account switch. Chromium only; off with your system's reduced motion.
 - ✅ Theme packs (Look & layout > Theme packs): one JSON file re-colors the whole site (34 color tokens on Roblox's own variables and parts, corners, page width, fonts, 7 image slots, 25 icon slots, optional CSS the user must allow). Import a file or pasted JSON, preview with contrast notes, apply, remove, export your current look. Built in: Classic 2012, Midnight Red, Paper, Terminal. Every pack is sanitized (colors, rbxcdn/data images only, SVG allow-list, CSS without @import/foreign url()/RoExtra targets) and injected at page start with no flash. Theme creator ("Create a theme" / "Edit in creator", loaded on click): click any part of a page preview to edit its colors and corners for light and dark, with contrast hints, Undo and Apply/Export; Appearance > Theme creator switches Visual / Classic (all fields in a list). Guide for people and AI chats: [docs/THEMING.md](docs/THEMING.md). Logged-in sidebar and top-bar icon slots are not yet checked on a real session.
 - ✅ Shared section headers with shortcuts to feature settings. Shared type styles start at 12px. Native controls can inherit smaller text.
 - ✅ Retro options: classic top bar, flat buttons, tighter spacing, gray 2016 page with white boxes in light mode (off by default)
@@ -264,7 +268,7 @@ The read-only dashboard loads data on demand. Cache times range from 1 to 10 min
 ## Settings
 - ✅ Search settings from the extension or Roblox’s own settings. Preview clips load when needed. **Your changes** shows choices that differ from the defaults.
 - ✅ **Presets & backup** lets you import, export, reset and undo settings. Exports can include friend pins, categories and titles for up to 50 accounts. Private notes and saved logins stay out. Review skipped accounts and any changes blocked during import.
-- ✅ Toolbar popup: switches for the page you are on, the Streamer mode switch and the remote control row
+- ✅ Toolbar popup: switches for the page you are on (with **Reload the page** after a change, until the page was loaded again), the Streamer mode switch and the remote control row
 - ✅ Activity page: what alerts found, with a friend picker, an account picker and the item alerts list
 
 ## Remote control from a chat (MCP)

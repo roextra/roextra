@@ -22,7 +22,7 @@ export const start: Start = async (ctx) => {
     } finally { release(); }
   };
   const el = t.tileBtn("private", "Private servers", iLock, (_, card) => { list(card).catch(oops); });
-  el.style.setProperty("margin-inline-start", "auto", "important"); // the free end of the row; the set gives its buttons no margin
+  el.classList.add("rx-tb-end"); // the free end of the row
   tooltip(el, "Private servers");
   t.tilePart(ctx, { row: "bottom", order: 9, corner: true, el });
 };

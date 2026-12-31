@@ -1,16 +1,13 @@
-// The switcher's window: our own page in a frame (pages/switcher.ts). This file holds no account data and can't ask for any; the worker answers
-// only that page. Loaded when somebody opens it.
+// The switcher's window: our own page in a frame (frame.ts). This file holds no account data and can't ask for any. Loaded when somebody opens it.
 import { h } from "../../../core";
 import { failed, skeleton } from "../../../ui/flow.shared";
 import { openDialog, unzoom } from "../../../ui/window.shared";
 import { tellWindow } from "../link";
+import { connect } from "./frame";
 
 /** `closed` runs when it is gone. The result closes it. */
 export function open(back: HTMLElement | null, closed: () => void): () => void {
-  const src = chrome.runtime.getURL("options/switcher.html"), own = new URL(chrome.runtime.getURL("/")), origin = `${own.protocol}//${own.host}`;
-  // A fresh secret per window. The worker answers only the frame that sends it back, so a page that frames our switcher by itself gets nothing.
-  const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-  const frame = h("iframe", { title: "Your accounts", "data-rx-first": true }), rows = h("div", { class: "rows" }, [1, 2, 3].map(() => h("div", null, skeleton("circle", { width: 48 }), skeleton("text")))), off = new AbortController(), o = { signal: off.signal, capture: true };
+  const frame = h("iframe", { title: "Your accounts", "data-rx-first": true }), rows = h("div", { class: "rows" }, [1, 2, 3].map(() => h("div", null, skeleton("circle", { width: 48 }), skeleton("text")))), off = new AbortController();
   back?.focus({ preventScroll: true }); // the window gives the focus back to what has it now
   const win = openDialog({
     title: "Switch Accounts", size: "s", closed: true,
@@ -20,30 +17,14 @@ export function open(back: HTMLElement | null, closed: () => void): () => void {
     onClose: () => { off.abort(); closed(); void tellWindow(false); },
   });
   win.root.host.id = "rx-acct-switcher";
-  let loads = 0;
-  // Every frame: the page can zoom our window to nothing, so we undo that. The secret is addressed to our page: Roblox's scripts never see it.
-  const beat = () => {
-    if (off.signal.aborted) return;
-    requestAnimationFrame(beat);
-    unzoom(win.root.host, frame);
-    if (loads) frame.contentWindow?.postMessage({ rxAcct: 1, token }, origin);
-  };
-  beat();
-  frame.addEventListener("load", () => {
-    if (!frame.getAttribute("src")) return; // the empty frame
-    if (loads++) return win.close(); // something else was loaded into it, or the page moved the window
-    rows.remove(); // the page inside draws its own
-    frame.focus();
-  }, o);
-  addEventListener("message", (e) => { if (e.source === frame.contentWindow && e.origin === origin && e.data?.rxAcct === 1 && e.data.close === true) win.close(); }, o);
-  addEventListener("pagehide", win.close, o); // coming back with the Back button must not show a window the worker forgot
-  const [r = 0, g = 0, b = 0] = getComputedStyle(win.body).color.match(/[\d.]+/g)?.map(Number) ?? [];
-  // the worker answers the page inside only once it knows about this window
-  const wait = [...rows.childNodes], tell = (): void => void tellWindow(true, token).then((known) => {
-    if (off.signal.aborted) return;
-    frame.style.visibility = known === undefined ? "hidden" : ""; // it still gives the window its height
-    if (known === undefined) return rows.replaceChildren(failed("Couldn't load your accounts.", null, () => { rows.replaceChildren(...wait); tell(); }));
-    frame.src = `${src}?t=${r + g + b > 384 ? "dark" : "light"}`;
+  const inside = connect(frame, off.signal, {
+    beat: () => { unzoom(win.root.host, frame); }, // the page can zoom our window to nothing
+    loaded: () => { rows.remove(); frame.focus(); }, // the page inside draws its own
+    close: () => win.close(),
+  });
+  const wait = [...rows.childNodes], tell = (): void => void inside.start(win.body).then((ok) => {
+    frame.style.visibility = ok ? "" : "hidden"; // it still gives the window its height
+    if (!ok) rows.replaceChildren(failed("Couldn't load your accounts.", null, () => { rows.replaceChildren(...wait); tell(); }));
   });
   tell();
   return win.close;
