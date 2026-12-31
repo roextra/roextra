@@ -19,7 +19,7 @@ RX_OUT=dist-test node test/e2e-<feature>.mjs                # headless Chromium;
 RX_OUT=dist-test node test/<area>/<name>.browser.mjs        # the same, everything mocked
 ```
 
-- Before a PR, run `npm run test:release` locally alongside `npm test`. It builds a temporary Chrome package and checks search and keyboard focus inside closed roots. The release workflow does not install Chromium.
+- Before a PR, run `npm run test:release` locally alongside `npm test`. It builds a temporary Chrome package and checks search and keyboard focus inside closed roots. GitHub runs both on every pull request too (`.github/workflows/check.yml`).
 - Load `dist/chrome` with *Load unpacked*. If this folder has automatic updates enabled, builds go to `dist-dev`.
   Set `RX_OUT=dist-dev` when running browser tests against those builds.
 - Manifest V3, plain TypeScript and esbuild, no framework. `npm run build -- --sizes` lists the size of every file; the build stops when a page gets too heavy (`build/budgets.json`).
