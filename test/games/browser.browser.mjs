@@ -1,5 +1,5 @@
 // "Play in Browser" on a game page: node build.mjs --test && RX_OUT=dist-test node test/games/browser.browser.mjs
-// Breaks if: it is not between Notify and Playlist in one line, opens the wrong address or anything before a real press, or stays beside Roblox's own button, signed out or when hidden.
+// Breaks if: it is not between Notify and Playlist in one line, opens the wrong address or anything before a real press, or stays beside Roblox's own button, signed out, on a game nobody can play or when hidden.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { openBrowser } from "../browser.mjs";
@@ -25,6 +25,8 @@ try {
   await p.evaluate(() => { const e = document.createElement("button"); e.dataset.testid = "play-on-web-button"; e.textContent = "theirs"; document.querySelector("#game-details-play-button-container").append(e); });
   await until(() => p.locator(WEB).isVisible().then(String), "false", "Roblox has its own");
   await p.evaluate(() => document.querySelector("[data-testid=play-on-web-button]").remove()); await until(() => p.locator(WEB).isVisible().then(String), "true", "back");
+  await p.evaluate(() => { const e = document.createElement("button"); e.className = "game-play-button-unplayable"; document.querySelector("#game-details-play-button-container").append(e); }); await until(() => p.locator(WEB).isVisible().then(String), "false", "nobody can play it");
+  await p.evaluate(() => document.querySelector(".game-play-button-unplayable").remove()); await until(() => p.locator(WEB).isVisible().then(String), "true", "back again");
   await b.set({ "hide.playInBrowser": true }); await until(() => p.locator(WEB).count(), 0, "hidden by the setting"); assert.equal(await p.locator("#rx-gx-pl").isVisible(), true);
   console.log("Play in Browser: ok");
 } finally { await b.close(); }

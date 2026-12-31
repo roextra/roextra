@@ -47,6 +47,10 @@ try {
   await b.ctx.route("https://play.roblox.com/**", (r) => r.fulfill({ contentType: "text/html", body: "client" }));
   check("a card opens its server in the browser client", await inBrowser(page.locator('#rx-list [data-id="a05"] .rx-web')) === `${PLACE},a05,,`);
   const pal = page.locator("#rx-friends > li").first(); check("a friend's server too", await inBrowser(pal.locator(".rx-web")) === `${PLACE},${await pal.getAttribute("data-id")},,`);
+  const shownWebs = () => page.locator("#rx-servers .rx-web").evaluateAll((all) => all.filter((e) => e.checkVisibility()).length), webs = await shownWebs(), mark = (on) => page.evaluate((on) => { if (!on) return document.querySelector("#no-play").remove(); const e = document.createElement("button"); e.id = "no-play"; e.className = "game-play-button-unplayable"; document.querySelector("#game-details-play-button-container").append(e); }, on);
+  await b.set({ "hide.playInBrowser": true }); const none = await soon(shownWebs, (n) => !n); await b.set({ "hide.playInBrowser": false }); const given = await soon(shownWebs, (n) => n === webs);
+  check("the setting takes the icon from rows already there, and gives it back", webs > 24 && none === 0 && given === webs, { webs, none, given });
+  await mark(true); const closed = await soon(shownWebs, (n) => !n); await mark(false); check("no icon in the rows of a game nobody can play", closed === 0 && await soon(shownWebs, (n) => n === webs) === webs, closed);
 
   await page.click("#rx-sort"); await press(page.getByRole("option", { name: "Best ping" }));
   const rising = (l) => l.length > 1 && l.every((p, i) => !i || l[i - 1] <= p), pings = await soon(() => page.locator("#rx-list > li:not([data-rx-leaving]) .rx-ping").evaluateAll((l) => l.map((e) => parseInt(e.textContent))), rising);

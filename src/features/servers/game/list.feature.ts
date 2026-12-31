@@ -8,6 +8,7 @@ import { openPopover, select } from "../../../ui/float.shared";
 import { iFilter, iRefresh, iServer } from "../../../ui/icons";
 import { unseen } from "../../../core/loaded";
 import { viewer } from "../../../core/net";
+import { PLAY_BOX } from "./buttons";
 import { arrange, CARD_CSS, LINE_CSS, line, plain, serverCard, type Card } from "./card";
 import { heads } from "./heads";
 import { filterServers, friendLabel, isFull, joinUrl, sortServers, type Srv } from "./model.shared";
@@ -29,6 +30,7 @@ const tall = (region: unknown) => region === null ? 220 : 264;
 const LOST = "Couldn't load the servers";
 /** A list this old is asked for again when the user comes back. */
 const OLD = 300_000;
+const CLOSED = `${PLAY_BOX}>.game-play-button-unplayable`;
 // .all: Roblox keeps 16 px free on both sides of its own server lists, at every width
 const CSS = `${CARD_CSS}${LINE_CSS}
 :host([data-noweb]) .rx-web{display:none!important}
@@ -230,8 +232,11 @@ export const start: Start = async (ctx) => {
     }
     show(privateBox, privateOpen);
   }
+  /** No browser icon in any row: switched off, or Roblox says "Unavailable" and nobody gets in. */
+  const webs = () => { root.toggleAttribute("data-noweb", ctx.get("hide.playInBrowser") || !!document.querySelector(CLOSED)); };
+  ctx.each(CLOSED, () => { webs(); return webs; });
   const options = async () => {
-    root.toggleAttribute("data-noweb", ctx.get("hide.playInBrowser"));
+    webs();
     privates.el.hidden = !signedIn || !ctx.get("servers.private");
     if (privates.el.hidden && privateOpen) { privateOpen = false; privates.set({ pressed: false }); show(privateBox, false); }
     let lost: unknown = null;
