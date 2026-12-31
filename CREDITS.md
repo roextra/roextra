@@ -10,6 +10,9 @@ RoExtra is under the **MIT licence with the Commons Clause** (see [LICENSE](LICE
 - Rust's standard library (MIT, https://www.rust-lang.org): inside our own Rust code (`rust/`), which does the heavy work of the 3D view. No other crates.
 - tweetnacl (Unlicense, public domain): seals secrets for Roblox's Open Cloud.
 
+## Play in Browser
+How it opens Roblox's web client comes from [MeowerGirl's userscript "Roblox: Play in browser (Linux)"](https://gist.github.com/a55uka/01c1ed93f5f9848cf6b762173842779f), rewritten for RoExtra and used with their permission. Their notice is in [licences.txt](src/core/public/licences.txt).
+
 The avatar editor also ships 12 of Roblox's own files, unchanged, from the `content` folder of a Roblox install: the classic head, the five classic body parts,
 the classic face, and the five shapes shirts and pants are painted with (`src/features/avatar/public/avatar/assets/rbxasset`). They are Roblox's, not ours.
 
