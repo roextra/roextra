@@ -49,7 +49,7 @@ Comments and notes call this "the plan" or PLAN. How the work was split over peo
 
 - TypeScript strict, no `any` at boundaries. Small files with one job. No new dependencies.
 - Validate everything from Roblox, the page, storage and MCP where it enters.
-- The least code that does the whole job. Comments say why, in one line.
+- The least code that does the whole job. No comments: better names instead, and the why goes in the commit message. Only what a tool reads stays (`@ts-expect-error`, licence headers).
 
 ## Tests
 
