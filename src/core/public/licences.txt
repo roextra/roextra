@@ -5,6 +5,8 @@ RoExtra contains these parts made by others. Each keeps its own licence.
    Copyright The Draco Authors. RoExtra adds one line to its file, so that it loads as a module.
 3. TweetNaCl.js seals secrets for Roblox's Open Cloud. https://tweetnacl.js.org
 4. Rust's standard library is inside RoExtra's own Rust code. https://www.rust-lang.org
+5. "Roblox: Play in browser (Linux)" by MeowerGirl: how Play in Browser opens Roblox's web client, rewritten for RoExtra.
+   https://gist.github.com/a55uka/01c1ed93f5f9848cf6b762173842779f
 
 ==============================================================================
 1. three.js
@@ -267,3 +269,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+==============================================================================
+5. Roblox: Play in browser (Linux), by MeowerGirl
+==============================================================================
+
+Copyright (c) 2026
+
+Free permission is granted to use, copy, modify, merge, publish, distribute,
+sublicense, and sell this software, keeping the notice above in copies.
+Provided as-is without warranty or author liability.
