@@ -37,9 +37,15 @@ const CREATOR = `(() => { window.native = 0; const btn = document.querySelector(
     list.innerHTML = '<div><div role="menu"><div><div><button role="menuitemcheckbox">me</button></div></div><div class="shrink-0"><button type="button" class="foundation-web-button"><div></div><span><span>Create a Group</span></span></button></div></div></div>';
     list.querySelector(".foundation-web-button").addEventListener("click", () => { window.groups++; }); document.body.append(list); pick.dataset.state = "open"; }); })();`;
 
+const NOTICE = `(() => { window.native = 0; document.body.style.pointerEvents = "none"; const btn = document.querySelector("#dots"); let box = null;
+  const close = () => { box?.remove(); box = null; btn.dataset.state = "closed"; btn.focus(); };
+  btn.addEventListener("click", () => { if (box) return close(); box = document.createElement("div"); box.id = "radix-3"; box.setAttribute("role", "dialog"); box.dataset.state = "open"; box.style.cssText = "position:fixed;top:120px;right:30%;z-index:1100;pointer-events:auto";
+    box.innerHTML = '<div role="menu" tabindex="-1"><button type="button" role="menuitem" tabindex="0" id="out"><div aria-hidden="true"></div><div><span>Log out</span></div></button></div>';
+    box.querySelector("#out").addEventListener("click", () => { window.native++; close(); }); document.body.append(box); btn.dataset.state = "open"; box.querySelector("#out").focus(); }); })();`;
+
 export async function openAccounts(settings = {}) {
   const b = await openBrowser({ settings, ext: path.resolve(process.env.RX_OUT ?? "dist-test", "chrome") });
-  const { ctx, worker } = b, roblox = { silent: false, bare: false, asked: 0, loads: 0 };
+  const { ctx, worker } = b, roblox = { silent: false, bare: false, dialog: false, asked: 0, loads: 0 };
   const jar = async () => { const v = (await ctx.cookies("https://www.roblox.com")).find((c) => c.name === NAME)?.value; return v ? Object.keys(LOGIN).find((n) => LOGIN[n] === v) ?? "?" : null; };
   const signIn = async (n) => { await ctx.clearCookies(); if (n) await ctx.addCookies([{ name: NAME, value: LOGIN[n], domain: ".roblox.com", path: "/", secure: true, httpOnly: true, sameSite: "None" }]); };
   await ctx.route(/^https?:/, async (r) => {
@@ -58,6 +64,8 @@ export async function openAccounts(settings = {}) {
       roblox.loads++;
       const p = PEOPLE[await jar()], notice = u.pathname === "/not-approved";
       if (p && notice !== !!p.banned) return r.fulfill({ contentType: "text/html", body: `<!doctype html><script>location.replace("https://www.roblox.com/${p.banned ? "not-approved" : "home"}")</script>` }); // the test browser asks nobody about a real redirect
+      if (p?.banned && roblox.dialog) return r.fulfill({ contentType: "text/html", body: `<!doctype html><html lang="en"><head><title>mock</title></head><body class="rbx-body"><div id="header" class="rbx-header"><ul><li id="navbar-settings"><button aria-controls="radix-9" data-state="closed">*</button></li></ul></div><div id="content"></div>
+<div data-state="open" style="position:fixed;inset:0;z-index:1050;pointer-events:auto;background:#0008"><div role="dialog" id="radix-0" data-state="open" tabindex="-1" style="margin:60px auto;width:500px;background:#fff"><h2>Banned</h2><button id="dots" type="button" aria-haspopup="dialog" aria-controls="radix-3" data-state="closed" aria-label="Open menu">*</button></div></div><script>${NOTICE}</script></body></html>` });
       if (p?.banned) return r.fulfill({ contentType: "text/html", body: `<!doctype html><html><head><title>mock</title></head><body class="rbx-body dark-theme" style="background:#121215;color:#ddd">${roblox.bare ? "<h1>Banned</h1></body></html>" : `<div id="wrap"><div id="header" class="rbx-header" style="height:48px"></div><main id="container-main"><div id="content"><h1 id="me" style="text-align:center">Banned for 7 Days</h1></div></main></div></body></html>`}` });
       return r.fulfill({ contentType: "text/html", body: `<!doctype html><html><head><title>mock</title>${p ? `<meta name="user-data" data-userid="${p.id}" data-name="${p.name}">` : ""}</head><body class="rbx-body dark-theme" style="background:#121215;color:#ddd">
 <div id="header" class="rbx-header" style="display:flex;justify-content:flex-end;height:48px"><ul class="rbx-navbar-right" style="list-style:none;margin:0"><li id="navbar-settings"><button aria-label="Settings" aria-haspopup="true" aria-controls="radix-1" data-state="closed" style="width:36px;height:36px">*</button></li></ul></div>

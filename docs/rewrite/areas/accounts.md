@@ -286,7 +286,7 @@ Data loss first.
 | File | Job | Loads |
 |---|---|---|
 | `window/switcher.feature.ts`, `window/gate.ts` | the two Roblox entries, the press, the dialog and its frame | with the page |
-| `window/banned.ts` | "Switch account" under Roblox's notice | on `/not-approved`, with saved accounts |
+| `window/banned.ts` | "Switch accounts" in the menu of Roblox's ban dialog, or "Switch account" under a notice without the gear menu | on `/not-approved`, with saved accounts |
 | `gear/gear.feature.ts` | the gear items, arrow keys | same moment |
 | `pages/switcher.*` with `window/model.ts`, `window/token.ts` | the window's content, what it shows, its secret | when the window opens |
 | `pages/accounts.*` | the Accounts page | when opened |
