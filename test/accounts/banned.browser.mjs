@@ -33,6 +33,18 @@ try {
   b.roblox.bare = true; await site.bringToFront(); await site.reload(); await back.waitFor(); await shot("bare"); await open(); await press(win.locator('[data-user="101"]')); await at("/home", "alice");
   await site.click("#navbar-settings button"); await site.click("#sw"); await press(win.locator('[data-user="104"]')); await at("/not-approved", "zoe");
 
+  b.roblox.dialog = true; await site.bringToFront(); await site.reload();
+  const dots = site.locator("#dots"), item = site.getByRole("menuitem", { name: "Switch accounts" });
+  await until("the option is in the dialog's menu", async () => { if (!await site.locator("#out").count()) await dots.click(); return await item.count() === 1; });
+  assert.deepEqual(await site.getByRole("menuitem").allTextContents(), ["Switch accounts", "Log out"]); assert.equal(await back.isVisible(), false); await shot("dialog");
+  await item.evaluate((x) => x.click()); await site.waitForTimeout(200); assert.equal(await site.locator(WIN).count(), 0, "the page can't open it");
+  await site.keyboard.press("ArrowUp"); await site.keyboard.press("Enter"); await win.locator('[data-user="101"]').waitFor(); await shot("dialog-window");
+  await site.keyboard.press("Escape"); await site.locator(WIN).waitFor({ state: "detached" }); assert.equal(await site.evaluate(() => document.activeElement.id), "dots");
+  await dots.click(); await item.click(); await press(win.locator('[data-user="101"]')); await at("/home", "alice");
+  await site.click("#navbar-settings button"); await site.click("#sw"); await press(win.locator('[data-user="104"]')); await at("/not-approved", "zoe");
+  await b.set({ "accounts.enabled": false }); await site.waitForTimeout(400); await dots.click(); await site.waitForTimeout(200); assert.equal(await item.count(), 0); await b.set({ "accounts.enabled": true });
+  b.roblox.dialog = false; await site.reload();
+
   // she logs in again: only a press replaces the saved login, and both places have the button for it
   const mine = async () => (await b.vault()).accounts.find((a) => a.userId === 104).enc.ct, old = await mine();
   await b.signIn("zoe2"); await site.bringToFront(); await site.reload(); await press(back); await win.locator("#save").waitFor(); await shot("again"); assert.equal(await mine(), old);
