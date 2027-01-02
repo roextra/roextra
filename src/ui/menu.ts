@@ -119,7 +119,9 @@ export const select: Select = <V extends string>(o: SelectOptions<V>): Handle<Se
       else if (e.key === "ArrowRight" && r?.el.ariaExpanded) { if (unfolded === r.el) go(all[all.indexOf(r) + 1]); else fold(r.el, r.el); }
     });
     const now = on.find((r) => r.el.ariaSelected === "true") ?? on[0];
-    const f = float(el, list, { popup: tree ? "tree" : "listbox", wide: true, roomy: tree, focus: () => {
+    const end = () => Math.min(innerHeight, el.closest(".k-wn")?.getBoundingClientRect().bottom ?? innerHeight);
+    const roomier = () => { const a = el.getBoundingClientRect(); return a.top > end() - a.bottom ? "up" : "down"; };
+    const f = float(el, list, { popup: tree ? "tree" : "listbox", wide: true, get end() { return tree ? end() : undefined; }, get side() { return tree ? roomier() : undefined; }, focus: () => {
       if (tree) {
         list.style.scrollbarGutter = "stable"; list.style.width = `${list.offsetWidth + 1}px`;
         const scrolls = (head: HTMLButtonElement) => { unfold(head); return list.scrollHeight > list.clientHeight; };

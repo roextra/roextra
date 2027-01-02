@@ -49,13 +49,13 @@ export function spot(a: { left: number; top: number; right: number; bottom: numb
   const left = clamp(middle ? (a.left + a.right - w) / 2 : a.left + w > view.w - edge ? a.right - w : a.left, view.w - w);
   return { left, top: clamp(down ? a.bottom + gap : a.top - gap - hh, view.h - hh), origin: `${Math.round((a.left + a.right) / 2 - left)}px ${down ? "top" : "bottom"}` };
 }
-interface Wish { side?: Side; middle?: boolean; wide?: boolean; roomy?: boolean }
+interface Wish { side?: Side; middle?: boolean; wide?: boolean; end?: number }
 const wish = new WeakMap<HTMLElement, Wish>();
 export function place(el: HTMLElement, anchor: HTMLElement): void {
-  const o = wish.get(el), a = anchor.getBoundingClientRect(), end = Math.min(innerHeight, (o?.roomy && anchor.closest(".k-wn")?.getBoundingClientRect().bottom) || innerHeight);
+  const o = wish.get(el), a = anchor.getBoundingClientRect(), end = o?.end ?? innerHeight;
   if (o?.wide) el.style.minWidth = `${a.width}px`;
   el.style.maxHeight = `${Math.round(Math.max(a.top, end - a.bottom) - 22)}px`;
-  const s = spot(a, el.offsetWidth, el.offsetHeight, { w: document.documentElement.clientWidth, h: end }, o?.roomy && a.top > end - a.bottom ? "up" : o?.side, 6, o?.middle);
+  const s = spot(a, el.offsetWidth, el.offsetHeight, { w: document.documentElement.clientWidth, h: end }, o?.side, 6, o?.middle);
   Object.assign(el.style, { left: `${Math.round(s.left)}px`, top: `${Math.round(s.top)}px`, transformOrigin: s.origin });
 }
 
