@@ -50,7 +50,7 @@ export default [
     keywords: "follows you follower following back" },
   { id: "profile.rolimons", group: "Profiles", type: "toggle", default: true, page: "/profile",
     label: "What a player is worth",
-    desc: "A card under the name with the value of the player's Limiteds and their RAP, from Rolimons. Select it to open the player's page there. If Rolimons doesn't know the player, it says the RAP Roblox lists. If their inventory is private, it says so. One request to api.rolimons.com per profile, cached for 10 minutes.",
+    desc: "A line under the name with the value of the player's Limiteds and their RAP, from Rolimons. Select it to open the player's page there. If Rolimons doesn't know the player, it says the RAP Roblox lists. If their inventory is private, it says so. One request to api.rolimons.com per profile, cached for 10 minutes.",
     keywords: "rolimons value rap inventory worth limiteds graph" },
   { id: "profile.friendsRow", group: "Profiles", type: "toggle", default: true, page: "/profile",
     label: "Friends row on profiles that have none",
