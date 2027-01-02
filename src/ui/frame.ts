@@ -1,7 +1,7 @@
-type Say = { close?: boolean; again?: boolean; height?: number };
+type Say = { close?: boolean; again?: boolean; height?: number; hold?: boolean };
 export type OwnFrame = { page: string; tell(token: string): Promise<unknown> };
 
-export function connect(frame: HTMLIFrameElement, { page, tell }: OwnFrame, signal: AbortSignal, on: { loaded?(): void; close(): void; height?(px: number): void; beat?(): void }) {
+export function connect(frame: HTMLIFrameElement, { page, tell }: OwnFrame, signal: AbortSignal, on: { loaded?(): void; close(): void; height?(px: number): void; hold?(on: boolean): void; beat?(): void }) {
   const src = chrome.runtime.getURL(page), own = new URL(chrome.runtime.getURL("/")), origin = `${own.protocol}//${own.host}`, o = { signal, capture: true };
   const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   let loads = 0;
@@ -26,7 +26,7 @@ export function connect(frame: HTMLIFrameElement, { page, tell }: OwnFrame, sign
   addEventListener("message", (e) => {
     if (e.source !== frame.contentWindow || e.origin !== origin || e.data?.rxFrame !== 1) return;
     const d = e.data as Say;
-    if (d.close === true) on.close(); else if (d.again === true) reloadWithFade(); else if (typeof d.height === "number") on.height?.(d.height);
+    if (d.close === true) on.close(); else if (d.again === true) reloadWithFade(); else if (typeof d.height === "number") on.height?.(d.height); else if (typeof d.hold === "boolean") on.hold?.(d.hold);
   }, o);
   addEventListener("pagehide", () => on.close(), o);
   return {

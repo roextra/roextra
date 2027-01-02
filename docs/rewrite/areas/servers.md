@@ -139,6 +139,10 @@ Export file: `{ format: "roxtra-playtime", version: 1, exportedAt, userId, days,
 
 - `rx-playtime-window` `{token}`: our script on roblox.com (top frame only) to worker. Writes `rx.playtime.window.<token>` in session storage, so the frame knows that it is in our window. Not in a private window. Burst of 5, then 1 per second.
 - `rx-playtime-record` `{on}`: the Record switch of the Playtime view to worker. Changes `playtime.track` and nothing else, because a frame may not send `rx-save-settings`. Burst of 5, then 1 per second.
+- The next three come only from the Playtime view, in our window or in its own tab. In the window the view is a third party: with "Block third-party cookies" on, Roblox sees no login there and Chrome denies the lock that every write needs. So the worker asks and writes. Never write from the view without the lock.
+- `rx-playtime-who`: who is logged in, or null when signed out. Fails when it is not known right now. Burst of 5, then 1 per second.
+- `rx-playtime-delete` `{uid, login?}`: deletes the playtime of `uid` and no other. `login` is the account the view took for the logged-in one (null: signed out). When it is there, the worker asks Roblox first, for 5 seconds at most, and deletes nothing when it is another (`changed`) or not known (`unchecked`). Burst of 5, then 1 per second. The window stays open until the answer, 20 seconds at most.
+- `rx-playtime-names` `{id: {n, rp}}`: 1 to 50 game names for `rx.pt.names`. Burst of 5, then 1 per second.
 - `rx-changed { keys }`: a ping that storage changed.
 
 ### Network rule

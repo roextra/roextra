@@ -8,14 +8,22 @@ const initial = () => ({ [key]: { [day]: { 99: 16 } }, "rx.pt.games@42": { 99: {
 const stub = {
   "features/servers/public": 'export * from "./features/servers/playtime/model"; export const openPlaytime = null;',
   "features/foundation/public": "export const openPage = {};",
-  "core/net": "export const whoIs = async () => 42, viewer = () => 42, read = () => globalThis.week, freshViewer = () => globalThis.identity.promise;",
+  "core/net": "export const whoIs = async () => 42, viewer = () => 42, read = () => globalThis.week, freshViewer = () => { throw new Error('only the worker asks who is logged in'); };",
   ui: `export const mask = el => el, mount = box => ({ box, signal: new AbortController().signal }), tip = (el, _, text) => { el.title = text; },
-    button = () => ({el:document.createElement('button')}), iconButton = button, real = () => false, oops = () => {};`,
+    button = () => ({el:document.createElement('button'), set() {}}), iconButton = button, real = () => false, oops = () => {};`,
   "ui/flow.shared": `export const rollingNumber = (value) => { const el = document.createElement("b"); el.textContent = value; return { el, set: o => { el.textContent = o.value; } }; },
     badge = () => null, skeleton = () => document.createElement('div'), failed = skeleton, emptyState = skeleton, reorder = (_, run) => run(),
     segments = o => { globalThis.range = o; return {el:skeleton()}; }, tabs = o => { globalThis.tabs = o; return {el:o.panel("top")}; }, swap = (el, child) => el.append(child);`,
   "ui/toast.shared": "export const toast = () => {};",
 };
+async function answerAsWorker() {
+  const { signedInAccount, eraseAccount } = await load("features/servers/playtime/tracker.ts", { stub: { "core/worker": `
+    export class ApiError extends Error {}
+    export const forget = 0, known = 0, login = 0, read = 0, remember = 0;
+    export const account = ({ signal }) => new Promise((ok, no) => { globalThis.identity.promise.then(ok, no); signal.addEventListener("abort", () => no(signal.reason)); });` } });
+  const answers = { "rx-playtime-who": () => signedInAccount(), "rx-playtime-delete": eraseAccount };
+  chrome.runtime.sendMessage = async ({ type, data }) => answers[type]?.(data).then((value) => ({ ok: true, value }), (e) => ({ ok: false, error: String(e) }));
+}
 function page() {
   const p = fakePage("chrome-extension://roxtra-test/options/playtime.html"), make = document.createElement;
   globalThis.parent = globalThis;
@@ -78,6 +86,7 @@ test("slow identity leaves a masked picker, no prior totals, and honors a manual
     "rx.pt.meta": { status: "playing", statusAt: Date.now() }, "rx.pt.recent@42": [{ u:"17", n:3, s:Date.now() }] } });
   const { body } = page();
   Object.assign(globalThis, { identity: Promise.withResolvers(), pictures: [] });
+  await answerAsWorker();
   await load("features/servers/pages/playtime.ts", { stub: { ...stub,
     "core/lookups": "export const experience = async () => null, person = async () => null, thumb = async (_, __, id) => { pictures.push(id); return null; };",
     "ui/float.shared": "export const openMenu = () => {}, select = o => { globalThis.pick = o; return {el:document.createElement('button')}; };",
@@ -103,10 +112,13 @@ test("slow identity leaves a masked picker, no prior totals, and honors a manual
   assert.equal(body.querySelector(".pt-stat b").textContent, "16", "the delayed account cannot replace the latest selection");
 });
 
-for (const [who, answer, newer] of [["no answer", undefined], ["another account", 7], ["the same account", 42], ["a newer check that saw another account first", 42, 7]]) test("back while the login check hangs, then Delete: " + who, async () => {
+for (const [who, answer, result] of [["no answer", undefined, "Nothing was deleted: couldn't check who is logged in."], ["another account", 7, "Nothing was deleted: the logged-in account changed."], ["the same account", 42, "Deleted"]]) test("back while the login check hangs, then Delete: " + who, async (t) => {
+  const timeout = AbortSignal.timeout;
+  AbortSignal.timeout = (ms) => timeout.call(AbortSignal, ms / 20); t.after(() => { AbortSignal.timeout = timeout; });
   fakeChrome({ local: { ...initial(), "rx.pt.m.1999-01@7": {} } });
   const { body } = page(), stat = () => body.querySelector(".pt-stat b").textContent, chosen = () => pick.choices.find(c => c.value === pick.value).label;
   Object.assign(globalThis, { identity: Promise.withResolvers(), said: [] });
+  await answerAsWorker();
   await load("features/servers/pages/playtime.ts", { stub: { ...stub,
     ui: stub.ui.replace("iconButton = button", "iconButton = o => { globalThis.more = o; return button(); }"),
     "core/again": "export const AGAIN = [], doc = {}, passes = () => true, shown = passes, wait = ms => new Promise(r => setTimeout(r, ms / 20)), back = run => { globalThis.back = run; }, again = async () => {}, later = () => {}, listen = () => () => {};",
@@ -115,7 +127,7 @@ for (const [who, answer, newer] of [["no answer", undefined], ["another account"
     "ui/forms.shared": "export const toggle = () => ({ el:document.createElement('button'), set() {} });",
     "ui/own-page": "export const ownPage = () => {};",
     "ui/window.shared": "export const confirm = async () => true;",
-    "ui/toast.shared": "export const toast = o => { said.push(o.text); };",
+    "ui/toast.shared": "export const toast = o => { said.push(o.text); return { close() { said.push('closed'); } }; };",
     "features/look/public": "export const maskOwnPage = () => {};",
   } });
   identity.resolve(42); await later(100);
@@ -124,10 +136,9 @@ for (const [who, answer, newer] of [["no answer", undefined], ["another account"
   assert.doesNotMatch(chosen(), /logged in now/); assert.equal(stat(), "16"); assert.equal(body.children[0].getAttribute("data-old"), null, "the totals stay");
   more.onPress(); menu.items.find(i => i.danger).onPress(); await later(50);
   assert.ok(key in chrome.storage.local.data, "nothing goes before Roblox answered");
-  const asked = identity;
-  if (newer) { globalThis.identity = Promise.withResolvers(); back(); identity.resolve(newer); await later(50); }
-  if (answer) asked.resolve(answer); await later(400);
-  assert.equal(key in chrome.storage.local.data, answer !== 42 || !!newer);
-  assert.match(said.join(), { 7: /^Nothing was deleted: the logged-in account changed\.$/, 42: /^Deleted$/ }[newer ?? answer] ?? /^Nothing was deleted: couldn't check who is logged in\.$/);
-  assert.equal(pick.value, String(newer ?? answer ?? 42));
+  assert.deepEqual(said, ["Deleting…"]);
+  if (answer) identity.resolve(answer); await later(400);
+  assert.equal(key in chrome.storage.local.data, answer !== 42);
+  assert.deepEqual(said, ["Deleting…", "closed", result]);
+  assert.equal(pick.value, String(answer ?? 42));
 });

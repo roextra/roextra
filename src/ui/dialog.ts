@@ -36,7 +36,7 @@ function open(o: DialogOptions & { sealed?: boolean }): Dialog {
   use(CSS);
   document.body.append(host);
   const root = mount(host, { closed: o.closed, css: o.css, sealed: o.sealed });
-  const body = h("div", { class: "k-bd" }, o.body), x = iconButton({ icon: iClose, label: "Close", onPress: () => close() });
+  const body = h("div", { class: "k-bd" }, o.body), x = iconButton({ icon: iClose, label: "Close", onPress: () => leave() });
   const win = h("div", { class: `k-wn k-${o.size ?? "m"}`, tabindex: -1 }, h("div", { class: "k-sheet" }), o.at === "top" ? h("h2", { class: "sr", id }, o.title) : h("header", null, h("h2", { id }, o.title), x.el), body, o.actions?.length ? h("footer", null, ...o.actions) : null);
   const scrim = h("div", { class: "k-sc", hidden: side }), el = h("dialog", { class: `k-md k-${o.at ?? "middle"}${framed.seen ? " k-fr" : ""}`, "aria-labelledby": id }, scrim, win);
   let done = () => {}, up = true;
@@ -56,10 +56,11 @@ function open(o: DialogOptions & { sealed?: boolean }): Dialog {
     if (here) { void run([{ el: scrim, to: { o: 0 }, ms: MS.base }]); void unmorph(win, o.from, root.destroy); } else root.destroy();
     o.onClose?.(); done();
   };
+  const leave = () => { if (!o.staysOpen?.()) close(); };
   const moved = (e: NavigationCurrentEntryChangeEvent) => { if (elsewhere(e)) close(); };
-  el.addEventListener("cancel", (e) => { e.preventDefault(); if (e.target === el) close(); });
+  el.addEventListener("cancel", (e) => { e.preventDefault(); if (e.target === el) leave(); });
   el.addEventListener("close", () => { if (!el.open) close(); });
-  el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); close(); } });
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); leave(); } });
   el.addEventListener("keydown", (e) => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }, true);
   if (side) {
     const fit = () => {
@@ -76,7 +77,7 @@ function open(o: DialogOptions & { sealed?: boolean }): Dialog {
   attr(el.querySelector("[autofocus],[data-rx-first]") ?? win, "autofocus", "");
   if (side) { el.popover = "manual"; el.showPopover(); } else el.showModal();
   const born = performance.now();
-  scrim.addEventListener("pointerdown", (e) => { if (e.isTrusted && e.button === 0 && e.timeStamp - born > 400) { e.preventDefault(); close(); } });
+  scrim.addEventListener("pointerdown", (e) => { if (e.isTrusted && e.button === 0 && e.timeStamp - born > 400) { e.preventDefault(); leave(); } });
   void run([{ el: scrim, from: { o: 0 }, ms: MS.slow }]);
   if (o.from) void morph(win, o.from); else void run([{ el: win, from: side ? { x: -24, o: 0 } : { sx: 0.96, sy: 0.96, o: 0 }, ms: MS.slow, ease: EASE.enter }]);
   return { el, root, body, closed, close };

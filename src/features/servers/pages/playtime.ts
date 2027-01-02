@@ -5,8 +5,7 @@ import { h, hides, setting, settingsReady, watchSettings } from "../../../core";
 import { again, back, wait } from "../../../core/again";
 import { date, dateTime, download, many } from "../../../core/format";
 import { experience, person, thumb } from "../../../core/lookups";
-import { freshViewer } from "../../../core/net";
-import { readKeys, update, unscoped, watchKeys } from "../../../core/store";
+import { readKeys, unscoped, watchKeys } from "../../../core/store";
 import { send } from "../../../core/messages";
 import { button, iconButton, mask, mount } from "../../../ui";
 import { openMenu, select } from "../../../ui/float.shared";
@@ -19,11 +18,10 @@ import { toast } from "../../../ui/toast.shared";
 import { confirm } from "../../../ui/window.shared";
 import { maskOwnPage } from "../../look/public";
 import { accountBar, pageHead, personLabel, type Person } from "../../settings-ui/public";
-import { record, windowKey } from "../playtime/messages";
+import { erase, keepNames, record, whoIsSignedIn, windowKey, type Name } from "../playtime/messages";
 import { buildGrid, dayKey, dayTotals, formatDuration, K_META, K_NAMES, K_PREFIX, namesIn, OTHER, playedDays, playtimeKeys, topGames, totalInWindow, UNKNOWN, type Session } from "../playtime/model";
-import { adoptPlaytime, allKeys, deletePlaytime, readMeta, readPlaytime, type Kept } from "../playtime/store";
+import { allKeys, readMeta, readPlaytime, type Kept } from "../playtime/store";
 
-type Name = { n: string; rp: number };
 const CSS = `
 .rx{min-height:100vh;background:var(--rx-surface-0)}
 .pg{display:grid;gap:32px;max-width:900px;margin:0 auto;padding:32px 24px 64px}.pg>:empty{display:none}
@@ -46,7 +44,7 @@ const CSS = `
 .bar{height:4px;margin-top:8px;border-radius:var(--rx-pill);background:var(--rx-surface-3);overflow:hidden}.bar>i{display:block;height:100%;border-radius:inherit;background:var(--rx-emph);transform-origin:0 50%;transition:scale var(--rx-dur-3) var(--rx-ease)}
 @container rx (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}.pg{padding:24px 16px 48px}}`;
 const STATE: Record<string, string> = { loggedout: "The last check found no Roblox login.", ratelimited: "Roblox is limiting requests. Waiting.", error: "The last check failed. Waiting before the next one." };
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], NAMES_CAP = 1000, SESSIONS = 15;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], SESSIONS = 15;
 
 const framed = parent !== window;
 if (framed) document.documentElement.classList.add("framed");
@@ -216,13 +214,13 @@ async function lookup(ids: readonly string[], pictures = false): Promise<void> {
     const got = await Promise.allSettled(fresh.map((u) => names[u] ? null : experience(life, Number(u)).then((g) => { const n = g?.["name"], rp = Number(g?.["rootPlaceId"]); if (typeof n === "string" && n) found[u] = { n: n.slice(0, 100), rp: Number.isSafeInteger(rp) ? rp : 0 }; })));
     names = { ...names, ...found };
     for (const r of [...topRows.values(), ...recentRows.values()]) r.draw();
-    if (Object.keys(found).length) await update([K_NAMES], (have) => ({ [K_NAMES]: Object.fromEntries(Object.entries({ ...(have[K_NAMES] as object | undefined), ...found }).slice(-NAMES_CAP)) })).catch(() => {});
+    if (Object.keys(found).length) await send(keepNames, found).catch(() => {});
     for (const g of got) if (g.status === "rejected") throw g.reason;
   });
 }
 let tries = 0, newest = 0;
 async function loadPeople(ms = 1200): Promise<number | null | undefined> {
-  const mine = ++newest, identity = freshViewer(life, true).catch(() => undefined);
+  const mine = ++newest, identity = send(whoIsSignedIn).catch(() => undefined);
   const now = await Promise.race([identity, wait(ms).then(() => undefined)]);
   await showPeople(mine, now);
   if (now === undefined && mine === newest) {
@@ -236,11 +234,10 @@ async function loadPeople(ms = 1200): Promise<number | null | undefined> {
 }
 async function showPeople(mine: number, now: number | null | undefined): Promise<void> {
   if (mine !== newest) return;
-  if (now) await adoptPlaytime(now, Date.now()).catch(() => {});
   const all = (await allKeys().catch(() => [])).flatMap((k) => { const s = unscoped(k); return s && s.key.startsWith(K_PREFIX) ? [s.uid] : []; });
   if (mine !== newest) return;
   said = now;
-  if (now !== undefined) { me = now; tries = 0; } // no answer: the account on screen stays
+  if (now !== undefined) { me = now; tries = 0; }
   users = [...new Set([me, picked ? viewing : null, ...all].filter((id) => !!id) as number[])].sort((a, b) => Number(b === me) - Number(a === me) || a - b);
   if (!picked) viewing = me === undefined ? null : me ?? users[0] ?? null;
   drawWho();
@@ -254,17 +251,26 @@ function exportAll(): void {
   download("roextra-playtime.json", JSON.stringify({ format: "roxtra-playtime", version: 1, exportedAt: new Date().toISOString(), userId: keptOf, days: kept.days, recent: kept.recent, games: kept.games, names: namesIn(kept, names) }, null, 2), "application/json");
   toast({ text: "Exported", kind: "good" });
 }
+const ERASED = {
+  deleted: "Deleted", failed: "Couldn't delete it. Your playtime is still here.",
+  changed: "Nothing was deleted: the logged-in account changed.", unchecked: "Nothing was deleted: couldn't check who is logged in.",
+};
+let held = false;
+function holdWindow(on: boolean): void {
+  held = on;
+  if (framed) parent.postMessage({ rxFrame: 1, hold: on }, "*");
+}
 async function remove(): Promise<void> {
   const uid = viewing;
   if (uid === null) return;
-  const { signal } = question = new AbortController(); // another account comes on screen: the question about this one goes
+  const { signal } = question = new AbortController();
   if (!await confirm({ signal, title: "Delete playtime?", confirm: "Delete", danger: true, body: h("p", null, "All recorded playtime of ", hides("ownName") ? "this account" : mask(h("span", null, personLabel(uid, people)), "ownName"), " on this device. Other accounts are not touched. This can't be undone.") })) return;
-  if (!picked) { // on screen only because it was logged in at the last look
-    const as = me, now = await loadPeople(5_000); // another account comes on screen by this. me: a newer check may have answered first
-    if (now !== as || me !== as) { toast({ text: `Nothing was deleted: ${now === undefined ? "couldn't check who is logged in" : "the logged-in account changed"}.`, kind: "bad" }); return; }
-  }
-  try { await deletePlaytime(uid); toast({ text: "Deleted", kind: "good" }); } catch { toast({ text: "Couldn't delete it. Your playtime is still here.", kind: "bad" }); }
-  await load();
+  const working = toast({ text: "Deleting…", ms: 0 }), login = picked ? undefined : me;
+  holdWindow(true); more.set({ busy: true });
+  const result = await send(erase, { uid, login }).catch(() => "failed" as const);
+  holdWindow(false); more.set({ busy: false }); working.close();
+  toast({ text: ERASED[result], kind: result === "deleted" ? "good" : "bad" });
+  await (result === "changed" || result === "unchecked" ? loadPeople() : load());
 }
 
 async function openedByUs(): Promise<boolean> {
@@ -299,5 +305,5 @@ async function start(): Promise<void> {
   watchKeys([K_META], () => void drawState());
   back(() => { void loadPeople(); return true; }, undefined, 5_000);
 }
-if (framed) document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) parent.postMessage({ rxFrame: 1, close: true }, "*"); });
+if (framed) document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && !held) parent.postMessage({ rxFrame: 1, close: true }, "*"); });
 void start().catch(() => { root.box.append(emptyState({ icon: iClock, title: "Playtime couldn't start", text: framed ? "Close this window and open it again." : "Reload the page to try again." })); });
