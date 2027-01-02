@@ -8,8 +8,8 @@ import { iCheck, iMore } from "../../../../ui/icons";
 import type { MenuItem } from "../../../../ui";
 import { noPicture, picture, whenNear } from "../../view.shared";
 import type { Editor } from "./app";
-import type { Card } from "./lists";
-import { allOn, isOn } from "./state";
+import { isWhole, type Card } from "./lists";
+import { allOn, isOn, onlyOn } from "./state";
 
 const PICTURE = { Asset: "assets", Bundle: "bundles/thumbnails", Outfit: "users/outfits", Look: "looks" } as const;
 export const cardPicture = (ctx: Ctx, c: Pick<Card, "kind" | "id">): HTMLElement => picture(ctx, PICTURE[c.kind], c.kind === "Look" ? String(c.id) : Number(c.id));
@@ -24,7 +24,7 @@ export function drawnPicture(ctx: Ctx, draw: (want: () => boolean) => Promise<st
   return box;
 }
 
-export const worn = (e: Editor, c: Card): boolean => !e.store.ready ? false : c.kind === "Asset" ? isOn(e.store.doc, Number(c.id)) : allOn(e.store.doc, c.holds ?? []);
+export const worn = (e: Editor, c: Card): boolean => !e.store.ready ? false : c.kind === "Asset" ? isOn(e.store.doc, Number(c.id)) : (isWhole(c) ? onlyOn : allOn)(e.store.doc, c.holds ?? []);
 export const priceLine = (c: Card): string => c.expires ? leftOf(c.expires) : c.price === undefined ? "" : c.price === null ? c.offSale ? "Off sale" : "" : c.price === 0 ? "Free" : robux(c.price);
 function leftOf(when: string): string {
   const ms = Date.parse(when) - Date.now();

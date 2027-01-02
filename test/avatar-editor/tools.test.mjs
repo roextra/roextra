@@ -107,6 +107,14 @@ test("a bundle with an emote in it: its card counts as worn without the emote, a
   const r = await m.add.addRefs(e, [{ id: 900, kind: "bundle" }]); assert.deepEqual(r.failed, []); assert.deepEqual(e.store.look.assets.map((a) => a.id), [41]);
   assert.deepEqual(m.lists.shopCard(bundle).holds, [41]);
 });
+test("a whole outfit is ticked only when nothing else is worn, and a set also next to other things", async () => {
+  const c = await loadPage(`export * from "./features/avatar/editor/page/cards"; export * from "./features/avatar/editor/page/wear";`), at = (...assets) => ({ store: { ready: true, doc: { look: look(assets), bg: A(9, 92) } } });
+  const card = (kind, type, ...holds) => ({ key: "x", kind, id: 1, name: "x", type, holds }), small = card("Outfit", 3, 41, 42), on = at(A(41), A(42)), more = at(A(41), A(42), A(43));
+  for (const whole of [small, card("Look", 0, 41, 42), card("Outfit", 0, 41, 42)]) assert.deepEqual([c.worn(on, whole), c.worn(more, whole), c.worn(at(A(41)), whole)], [true, false, false]);
+  assert.equal(c.worn(more, card("Outfit", 3, 41, 42, 43)), true, "the outfit that is on keeps its tick");
+  for (const set of [card("Bundle", 1, 41, 42), card("Outfit", 1, 41, 42), card("Outfit", 4, 41, 42)]) assert.equal(c.worn(more, set), true);
+  assert.equal(c.worn(at(), card("Outfit", 3)), false);
+});
 test("a look: nothing to wear in it changes nothing, and its emote is listed but never worn", async () => {
   const e = editor({ look: look([A(1)]), bg: null }), said = [], types = { 51: 8, 52: 61 }, wear = (id, items) => { globalThis.fetch = async (u, o) => new Response(JSON.stringify(o?.body ? { data: JSON.parse(o.body).items.map((i) => ({ id: i.id, itemType: "Asset", assetType: types[i.id], name: `N${i.id}` })) } : { look: { lookId: id, name: "L", items } })); return m.add.wearCard(e, { key: `Look ${id}`, kind: "Look", id, name: "L", type: 0 }); };
   e.say = (t) => said.push(t); const item = (id) => ({ itemType: "Asset", id, assetType: types[id], isPurchasable: true }), before = e.store.doc;
