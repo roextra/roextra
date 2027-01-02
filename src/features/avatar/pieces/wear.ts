@@ -1,39 +1,36 @@
 // Wear / Take off on item pages, and "wear this look" for other areas. Reads first; changes only after a yes.
 import { h, setting, type Ctx } from "../../../core";
-import { button, mount } from "../../../ui";
+import { button } from "../../../ui";
 import { askAndWear } from "../ask.shared";
 import { ALWAYS, capsFrom, getRules, isWorn, onWorn, planWear, wornNow, type Look } from "../api/avatar.shared";
 import { viewer, type Life } from "../net";
 import { checkOutfitName, saveOutfit } from "../api/outfits.shared";
 import { confirm } from "../../../ui/window.shared";
-import type { OfferLook, WearEnd, WearItem } from "../public";
+import type { OfferLook, WearControl, WearEnd, WearItem } from "../public";
 
-export async function item(ctx: Ctx, host: HTMLElement, t: WearItem): Promise<boolean> {
-  if (!viewer()) return false;
-  const [rules, now] = await Promise.all([getRules(ctx), wornNow(ctx)]); // no answer: the core starts the row again later
-  // a kind Roblox's avatar can't wear: no button
-  if (!rules || !now || !rules.wearableAssetTypes?.some((x) => x.id === t.assetTypeId)) return false;
+export async function item(ctx: Ctx, t: WearItem): Promise<WearControl | null> {
+  if (!viewer()) return null;
+  const [rules, now] = await Promise.all([getRules(ctx), wornNow(ctx)]);
+  if (!rules || !now || !rules.wearableAssetTypes?.some((x) => x.id === t.assetTypeId)) return null;
   let worn = isWorn(now, t.id);
-  const root = mount(host, { signal: ctx.signal, css: `div{display:flex;flex-wrap:wrap;gap:var(--rx-s3);align-items:center}.bad{color:var(--rx-neg)}` });
-  const say = h("span", { class: "small muted", role: "status" });
+  const say = h("span");
   const paint = (on: boolean) => { worn = on; go.set({ label: on ? "Take off" : "Wear" }); };
   const go = button({ label: worn ? "Take off" : "Wear", size: "s", onPress: () => {
     const wear = !worn;
-    go.set({ busy: true }); say.textContent = ""; say.className = "small muted";
+    go.set({ busy: true }); say.textContent = ""; say.className = "";
     void askAndWear(ctx, { title: wear ? `Wear "${t.name}"?` : `Take off "${t.name}"?`, confirm: wear ? "Wear it" : "Take it off", label: wear ? `Wear ${t.name}` : `Take off ${t.name}`,
-      edit: (cur) => { if (isWorn(cur, t.id) === wear) return cur; // done elsewhere since the row was drawn
+      edit: (cur) => { if (isWorn(cur, t.id) === wear) return cur;
         const p = planWear(cur, t, wear, rules, capsFrom(setting("avatar.accessoryCap"))); return "error" in p ? p : { ...cur, assets: p.assets }; } })
       .then((r) => {
         if (r.state === "done") paint(wear);
         const bad = r.state === "refused" || r.state === "unknown", text = r.state === "done" ? (wear ? "You wear it now." : "You took it off.") : r.text;
-        say.textContent = text; if (bad) say.className = "small bad";
-        if (ctx.signal.aborted && text) void import("../../../ui/toast.shared").then((m) => m.toast({ text: `${t.name}: ${text}`, kind: bad ? "bad" : "info" })); // the page was left meanwhile
+        say.textContent = text; if (bad) say.className = "bad";
+        if (ctx.signal.aborted && text) void import("../../../ui/toast.shared").then((m) => m.toast({ text: `${t.name}: ${text}`, kind: bad ? "bad" : "info" }));
       })
       .finally(() => go.set({ busy: false }));
   } });
   onWorn(ctx, (l) => paint(isWorn(l, t.id)));
-  root.box.append(h("div", null, go.el, say));
-  return true;
+  return { button: go.el, status: say };
 }
 export async function look(life: Life, l: Look, o: OfferLook): Promise<WearEnd> {
   const { saveAs } = o, name = saveAs?.trim() ?? "", wrong = saveAs === undefined ? null : checkOutfitName(name);

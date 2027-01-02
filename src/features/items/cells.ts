@@ -18,7 +18,7 @@ import { afterFee, currentPrice, floorStatus, gameHref, isLimitedItem, itemHref,
 
 export const CELLS = ["items.fee", "items.priceFloor", "items.saleTimer", "items.ownedPrice", "items.rapAfter", "items.friendsOwn", "items.friendsOwnSince", "items.soldIn", "items.owned", "items.bundles", "items.bundleIds"] as const satisfies readonly SettingId[];
 export const SELL_CSS = `
-.facts>*,.more>*{min-width:0}.more{display:grid}.more>:not(.facts){padding:12px 0}
+.facts>*,.more>*{min-width:0}.more{display:grid}.more>:is(.sell,.split){padding:12px 0}
 .sell{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 14px}.sell>.k-ic{color:var(--rx-text-muted)}.sell>.k-fd{max-width:160px}.sell>p{grid-column:2;min-height:32px;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}.sell b{color:var(--rx-text-strong)}`;
 export type Need = { ctx: Ctx; ask: Ask; item: ItemRef; d: ItemDetails; me: number | null; signal: AbortSignal };
 const KEPT = 600_000;

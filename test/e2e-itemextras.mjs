@@ -87,7 +87,8 @@ await part("an item that comes in a bundle, signed out", async (page) => {
   const bundle = page.locator(`${CARD} .links a[href^="/bundles/"]`).first(); await bundle.waitFor({ timeout: 25000 });
   const link = await bundle.evaluate((a) => ({ href: a.getAttribute("href"), text: a.textContent }));
   check("bundles: Korblox Deathspeaker Hood lists bundle 192 with a link", /^\/bundles\/192\//.test(link.href) && /Korblox Deathspeaker/.test(link.text), JSON.stringify(link));
-  // recently viewed is per account: logged out there is no section and nothing is stored (no "anon" entry any more)
+  const heights = () => bundle.evaluate((a) => { const row = a.closest(".fact"); return [row.offsetHeight, row.parentElement.offsetHeight]; });
+  check("bundles: the row has no extra space around it", await soon(async () => { const [row, around] = await heights(); return around - row <= 1; }, 3000), await heights());
   check("logged out: no recently viewed section on item pages", (await button(page, "Recently viewed").count()) === 0);
   check("logged out: nothing stored for recently viewed (no anon entry)", (await getRecent()) === undefined);
 });
@@ -285,7 +286,8 @@ await part("Wear", async (page) => {
   const wear = page.locator(`${CARD} > [slot=wear]`).getByRole("button", { name: /^(Wear|Take off)$/ });
   await wear.waitFor({ timeout: 15000 });
   check("Wear button shown on an owned, wearable item; nothing posted yet", (await wear.innerText()).trim() === "Wear" && st.posts.length === 0);
-  // a page script's .click() must not wear anything or even open the card; only a real click does
+  const ends = await wear.evaluate((b) => [b, b.closest(".fact")].map((e) => e.getBoundingClientRect().right));
+  check("the Wear button ends where its row ends", Math.abs(ends[0] - ends[1]) < 1, ends);
   await wear.evaluate((b) => b.click());
   await page.waitForTimeout(800);
   check("a script's click on Wear opens nothing and posts nothing", (await asked(page).count()) === 0 && st.posts.length === 0);
@@ -293,7 +295,7 @@ await part("Wear", async (page) => {
   await asked(page).waitFor({ timeout: 10000 }); await page.waitForTimeout(300);
   const lines = await words(page, "[role=alertdialog]");
   check("confirm card lists what changes and still nothing is posted", /Put on \(1\):?\s*Red Baseball Cap/.test(lines) && st.posts.length === 0, lines);
-  await page.waitForTimeout(700); // the button is awake now: only the missing real press stops it
+  await page.waitForTimeout(700);
   await yes(page).evaluate((b) => b.click());
   await page.waitForTimeout(800);
   check("a script's click on the card's Wear it posts nothing", st.posts.length === 0 && (await asked(page).count()) === 1);
