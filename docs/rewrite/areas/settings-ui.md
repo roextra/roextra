@@ -38,7 +38,7 @@ Films of the built extension on Roblox's real pages (kept copies, no account, no
   - `spot`: the part everybody should look at; the rest gets darker. Films only: two pictures are compared as they are. `off: false`: the setting is not switched during the clip. `ownWindow`: the scene sets its own window size in `before`, and all of that is filmed.
   - `before(s)`: open menus, scroll, wait for pictures. Not filmed. `play(s)`: filmed, 3 to 7 seconds.
 - A page that scrolls while it is filmed is filmed a second time, whole window and then cut, because the sharper close-up cannot follow it. A scene with `screen: { bars: true }` always goes that way: a close-up leaves the scrollbar out.
-- `node scripts/clips/encode.mjs home.usernames` makes the files in `clips/` from it. `PICTURE_CRF` and `FILM_CRF` set the size against the quality. All clips together stay under 27 MB: the updater refuses a release over 32 MB.
+- `node scripts/clips/encode.mjs home.usernames` makes the files in `clips/` from it. `PICTURE_CRF` and `FILM_CRF` set the size against the quality. All clips together stay under 28 MB, which makes a zip of about 30 MB: the updater refuses a release over 32 MB.
 - `node scripts/clips/packs.mjs` puts each theme pack on and takes its picture.
 - A setting without a clip of its own shows the clip of the setting it hangs on.
 - A clip plays three times, then rests on its last picture. With reduced motion only that picture shows.
