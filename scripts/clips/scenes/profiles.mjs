@@ -144,7 +144,7 @@ const scenes = {
   "limiteds.usd": { ...base, off: false, pointer: false, settings: { "limiteds.usd": "off" }, before: (s) => seeLimiteds(s, 660), async play(s) { await s.label("Off", false); await s.wait(900); await dollars(s, "buy", "Cost to buy"); await s.wait(1900); await dollars(s, "devex", "DevEx cash-out"); await s.wait(1300); } },
   "profile.inventory": { ...base, off: false, settings: { "profile.limiteds": false, "profile.inventory": true, "profile.prices": true }, store: { profileInventoryOpen: true }, async before(s) {
     const row = "#rx-pinv-body .rx-wr-row", all = named(s, "button", "See all");
-    await top(s, "#rx-pinv"); await s.page.locator(`${row} .rx-pi-card`).first().waitFor(); await loaded(s, row);
+    await top(s, "#rx-pinv"); await s.page.locator(`${row} .rx-pi-card`).first().waitFor(); await s.wait(2500); await top(s, "#rx-pinv"); await loaded(s, row);
     // once ahead of the filming: the second page of the row and the window have their pictures then
     await s.click(ARROW, 1); await s.wait(900); await loaded(s, row); await s.click("#rx-pinv .rx-prev", 1); await s.wait(900);
     await all.click(); await windowOf(s).waitFor(); await s.wait(4000); await s.page.keyboard.press("Escape"); await windowOf(s).waitFor({ state: "hidden" }); await unfocus(s);

@@ -180,8 +180,8 @@ export default {
   "money.currency": { ...TOP, settings: { "ui.robuxExact": true, "money.mode": "buy", "money.style": "plain" }, off: false, answers: money, play: tips("money.currency", [["USD", "US dollar"], ["EUR", "Euro"], ["JPY", "Japanese yen"]]) },
   "money.style": { ...TOP, settings: { "ui.robuxExact": true, "money.mode": "buy", "money.currency": "USD" }, off: false, answers: money, play: tips("money.style", [["default", "Bold"], ["plain", "Regular"], ["italic", "Italic"]]) },
   "ui.robuxExact": { ...TOP, answers: money, settings: { "money.mode": "off", "ui.robuxPrecision": "default" }, async play(s) { await s.wait(300); await s.move(bar, 500); await s.wait(900); await s.move(rest, 400); await s.on(); await s.wait(300); await s.move(bar, 500); await s.wait(1200); } },
-  "ui.robuxPrecision": { ...TOP, settings: { "money.mode": "off", "ui.robuxPrecision": "default" }, spot: bar, off: false, answers: { ...money, "https://economy.roblox.com/v1/users/*/currency": { robux: 1_234_567 } },
-    async play(s) { for (const [v, label] of [["default", "Roblox default"], ["1", "One decimal"], ["2", "Two decimals"], ["full", "Full count"]]) { await s.set({ "ui.robuxPrecision": v }); await s.label(label, v !== "default"); await s.wait(250); await s.spot(bar); await s.wait(800); } } },
+  "ui.robuxPrecision": { ...TOP, settings: { "money.mode": "off", "ui.robuxPrecision": "default" }, off: false, answers: { ...money, "https://economy.roblox.com/v1/users/*/currency": { robux: 1_234_567 } },
+    async play(s) { for (const [v, label] of [["default", "Roblox default"], ["1", "One decimal"], ["2", "Two decimals"], ["full", "Full count"]]) { await s.set({ "ui.robuxPrecision": v }); await s.label(label, v !== "default"); await s.wait(1050); } } },
 
   "plus.tier": { page: "/catalog/136776051/Snowman-Santa", answers: itemPage, settings: { "plus.showFor": "always", "plus.tier": "off" }, see: { x: 780, y: 80, width: 640, height: 400 }, wide: 640, off: false,
     async before(s) { await s.page.locator(".price-row-container .text-robux-lg").first().waitFor({ timeout: 25_000 }); await s.wait(2000); },
