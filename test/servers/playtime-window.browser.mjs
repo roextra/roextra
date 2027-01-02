@@ -96,6 +96,13 @@ try {
   loginTakes = 0; await f.locator(".year").focus({ timeout: 2_000 }).catch(() => {}); await p.keyboard.press("Escape"); await count(p, 0); check("then Escape closes it again", await frame(p).count() === 0);
   await put(b, store);
 
+  await p.waitForTimeout(400); await opens(p, "before a delete that is never answered", open);
+  await f.locator("body").evaluate(() => { const ask = chrome.runtime.sendMessage.bind(chrome.runtime); chrome.runtime.sendMessage = (m, ...more) => m?.type === "rx-playtime-delete" ? new Promise(() => {}) : ask(m, ...more); });
+  await more(/Delete/); await ask.waitFor(); await p.waitForTimeout(700); await press(ask.getByRole("button", { name: "Delete" })); await ask.waitFor({ state: "detached" }); const asked = Date.now();
+  await f.locator(".year").focus(); await p.keyboard.press("Escape"); await p.waitForTimeout(300); check("without an answer Escape waits at first", await frame(p).count() === 1);
+  await p.waitForTimeout(asked + 21_000 - Date.now()); await p.keyboard.press("Escape"); await count(p, 0); check("but not for longer than 20 seconds, also inside the frame", await frame(p).count() === 0);
+  if (await frame(p).count()) { await p.getByRole("button", { name: "Close", exact: true }).click(); await count(p, 0); }
+
   await p.setViewportSize({ width: 620, height: 800 }); await p.emulateMedia({ reducedMotion: "reduce" }); await open.scrollIntoViewIfNeeded(); await p.waitForTimeout(500); await opens(p, "620 px wide, less motion", open);
   const wide = await f.locator(".framed.rx").evaluate((e) => [e.scrollWidth, e.clientWidth]), box = await frame(p).boundingBox(); check("it fits", wide[0] <= wide[1] && box.x >= 0 && box.x + box.width <= 620 && box.y + box.height <= 800, [wide, box]); await shot(p, "playtime-window-620"); await p.close();
 

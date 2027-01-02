@@ -12,7 +12,7 @@ import { openMenu, select } from "../../../ui/float.shared";
 import { badge, emptyState, failed, reorder, rollingNumber, segments, skeleton, swap, tabs } from "../../../ui/flow.shared";
 import { toggle } from "../../../ui/forms.shared";
 import { iClock, iDownload, iMore, iTrash } from "../../../ui/icons";
-import { frameToken } from "../../../ui/frame-token";
+import { frameToken, LONGEST_HOLD_MS } from "../../../ui/frame-token";
 import { ownPage } from "../../../ui/own-page";
 import { toast } from "../../../ui/toast.shared";
 import { confirm } from "../../../ui/window.shared";
@@ -255,9 +255,9 @@ const ERASED = {
   deleted: "Deleted", failed: "Couldn't delete it. Your playtime is still here.",
   changed: "Nothing was deleted: the logged-in account changed.", unchecked: "Nothing was deleted: couldn't check who is logged in.",
 };
-let held = false;
+let heldUntil = 0;
 function holdWindow(on: boolean): void {
-  held = on;
+  heldUntil = on ? performance.now() + LONGEST_HOLD_MS : 0;
   if (framed) parent.postMessage({ rxFrame: 1, hold: on }, "*");
 }
 async function remove(): Promise<void> {
@@ -305,5 +305,5 @@ async function start(): Promise<void> {
   watchKeys([K_META], () => void drawState());
   back(() => { void loadPeople(); return true; }, undefined, 5_000);
 }
-if (framed) document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && !held) parent.postMessage({ rxFrame: 1, close: true }, "*"); });
+if (framed) document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && performance.now() >= heldUntil) parent.postMessage({ rxFrame: 1, close: true }, "*"); });
 void start().catch(() => { root.box.append(emptyState({ icon: iClock, title: "Playtime couldn't start", text: framed ? "Close this window and open it again." : "Reload the page to try again." })); });

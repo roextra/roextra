@@ -1,3 +1,4 @@
+export const LONGEST_HOLD_MS = 20_000;
 const SITES: readonly unknown[] = ["https://www.roblox.com", "https://create.roblox.com"];
 type Place = { parent: unknown; top: unknown; self: unknown; ancestors?: ArrayLike<string>; listen(run: (e: { source: unknown; origin: string; data: unknown }) => void): void };
 

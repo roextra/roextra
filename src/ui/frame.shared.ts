@@ -1,13 +1,12 @@
 import { reason } from "../core/messages";
 import type { Dialog } from "./api";
 import { connect, type OwnFrame } from "./frame";
+import { LONGEST_HOLD_MS } from "./frame-token";
 import { failed } from "./flow.shared";
 import { h } from "./index";
 import { openDialog, unzoom } from "./window.shared";
 
 type FrameWindow = OwnFrame & { title: string; label: string; size: "s" | "xl"; css: string; waiting: HTMLElement[]; lost: string; onClose(): void };
-
-const LONGEST_HOLD_MS = 20_000;
 
 export function openFrame(o: FrameWindow): Dialog {
   const frame = h("iframe", { title: o.label, "data-rx-first": true }), rows = h("div", { class: "rows" }, o.waiting), off = new AbortController();
