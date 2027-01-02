@@ -75,7 +75,7 @@ try {
     const area = opt.locator("#rx-themepacks textarea"); await area.waitFor(); await settled(area); await area.fill(text);
     await press(btn("Look at this pack")); await look.getByRole("heading", { name, exact: true }).waitFor();
   };
-  const at = await soon(() => opt.locator("#nav [aria-current]").allInnerTexts(), (t) => t.length === 2);
+  const at = await soon(() => opt.locator(":is(#nav, #groups) [aria-current]").allInnerTexts(), (t) => t.length === 2);
   const wide = await opt.evaluate(() => { const w = (s) => rxDeep.all().filter((e) => e.matches(s) && e.offsetWidth).map((e) => { const c = getComputedStyle(e); return e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); }); return { packs: Math.max(0, ...w("#rx-themepacks")), row: Math.max(0, ...w(".row")) }; });
   check("the address opens Look & layout at Theme packs, as wide as the settings below", at.join() === "Look & layout,Theme packs" && wide.row > 0 && wide.packs >= wide.row, `${at} ${JSON.stringify(wide)}`);
   check("four built-in packs listed", await soon(() => cards.count(), (n) => n >= 4) >= 4);

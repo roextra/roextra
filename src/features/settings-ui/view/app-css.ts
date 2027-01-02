@@ -17,13 +17,11 @@ mark{background:var(--rx-warn-soft);color:inherit;border-radius:3px;box-shadow:0
 #groups .k-btn{flex:none;height:36px;padding:0 14px;color:var(--rx-text-muted);font-weight:600;outline-offset:-2px}#groups .k-btn:is(:hover,[aria-current]){color:var(--rx-text-strong)}#groups .k-btn[aria-current]{background:var(--rx-press)}
 #about a{color:inherit}
 
-/* where the page starts */
 #start{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:20px}
 .hl{display:flex;flex-direction:column;overflow:hidden;border-radius:var(--card);background:var(--rx-surface-1)}
 .hl .film{border-radius:0}.hl-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px 0}.hl p{padding:4px 20px 20px;color:var(--rx-text-muted)}
 .hl h2{font-size:16px;line-height:22px}.hl h2 button,.from{padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}.hl h2 button:hover{text-decoration:underline}
 
-/* the groups */
 .staged .panes:not(.no-stage){display:grid;grid-template-columns:minmax(400px,1fr) minmax(0,1.3fr);gap:20px}
 .list{position:relative;display:grid;gap:16px}
 #page-results{margin-bottom:16px}
@@ -50,9 +48,8 @@ mark{background:var(--rx-warn-soft);color:inherit;border-radius:3px;box-shadow:0
 .t-textarea{grid-template-columns:minmax(0,1fr);padding-block:10px}.t-textarea>.ctl{display:block;max-width:none;margin-top:4px}
 .range{display:grid;grid-template-columns:minmax(120px,160px) 6ch;align-items:center;gap:12px}.range .val{text-align:end;white-space:nowrap;color:var(--rx-text-muted)}
 .text .warn{margin-bottom:10px;color:var(--rx-warn)}.text .k-btn{margin-top:6px}
-.about{grid-column:1/-1;max-width:640px;padding:8px 0 16px}.about .film{margin-bottom:12px}
+.about{grid-column:1/-1;max-width:640px;padding:8px 0 16px}.about .show{margin-bottom:12px}
 
-/* the stage */
 .stage,.staged .panes.no-stage>.stage{display:none}.staged .panes:not(.no-stage)>.stage{display:block;position:sticky;top:calc(var(--top) + 60px);align-self:start;padding:12px;border-radius:var(--card);background:var(--rx-surface-1)}
 .show{display:grid;gap:8px}
 .film{position:relative;display:block;width:100%;aspect-ratio:1120/700;border-radius:var(--rx-r3);overflow:hidden;background:var(--rx-surface-2);cursor:pointer}
@@ -73,7 +70,6 @@ mark{background:var(--rx-warn-soft);color:inherit;border-radius:3px;box-shadow:0
 .lead{color:var(--rx-text);font-size:16px;line-height:24px}.words .k-ds>button{width:auto;min-height:28px;gap:6px;color:var(--rx-text-muted);font-weight:500}.words .k-ds>button:hover{color:var(--rx-text-strong)}.words .k-ds>div>div{padding:4px 0 0}.words .muted{white-space:pre-line}.notes{display:flex;flex-wrap:wrap;gap:8px}
 .packs{padding:0 12px 12px}.packs[aria-busy]{min-height:240px}
 
-/* presets & backup, Roblox's own results */
 #manage{columns:3 480px;column-gap:16px}
 .part{break-inside:avoid;margin-bottom:16px;padding:20px;border-radius:var(--card);background:var(--rx-surface-1)}.part h2{margin-bottom:8px}.part p{max-width:66ch}#about p+p{margin-top:8px}
 .tools{display:flex;flex-wrap:wrap;gap:8px}p+.tools{margin-top:12px}
