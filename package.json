@@ -1,6 +1,6 @@
 {
   "name": "roextra",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Free, fast Roblox website extension",
   "scripts": {
     "build": "node build.mjs",

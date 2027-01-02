@@ -77,6 +77,12 @@ await run("store", {}, async (b, check, step) => {
     await big.evaluate(() => scrollTo(0, document.body.scrollHeight)); await until("the next page on scrolling", async () => await cards(big).count() === 80);
     same("its two pages", seen.filter((s) => s.startsWith(TAX.Pants)).slice(-2), [TAX.Pants, `${TAX.Pants} two`]);
   });
+  await step("Roblox's items come later", async () => {
+    const slow = await b.page(at, storePage.replace(/<group-store-item>.*<\/group-store-item>/s, "").replace('<ul class="hlist', '<div class="spinner" style="height:200px"></div><ul class="hlist'), small), top = () => kinds(slow).evaluate((e) => e.getBoundingClientRect().top);
+    await kinds(slow).waitFor(); const before = await top();
+    await slow.evaluate(() => { document.querySelector(".spinner").style.display = "none"; document.querySelector(".group-store>ul:not(.rx-store)").innerHTML = '<group-store-item><li class="list-item item-card"><a class="item-card-container" href="/catalog/1/a">One</a></li></group-store-item>'; });
+    await roblox(slow).waitFor(); same("the tabs stand still, so a press never lands on an item", await top(), before);
+  });
   await step("nothing to split", async () => {
     const one = await b.page(at, storePage, world({ [LIST]: { data: SHIRTS, nextPageCursor: null } })); await one.waitForTimeout(1200);
     check("no bar", await kinds(one).count() === 0 && await roblox(one).isVisible());

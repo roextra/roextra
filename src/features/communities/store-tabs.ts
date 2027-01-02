@@ -14,7 +14,7 @@ const CSS = `.row{display:flex;flex-wrap:wrap;gap:var(--rx-s2);padding-bottom:va
 const ALL: Tab = { id: "", label: "All", has: () => true, asks: [], subs: [] };
 
 export function storeTabs(ctx: Ctx, community: number): void {
-  ctx.style(`.group-store[data-rx-store]>:is(${ROBLOX_LIST},.pager-holder){display:none!important}.group-store[data-rx-store]{min-height:100vh}.rx-store .thumbnail-2d-container{display:block;width:100%;height:100%}`);
+  ctx.style(`.group-store[data-rx-store]>:is(${ROBLOX_LIST},.pager-holder,.spinner,.section-content-off){display:none!important}.group-store[data-rx-store]{min-height:100vh}.rx-store .thumbnail-2d-container{display:block;width:100%;height:100%}`);
   ctx.each(".group-store", (store) => {
     const gone = new AbortController(), life = { signal: AbortSignal.any([ctx.signal, gone.signal]) };
     void ctx.again(async () => { if (!life.signal.aborted) await organize(ctx, life, community, store); });
@@ -48,7 +48,8 @@ async function organize(ctx: Ctx, life: Life, community: number, store: HTMLElem
   const kinds = h("div", { class: "row", role: "toolbar", "aria-label": "Item types" }), parts = h("div", { class: "row parts", role: "toolbar", "aria-label": "Narrower types", hidden: true }), say = h("p", { class: "sr", role: "status" });
   mount(top, { signal: life.signal, css: CSS }).box.append(kinds, parts, say);
   const below = mount(foot, { signal: life.signal }).box;
-  for (const el of [top, list, foot]) { const take = ctx.place(el, { at: robloxList, where: "before" }); life.signal.addEventListener("abort", () => void take(), { once: true }); }
+  const aboveLoading = store.querySelector(".spinner") ?? robloxList;
+  for (const [el, at] of [[top, aboveLoading], [list, robloxList], [foot, robloxList]] as const) { const take = ctx.place(el, { at, where: "before" }); life.signal.addEventListener("abort", () => void take(), { once: true }); }
   life.signal.addEventListener("abort", () => store.removeAttribute("data-rx-store"), { once: true });
 
   const feeds = new Map<Tab, Feed>();
