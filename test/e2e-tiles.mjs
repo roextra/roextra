@@ -237,15 +237,16 @@ try {
   // sizes: wide and small tiles
   await page.evaluate(() => { window.__launch = []; });
   let widest = Infinity; // a smaller picture never has larger buttons
-  for (const [sel, label] of [["#wide li.game-card", "View servers"], ["#small li.game-card", "Servers"]]) {
+  for (const [sel, label, bottom] of [["#wide li.game-card", "View servers", "info,servers,browser,private"], ["#small li.game-card", "Servers", "info,servers,private"]]) {
     const t = page.locator(sel);
     await t.scrollIntoViewIfNeeded(); await t.hover();
     await page.waitForSelector(`${sel} .rx-tb`, { state: "visible", timeout: 5000 });
     await page.waitForTimeout(250);
-    const r = await t.evaluate((li) => { const o = li.querySelector(".rx-tb").getBoundingClientRect(); const bs = [...li.querySelectorAll(".rx-tb-b,.rx-tb-pill,.rx-tb-av")];
-      return { size: Math.round(li.querySelector(".rx-tb-b").getBoundingClientRect().width), pill: li.querySelector(".rx-tb-pill").innerText.trim(),
+    const r = await t.evaluate((li) => { const o = li.querySelector(".rx-tb").getBoundingClientRect(); const bs = [...li.querySelectorAll(".rx-tb-b,.rx-tb-pill,.rx-tb-av")].filter((b) => b.checkVisibility());
+      return { size: Math.round(li.querySelector(".rx-tb-b").getBoundingClientRect().width), pill: li.querySelector(".rx-tb-pill").innerText.trim(), whole: li.querySelector(".rx-tb-pill").scrollWidth <= li.querySelector(".rx-tb-pill").clientWidth,
+        bottom: [...li.querySelectorAll(".rx-tb-bot [data-act]")].filter((b) => b.checkVisibility()).map((b) => b.dataset.act).join(),
         inside: bs.every((b) => { const x = b.getBoundingClientRect(); return x.left >= o.left - 0.5 && x.right <= o.right + 0.5 && x.top >= o.top - 0.5 && x.bottom <= o.bottom + 0.5; }) }; });
-    check(`${sel === "#wide li.game-card" ? "wide (300 px)" : "small (120 px)"} tile: buttons big enough, pill "${label}", nothing outside the picture`, r.size >= 24 && r.size <= widest && r.pill === label && r.inside, JSON.stringify(r)); widest = r.size;
+    check(`${sel === "#wide li.game-card" ? "wide (300 px)" : "small (120 px)"} tile: buttons big enough, the whole pill "${label}", nothing outside the picture`, r.size >= 24 && r.size <= widest && r.pill === label && r.whole && r.bottom === bottom && r.inside, JSON.stringify(r)); widest = r.size;
   }
   await page.screenshot({ path: path.join(OUT, "tiles-sizes.png"), fullPage: true });
 

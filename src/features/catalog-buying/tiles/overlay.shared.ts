@@ -45,7 +45,7 @@ export async function complete(ctx: Pick<Ctx, "signal">, game: Game): Promise<Ga
 export function placeOf(ctx: Pick<Ctx, "signal">, card: Element): Game | Promise<Game> { const g = gameOf(card); return g.placeId ? g : complete(ctx, g); }
 
 // ── how it looks ──
-const PAD = 4, GAP = 4, MARK = "data-rx-tb";
+const PAD = 4, GAP = 4, SERVERS_PILL = 56, MARK = "data-rx-tb";
 const ANY = ":is(.rx-tb-b,.rx-tb-pill)";
 // !important: Roblox styles buttons and links by tag, with states. :where: a card that Roblox places itself keeps its own position.
 // z-index: above the price tag (2) and Quick play (4)
@@ -62,7 +62,8 @@ const CSS = `:where([${MARK}]){position:relative}
 .rx-tb-b>.k-ic{display:block;width:calc(var(--s,var(--b))*.6);height:calc(var(--s,var(--b))*.6);pointer-events:none}.rx-tb-play>.k-ic{fill:currentColor}
 .rx-tb .rx-tb-play,.rx-tb .rx-tb-end:not(.rx-tb-end~*){margin-left:auto!important}.rx-tb-solo .rx-tb-play{--s:var(--big);position:absolute!important;inset:0!important;margin:auto!important}
 .rx-tb .rx-tb-pill{flex:0 1 auto!important;width:auto!important;min-width:0!important;padding:0 5px!important;overflow:hidden!important;border-radius:var(--rx-pill)!important;font:600 12px/1 var(--rx-font)!important;white-space:nowrap!important}
-.rx-tb-long .rx-tb-pill{padding:0 10px!important}.rx-tb-long .rx-tb-s,.rx-tb:not(.rx-tb-long) .rx-tb-l{display:none}`;
+.rx-tb-long .rx-tb-pill{padding:0 10px!important}.rx-tb-long .rx-tb-s,.rx-tb:not(.rx-tb-long) .rx-tb-l{display:none}
+.rx-tb-tight .rx-tb-end:has(~.rx-tb-end){display:none!important}.rx-tb-tight .rx-tb-end~.rx-tb-end{margin-left:auto!important}`;
 
 // ── the set ──
 const parts: Part[] = [];
@@ -90,25 +91,24 @@ function arrange(): void {
   const main = parts.filter((p) => !p.corner);
   set.classList.toggle("rx-tb-solo", main.length === 1 && main[0]!.el.classList.contains("rx-tb-play"));
 }
-/** Exactly over the picture. Where the set is now says how many screen pixels one of its own is: that holds in any zoomed or scaled row. */
 function place(): void {
   if (!set || !card || !pic) return;
   const p = pic.getBoundingClientRect(), now = set.getBoundingClientRect(), k = now.width / at.w, ready = p.width > 0 && p.height > 0 && k > 0;
-  const menu = card.querySelector(MENU), m = menu?.getBoundingClientRect(), there = m && m.width > 0; // asked before the first change below: later the page would lay out twice
-  set.style.visibility = ready ? "" : "hidden"; // no size yet: `watch` tells
+  const menu = card.querySelector(MENU), m = menu?.getBoundingClientRect(), there = m && m.width > 0;
+  set.style.visibility = ready ? "" : "hidden";
   if (!ready) return;
   at = { x: at.x + (p.left - now.left) / k, y: at.y + (p.top - now.top) / k, w: p.width / k, h: p.height / k };
   Object.assign(set.style, { left: `${at.x}px`, top: `${at.y}px`, width: `${at.w}px`, height: `${at.h}px` });
-  // from here on in screen pixels: 24 is the least a finger or a shaky hand can hit, 32 the kit's small control, and four fit side by side
   inner.style.zoom = Math.abs(k - 1) < .01 ? "" : String(1 / k);
   const { width: w, height: high } = p, count = (el: Element) => el.childElementCount, n = count(lines.top) || 1, b = Math.min(32, Math.max(24, Math.min(.16 * w, .3 * high)), (w - 2 * PAD - (n - 1) * GAP) / n), run = (n: number) => n * b + (n - 1) * GAP;
-  // the corner with Roblox's menu: beside it when the top row fits there, else under it
   const corner = there ? (m.left < p.right && m.top < p.bottom && m.bottom > p.top ? { w: p.right - m.left, h: m.bottom - p.top } : null) : menu || card.matches(".hover-game-tile") ? { w: 36, h: 36 } : null;
   const beside = !!corner && run(n) + PAD + GAP + corner.w <= w, down = corner && !beside ? corner.h + GAP - PAD : 0;
   const px = { "--b": b, "--big": Math.min(48, Math.max(b, Math.min(.34 * w, .5 * high))), "--free": corner && beside ? corner.w + GAP - PAD : 0, "--down": down };
   for (const [name, v] of Object.entries(px)) set.style.setProperty(name, `${v}px`);
   set.classList.toggle("rx-tb-flat", run(1 + Number(count(lines.top) > 0) + Number(count(lines.bottom) > 0)) + 2 * PAD + down > high);
-  set.classList.toggle("rx-tb-long", w - 2 * PAD - (count(lines.bottom) - 1) * (b + GAP) >= 113); // "View servers" takes about 95, more in a wide font
+  const pill = w - 2 * PAD - (count(lines.bottom) - 1) * (b + GAP);
+  set.classList.toggle("rx-tb-long", pill >= 113);
+  set.classList.toggle("rx-tb-tight", pill < SERVERS_PILL);
 }
 const tell = (p: Part, game: Game): void => { try { if (card) p.show?.(card, game); } catch (e) { oops(e); } };
 
