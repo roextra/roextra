@@ -63,7 +63,7 @@ await run("worth", { "profile.limiteds": false, "tags.profile": false }, async (
     const wide = width >= 768, p = await open(SMALL, { width }); await words(p);
     const s = await place(p); check(`${width} px: left edge of the name, directly under the @username, above the pills, on nothing`, directly(s), s);
     check(`${width} px: nothing jumped from the first frame on`, await still(p), await moves(p)); await shot(p, `worth-${width}`);
-    const than = await against(p); check(`${width} px: the name stands where it does without the card, the pills ${wide ? "too" : "at most 18 px lower"}`, Math.abs(than.name) < 1 && than.pills <= (wide ? 0 : 18), than);
+    const than = await against(p); check(`${width} px: the name stands where it does without the card, the pills ${wide ? "too" : "at most 17 px lower"}`, Math.abs(than.name) <= (wide ? 0 : 0.5) && than.pills <= (wide ? 0 : 17), than);
   });
   await part("tags", async () => {
     await b.set({ "tags.profile": true });
@@ -72,7 +72,7 @@ await run("worth", { "profile.limiteds": false, "tags.profile": false }, async (
       const s = await place(p); check(`${width} px, tags: under them, left edge of the name, above the pills, on nothing`, under(s), s);
       check(`${width} px, tags: nothing jumped from the first frame on`, await still(p), await moves(p)); await shot(p, `worth-tags-${width}`);
       const top = await p.evaluate(() => document.querySelector("h1").getBoundingClientRect().top - document.querySelector(".user-profile-header").getBoundingClientRect().top);
-      const than = await against(p); check(`${width} px, tags: the name stays clear of the picture above, the pills at most ${wide ? 15 : 50} px lower`, top >= 19.5 && than.name >= -1 && than.name <= (wide ? 0 : 17) && than.pills <= (wide ? 15 : 50), { top, ...than }); await p.close();
+      const than = await against(p); check(`${width} px, tags: the name stays clear of the picture above, the pills at most ${wide ? 14 : 49} px lower`, top >= 19.5 && than.name >= -1 && than.name <= (wide ? 0 : 17) && than.pills <= (wide ? 14 : 49), { top, ...than }); await p.close();
     }
     await put(b, { [`roxtra.tags.cats@${ME}`]: { defs: CATEGORIES, assign: { [THEM]: CATEGORIES.map((c) => c.id) }, titles: {} } }); await b.set({ "profile.usernameColor": true });
     for (const width of WIDTHS) {

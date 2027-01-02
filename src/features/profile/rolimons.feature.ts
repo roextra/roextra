@@ -5,7 +5,7 @@ import { mask } from "../../ui";
 import { iExternal } from "../../ui/icons";
 import { COUNTS, enter, icon } from "./page.shared";
 
-export const feature: Feature = { on: "profile.rolimons", pages: ["profile"], when: { near: COUNTS }, slot: { at: ".user-profile-header-info :has(>*>.stylistic-alts-username)", where: "last", height: 37 } };
+export const feature: Feature = { on: "profile.rolimons", pages: ["profile"], when: { near: COUNTS }, slot: { at: ".user-profile-header-info :has(>*>.stylistic-alts-username)", where: "last", height: 36 } };
 
 const CSS = `[data-rx-slot='profile/rolimons']{position:relative;width:0}
 [data-rx=rolimons]{position:absolute;top:6px;left:0;box-sizing:border-box;max-width:min(240px,calc(100vw - 150px));height:40px;padding:1px 10px 3px;border-radius:var(--rx-r2);background:var(--rx-surface-3);color:var(--rx-text-muted);font:400 12px/16px var(--rx-font);text-decoration:none;white-space:nowrap;transition:background-color var(--rx-dur-1) var(--rx-ease)}
