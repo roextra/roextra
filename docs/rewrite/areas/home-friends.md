@@ -401,7 +401,7 @@ New:
 ### Home: look and motion
 
 - **Before first paint**, `early.ts` sets section order and banner hiding, and reserves the space for the status lines, greeting and strip. It works inside the shared observer's callback, so nothing jumps (P13). Space is held by CSS on the row. The label elements themselves are not added early, because e2e-home checks that tiles are untouched before data.
-- **Friend tile:** Roblox's tile, then up to two quiet lines: @username, status. Status has a small dot in Roblox's own presence colours. Text fades in when it arrives. A small heart marks a Best friend; the title sits right under the name.
+- **Friend tile:** Roblox's tile, then up to two quiet lines: @username, status. Status has a small dot in Roblox's own presence colours, and while it shows, Roblox's icon on the picture is hidden. Text fades in when it arrives. A small heart marks a Best friend; the title sits right under the name.
 - **Pin:** a 24 px button at the tile corner, seen on hover, keyboard focus, or when pinned. Pressing it glides the tile to its new place and slides its neighbours. With more than 60 tiles in the row nothing glides: they are at their new places at once.
 - **Rows:** one, two or wrap. Changing it live glides the tiles, up to 60 of them.
 - **Continue:** order is set before the row is seen where possible, else tiles glide. Private games carry a small lock and "Private". Matched by link, not language (P18), and applied again after a redraw (P19).

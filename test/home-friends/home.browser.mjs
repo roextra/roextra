@@ -47,6 +47,9 @@ try {
     assert.deepEqual(lines["Bo"], ["@bo", "Playing Blox <b>Fruits</b> · Sea <i>One</i>"], "text, never HTML");
     assert.deepEqual([lines["Fay"], lines["Kit"], lines["Add Friends"]], [["@fay", "Offline"], ["@kit"], []]);
     assert.deepEqual([log.filter((l) => l.startsWith("names")).length, log.filter((l) => l.startsWith("status")).length, log.filter((l) => l.startsWith("places")).length], [1, 1, 1], "one request each");
+    const looks = await page.$$eval(".friends-carousel-tile:has(.avatar-status>*)", (ts) => ts.map((t) => [t.querySelector(".rx-hm-status")?.dataset.rxKind, getComputedStyle(t.querySelector(".avatar-status")).display, t.querySelector(".rx-hm-status") && getComputedStyle(t.querySelector(".rx-hm-status"), "::before").borderTopColor]));
+    assert.ok(looks.length > 5 && looks.every(([kind, icon]) => kind && icon === "none"), "our status stands in for Roblox's icon");
+    assert.deepEqual([...new Set(looks.filter(([kind]) => kind === "online").map(([, , dot]) => dot))], ["rgb(10, 144, 236)"], "online is blue");
     const first = () => page.$$eval(".friends-carousel-tile", (ts) => ts.sort((x, y) => x.getBoundingClientRect().x - y.getBoundingClientRect().x).slice(0, 3).map((t) => t.querySelector(".text-truncate-end").textContent));
     for (let i = 0; i < 50 && (await first())[1] !== "Ivy"; i++) await page.waitForTimeout(100); // the tiles slide to their new places
     assert.deepEqual(await first(), ["Add Friends", "Ivy", "Zed Z"], "my pin first, the other account's pin nowhere");
@@ -255,6 +258,8 @@ try {
 
   await step("everything off leaves nothing", async () => {
     // everything off: nothing left
+    await b.set({ "home.status": false });
+    await until(page, () => !document.querySelector(".rx-hm-status") && [...document.querySelectorAll(".friends-carousel-tile .avatar-status")].every((e) => getComputedStyle(e).display !== "none"));
     await b.set(Object.fromEntries(["home.usernames", "home.status", "home.pins", "friends.categorize", "home.order", "home.hideEvent", "home.playtime", "home.playerCounts", "home.continueAccurate", "home.continuePrivate", "home.customizeButton", "home.privacy"].map((k) => [k, false])));
     await page.waitForTimeout(1200);
     assert.deepEqual(await page.evaluate(() => ({ left: document.querySelectorAll(".rx-home-meta,.rx-pin,.rx-hm-title,.rx-hm-best,.rx-pc,[data-rx-cont],[data-rx-cont-off],#rx-home,#rx-hl-btn").length, styled: document.querySelectorAll('.game-home-page-container [style*="order"]').length })), { left: 0, styled: 0 });
