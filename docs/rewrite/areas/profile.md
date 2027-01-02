@@ -32,7 +32,7 @@ Pages: P = `/users/N/profile`, F = Friends pages, H = Home, A = `/my/account#!/p
 | 7 | Outfits tab in Inventory, and links `#rx-outfits` / `#rx-outfit-<id>` | `profile.inventory` | on | P |
 | 8 | "Friends for 1y 1m" pill, exact date on hover | `profileExtras.friends` | on | P |
 | 9 | Mutual friends in About (40 faces, then "and N more") | `profileExtras.friends` | on | P |
-| 10 | What the player is worth: a card beside the name (under it when there is no room), links to Rolimons. Value and RAP; RAP alone when Rolimons doesn't know them; "Private"; no answer, no card | `profile.rolimons` | on | P |
+| 10 | What the player is worth: a card right under the @username (under the tags when there are any), left edge of the name, above the counts at every width, links to Rolimons. Value and RAP; RAP alone when Rolimons doesn't know them; "Private"; no answer, no card | `profile.rolimons` | on | P |
 | 11 | About: joined (only if Roblox omits it), last online, verified age band, most played together | `profileExtras.extras` | on | P |
 | 12 | About: creator stats (playing, visits, experiences, owned communities) | `profileExtras.creator` | on | P |
 | 13 | About: private note per player | `profileExtras.notes` | on | P |
