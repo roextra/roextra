@@ -56,8 +56,7 @@ export function target(uri = "") {
 }
 /** Requests nothing answered that this area could have sent. Other areas ask for their own things on the same page. */
 export const ours = (b) => b.leaks.filter((l) => /servers|gamejoin|authentication-ticket|presence|friends\/statuses|badges|\/sorts/.test(l));
-/** A console line that is not about this area: an answer this mock left out, or another area's own message. */
-export const foreign = (e) => /Failed to load resource|^No available adapters\.$/.test(e) || /^\[RoExtra\] (?!servers)/.test(e);
+export const foreign = (e) => /Failed to load resource|^No available adapters\.$|^The powerPreference option is currently ignored/.test(e) || /^\[RoExtra\] (?!servers)/.test(e);
 export function checker() {
   let bad = 0;
   const check = (name, ok, more = "") => { if (!ok) bad++; console.log(`${ok ? "PASS" : "FAIL"}  ${name}${ok || !more ? "" : `  (${typeof more === "string" ? more : JSON.stringify(more)})`}`); };
