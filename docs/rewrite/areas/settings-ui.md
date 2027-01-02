@@ -6,9 +6,10 @@ The plan from before the rewrite, with its measurements of 0.8.0, is in version 
 
 One page with every setting. The same code (`view/app.ts`) draws it on our own page (`pages/options.ts`) and on the RoExtra side of Roblox's settings (`panel/panel.ts`, a header with a switch and one search for both sides).
 
-- **Left:** where to start (Highlights), Your changes, 11 sections, Presets & backup. The open section lists its groups; the one you are at is marked while you scroll.
+- **Left:** where to start (Highlights), Your changes, 11 sections, Presets & backup. Its rows never move.
+- **Above the cards:** the open section's groups in one line that stays in view; the one you are at is marked while you scroll.
 - **Middle:** a card per group with one plain sentence, then one line per setting: name, "n options", control. Options are folded under their setting. A group of more than 9 shows 7 and "n more".
-- **Right (from 1000 px of page width):** the stage. What the setting under the pointer or the keyboard does: a big clip, one sentence, warnings, and the small print behind "Details". Narrower: the same under the row, behind a small "i".
+- **Right (from 1000 px of page width):** the stage. What the setting under the pointer or the keyboard does: its before and after pictures or a big clip, one sentence, warnings, and the small print behind "Details". Narrower: the same under the row, behind a small "i".
 - **Highlights:** the best settings as cards with their clip and switch.
 
 | File | What |
@@ -16,10 +17,11 @@ One page with every setting. The same code (`view/app.ts`) draws it on our own p
 | `sections.ts` | where every setting stands, and which ones are Highlights. A new setting without a place fails `sections.test.mjs` |
 | `text/` | names, one sentence, small print, warnings |
 | `view/cards.ts`, `row.ts` | groups and lines; rows are made when first shown |
-| `view/stage.ts`, `gallery.ts` | clips and words; Highlights |
-| `view/nav.ts`, `pick.ts` | the list at the left; what a search and Your changes show |
+| `view/stage.ts`, `compare.ts`, `gallery.ts` | clips and words; before and after; Highlights |
+| `view/nav.ts`, `pick.ts` | the list at the left and the groups above the cards; what a search and Your changes show |
 | `view/manage.ts` | presets, backup, reset, about: its own file, loaded when opened |
-| `clips/<setting id>.webm` | the clips |
+| `clips/<setting id>.webm` | the clip of a setting you do something with: point, press, type |
+| `clips/<setting id>.off.avif`, `.on.avif` | the same page before and after, of a setting that only changes what is there |
 | `clips/pack-<id>.webp` | Home in each theme pack of ours, on its card |
 
 **Addresses:** `options.html#people`, `#people/alerts` (a group), `#changed`, `#manage`, `#about`, `?q=words`. Roblox's own hash is never written.
@@ -28,10 +30,19 @@ One page with every setting. The same code (`view/app.ts`) draws it on our own p
 
 Films of the built extension on Roblox's real pages (kept copies, no account, no network), with made-up people: `scripts/clips/`. No drawn examples: when a feature changes its look, film it again.
 
-- `node scripts/clips/record.mjs home home.usernames` films one into `clips/`. `RX_CLIPS` is the folder with the kept pages (outside the repo), `RX_OUT` the build.
+- `node scripts/clips/record.mjs home home.usernames` films one into `masters/` in `RX_CLIPS`, the folder with the kept pages (outside the repo). `RX_OUT` is the build. A scene that never uses the pointer after the switch becomes two pictures, by itself.
+- What a scene in `scripts/clips/scenes/` may say:
+  - `page`: the address, like "/home". `settings`: stored before the page opens; everything else is at its default. `store`: other things in `chrome.storage.local`.
+  - `answers`: `{ "https://host/path*": JSON or ({ url, method, body }) => JSON }`, asked before `answers.mjs`. `css`: extra styles for the page.
+  - `see`: what the clip shows, a selector or `{ x, y, width, height }` in page pixels, widened to 16:10. `wide`: how many page pixels wide; 640 to 900 reads well. `at`: where `see` sits in the picture, `[0.5, 0.5]` is the middle.
+  - `spot`: the part everybody should look at; the rest gets darker. Films only: two pictures are compared as they are. `off: false`: the setting is not switched during the clip. `ownWindow`: the scene sets its own window size in `before`, and all of that is filmed.
+  - `before(s)`: open menus, scroll, wait for pictures. Not filmed. `play(s)`: filmed, 3 to 7 seconds.
+- A page that scrolls while it is filmed is filmed a second time, whole window and then cut, because the sharper close-up cannot follow it. A scene with `screen: { bars: true }` always goes that way: a close-up leaves the scrollbar out.
+- `node scripts/clips/encode.mjs home.usernames` makes the files in `clips/` from it. `PICTURE_CRF` and `FILM_CRF` set the size against the quality. All clips together stay under 28 MB, which makes a zip of about 30 MB: the updater refuses a release over 32 MB.
 - `node scripts/clips/packs.mjs` puts each theme pack on and takes its picture.
 - A setting without a clip of its own shows the clip of the setting it hangs on.
 - A clip plays three times, then rests on its last picture. With reduced motion only that picture shows.
+- Before and after lie on top of each other. It opens on Before and wipes to After once; the two big buttons do the same, and the divider can be dragged or moved with the arrow keys. With reduced motion it opens on After.
 - They must hold no real player, account name or private amount: look at each one before it is committed.
 
 ## Data

@@ -63,7 +63,7 @@ try {
 
   // the parts that load on their own: the clips and the theme packs, in place without moving the rows
   await p.locator("#nav-profiles").click(); await p.locator('.row[data-id="peek.enabled"]').hover();
-  assert.ok(await p.locator(".stage video").evaluate((v) => new Promise((done) => { const t = setInterval(() => { if (v.currentTime > 0.2) { clearInterval(t); done(v.videoWidth); } }, 50); setTimeout(() => done(0), 8000); })) > 600, "the clip beside the list plays");
+  assert.ok(await p.locator('.stage video[src*="peek.enabled"]').evaluate((v) => new Promise((done) => { const t = setInterval(() => { if (v.currentTime > 0.2) { clearInterval(t); done(v.videoWidth); } }, 50); setTimeout(() => done(0), 8000); })) > 600, "the clip beside the list plays");
   await p.locator("#nav-look").click(); await p.locator("#rx-themepacks").getByText("Midnight Red").waitFor({ timeout: 5000 });
   await moved();
 

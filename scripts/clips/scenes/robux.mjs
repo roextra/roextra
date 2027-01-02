@@ -154,7 +154,7 @@ const DOORS = [2440500124, 6516141723], game = { ...own, ...plusIs(true),
 };
 
 // ── what the scenes share ──
-const TOP = { page: "/transactions", css: "#chat-container{display:none!important}", see: { x: 880, y: 0, width: 560, height: 350 }, wide: 560, before: (s) => pictures(s, "#navbar-settings, #right-navigation-header img, .avatar-headshot img") }, bar = "#navbar-robux", rest = { x: 1120, y: 250 };
+const TOP = { page: "/home", css: "#chat-container{display:none!important}", see: { x: 880, y: 0, width: 560, height: 350 }, wide: 560, before: (s) => pictures(s, "#navbar-settings, #right-navigation-header img, .avatar-headshot img") }, bar = "#navbar-robux", rest = { x: 1050, y: 105 };
 /** One value after the other, each with the pointer on the balance: a tip is written when the pointer comes. */
 const tips = (id, values) => async (s) => { for (const [i, [value, label]] of values.entries()) { if (i) await s.move(rest, 350); await s.set({ [id]: value }); await s.label(label, value !== "off"); await s.wait(250); await s.move(bar, 450); await s.wait(1000); } };
 const LEFT = { see: { x: 366, y: 236, width: 660, height: 412 }, wide: 660 }, RIGHT = { see: { x: 690, y: 424, width: 660, height: 412 }, wide: 660 };
@@ -174,14 +174,14 @@ export default {
   "creator.enabled": { page: "/my/account?roxtra=creator#!/info", answers: creator, settings: { "creator.enabled": true }, off: false,
     async before(s) { await s.page.locator("dialog[open]").getByText("Obby Rush").waitFor({ timeout: 25_000 }); await s.wait(1500); await s.frame("dialog[open]", { wide: 880 }); },
     async play(s) { await s.wait(1200); await s.click(s.page.locator("dialog[open]").getByText("Visits", { exact: true }).last(), 700); await s.wait(700); await s.click(s.page.locator("dialog[open]").getByText("Likes", { exact: true }).last(), 500); await s.wait(1300); } },
-  "creator.gearItem": { page: "/transactions", answers: money, before: TOP.before, settings: { "creator.enabled": true }, see: { x: 800, y: 0, width: 640, height: 400 }, wide: 640,
+  "creator.gearItem": { page: "/home", answers: money, before: TOP.before, settings: { "creator.enabled": true }, see: { x: 800, y: 0, width: 640, height: 400 }, wide: 640,
     async play(s) { await s.click("#navbar-settings button", 500); await s.wait(900); await s.click("#navbar-settings button", 100); await s.on(); await s.wait(250); await s.click("#navbar-settings button", 100); await s.wait(500); await s.move("[data-rx-gear-creator]", 450); await s.wait(1100); } },
   "money.mode": { ...TOP, settings: { "ui.robuxExact": true, "money.currency": "USD", "money.style": "plain" }, offPatch: { "money.mode": "off" }, answers: money, play: tips("money.mode", [["off", "Off"], ["buy", "Purchase price"], ["devex", "DevEx cash-out"]]) },
   "money.currency": { ...TOP, settings: { "ui.robuxExact": true, "money.mode": "buy", "money.style": "plain" }, off: false, answers: money, play: tips("money.currency", [["USD", "US dollar"], ["EUR", "Euro"], ["JPY", "Japanese yen"]]) },
   "money.style": { ...TOP, settings: { "ui.robuxExact": true, "money.mode": "buy", "money.currency": "USD" }, off: false, answers: money, play: tips("money.style", [["default", "Bold"], ["plain", "Regular"], ["italic", "Italic"]]) },
   "ui.robuxExact": { ...TOP, answers: money, settings: { "money.mode": "off", "ui.robuxPrecision": "default" }, async play(s) { await s.wait(300); await s.move(bar, 500); await s.wait(900); await s.move(rest, 400); await s.on(); await s.wait(300); await s.move(bar, 500); await s.wait(1200); } },
-  "ui.robuxPrecision": { ...TOP, settings: { "money.mode": "off", "ui.robuxPrecision": "default" }, spot: bar, off: false, answers: { ...money, "https://economy.roblox.com/v1/users/*/currency": { robux: 1_234_567 } },
-    async play(s) { for (const [v, label] of [["default", "Roblox default"], ["1", "One decimal"], ["2", "Two decimals"], ["full", "Full count"]]) { await s.set({ "ui.robuxPrecision": v }); await s.label(label, v !== "default"); await s.wait(250); await s.spot(bar); await s.wait(800); } } },
+  "ui.robuxPrecision": { ...TOP, settings: { "money.mode": "off", "ui.robuxPrecision": "default" }, off: false, answers: { ...money, "https://economy.roblox.com/v1/users/*/currency": { robux: 1_234_567 } },
+    async play(s) { for (const [v, label] of [["default", "Roblox default"], ["1", "One decimal"], ["2", "Two decimals"], ["full", "Full count"]]) { await s.set({ "ui.robuxPrecision": v }); await s.label(label, v !== "default"); await s.wait(1050); } } },
 
   "plus.tier": { page: "/catalog/136776051/Snowman-Santa", answers: itemPage, settings: { "plus.showFor": "always", "plus.tier": "off" }, see: { x: 780, y: 80, width: 640, height: 400 }, wide: 640, off: false,
     async before(s) { await s.page.locator(".price-row-container .text-robux-lg").first().waitFor({ timeout: 25_000 }); await s.wait(2000); },

@@ -8,8 +8,8 @@ const { build } = await load("features/settings-ui/words.ts");
 const DATA = build([
   "avatar.studio", "peek.enabled", "servers.enabled", "trades.insights", "search.enabled", "item.insights",
   "discover.quickPlay", "profile.rolimons", "look.style", "item3d.enabled", "profile.viewOutfits", "profile.limiteds",
-  "peek.outfits", "games.overview", "theme.amoled",
-]);
+  "peek.outfits", "games.overview",
+].map((id) => `${id}.webm`).concat("theme.amoled.off.avif", "theme.amoled.on.avif"));
 const OPTS = DATA.settings;
 
 /** Instrument fakePage() with enough DOM surface to run mountApp, gallery, stage, cards, row, and kit.button with real logic. */
@@ -19,6 +19,7 @@ function makeEnv({ width = 1280, height = 800, reduced = false } = {}) {
   const El = page.body.constructor;
   const proto = El.prototype;
   const videos = [];
+  proto.decode = async () => {};
 
   Object.defineProperty(proto, "id", {
     get() { return this.getAttribute("id") ?? ""; },
@@ -332,7 +333,7 @@ test("Highlights is built only when it is opened, also after a change from outsi
 
 test("Highlights: a clip near the screen rests on its last picture, and lets go of it when it is gone", async () => {
   const env = makeEnv(), mod = await loadSettingsView(), { host, ac } = await openApp(env, mod);
-  const films = host.querySelectorAll("#start .film"), v = env.videos[0];
+  const films = host.querySelectorAll("#start .show"), v = env.videos[0];
   assert.deepEqual(env.videos.map((x) => at(x)[0]), Array(12).fill(""), "what is off the screen is not loaded");
   env.page.scrollTo(films[0]); read(v);
   assert.deepEqual(at(v), ["avatar.studio", 0, 3.45], "its picture, without a press");
@@ -347,7 +348,7 @@ test("Highlights: a clip near the screen rests on its last picture, and lets go 
 
 test("Highlights: Preview plays one clip at a time, three times, and Stop also cancels a waiting hover", async () => {
   const env = makeEnv(), mod = await loadSettingsView(), { host, ac } = await openApp(env, mod);
-  const card = host.querySelector('.hl[data-id="avatar.studio"]'), [one, two] = host.querySelectorAll("#start .film .film-btn"), [a, b] = env.videos;
+  const card = host.querySelector('.hl[data-id="avatar.studio"]'), [one, two] = host.querySelectorAll("#start .sides .k-btn"), [a, b] = env.videos;
   one.click(); two.click();
   assert.deepEqual([a.plays, a.pauses, a.el.currentTime, b.plays], [1, 1, 3.45, 1], "the first rests when the second starts");
   for (let i = 0; i < 3; i++) b.el.dispatchEvent(new Event("ended"));
@@ -367,13 +368,14 @@ test("Highlights: Preview plays one clip at a time, three times, and Stop also c
 test("beside the list the chosen setting's clip plays by itself, also for the keyboard; the old one is let go", async () => {
   const env = makeEnv(), mod = await loadSettingsView(), { app, host, ac } = await openApp(env, mod, { start: "profiles" });
   assert.equal(env.videos.length, 1); const first = env.videos[0];
-  assert.ok(at(first)[0]); assert.equal(first.plays, 1, "without a press");
+  assert.ok(at(first)[0]);
   first.el.dispatchEvent(new Event("loadeddata")); await later(20);
+  assert.equal(first.plays, 1, "without a press");
   host.querySelector('.row[data-id="profile.rolimons"]').focus();
   const next = env.videos[1];
-  assert.deepEqual(at(next).slice(0, 2), ["profile.rolimons", 1]); assert.ok(at(first)[0], "the old picture stays until the new one is there");
+  assert.equal(at(next)[0], "profile.rolimons"); assert.ok(at(first)[0], "the old picture stays until the new one is there");
   next.el.dispatchEvent(new Event("loadeddata")); await later(400);
-  assert.equal(host.querySelector(".stage video"), next.el); assert.equal(at(first)[0], "");
+  assert.equal(next.plays, 1); assert.equal(host.querySelector(".stage video"), next.el); assert.equal(at(first)[0], "");
   app.go("start");
   assert.deepEqual([next.pauses, next.el.currentTime], [1, 3.45], "it rests when its section is left");
   ac.abort();
@@ -383,13 +385,13 @@ test("beside the list the chosen setting's clip plays by itself, also for the ke
 test("reduced motion: the picture is there and only a press on Preview plays", async () => {
   const env = makeEnv({ reduced: true }), mod = await loadSettingsView(), { app, host, ac } = await openApp(env, mod);
   const card = host.querySelector(".hl"), high = env.videos[0];
-  env.page.scrollTo(card.querySelector(".film")); read(high);
+  env.page.scrollTo(card.querySelector(".show")); read(high);
   card.dispatchEvent(new Event("pointerenter")); await later(200);
   assert.deepEqual(at(high), ["avatar.studio", 0, 3.45]);
   app.go("profiles");
   const v = env.videos[12]; read(v); v.el.dispatchEvent(new Event("loadeddata")); await later(20);
   assert.equal(v.plays, 0); assert.equal(v.el.currentTime, 3.45);
-  host.querySelector(".stage .film-btn").click();
+  host.querySelector(".stage .sides .k-btn").click();
   assert.equal(v.plays, 1);
   ac.abort();
 });
@@ -402,5 +404,42 @@ test("a narrow page: the clip under a row plays, and closing the row lets go of 
   assert.deepEqual(at(env.videos[0]).slice(0, 2), ["games.overview", 1]);
   info.click();
   assert.equal(at(env.videos[0])[0], "");
+  ac.abort();
+});
+
+const compared = (host) => { const el = host.querySelector(".compare"), [before, after] = el.querySelectorAll(".sides .k-btn"); return { el, before, after, divider: el.querySelector("input"), at: () => el.style.getPropertyValue("--at"), pressed: () => [before, after].map((b) => b.getAttribute("aria-pressed")).join() }; };
+test("before and after: it shows Before, goes to After by itself, and both are the same setting's pictures", async () => {
+  const env = makeEnv(), mod = await loadSettingsView(), { host, ac } = await openApp(env, mod, { start: "look" });
+  host.querySelector('.row[data-id="theme.amoled"]').focus(); await later(50);
+  const c = compared(host);
+  assert.deepEqual([...c.el.querySelectorAll("img")].map((i) => i.getAttribute("src").split("/").pop()), ["theme.amoled.off.avif", "theme.amoled.on.avif"]);
+  assert.deepEqual([c.at(), c.pressed()], ["100%", "true,false"]);
+  await later(950);
+  assert.deepEqual([c.at(), c.pressed()], ["0%", "false,true"]);
+  ac.abort();
+});
+test("before and after: dragging the divider stops the show and stays where it was put, the two buttons go all the way", async () => {
+  const env = makeEnv(), mod = await loadSettingsView(), { host, ac } = await openApp(env, mod, { start: "look" });
+  host.querySelector('.row[data-id="theme.amoled"]').focus(); await later(50);
+  const c = compared(host);
+  c.divider.value = "40"; c.divider.dispatchEvent(new Event("input"));
+  await later(950);
+  assert.deepEqual([c.at(), c.pressed()], ["40%", "false,false"]);
+  c.before.click(); assert.deepEqual([c.at(), c.divider.value], ["100%", "100"]);
+  c.after.click(); assert.deepEqual([c.at(), c.divider.value], ["0%", "0"]);
+  ac.abort();
+});
+test("before and after with reduced motion: After is there at once and nothing moves by itself", async () => {
+  const env = makeEnv({ reduced: true }), mod = await loadSettingsView(), { host, ac } = await openApp(env, mod, { start: "look" });
+  host.querySelector('.row[data-id="theme.amoled"]').focus(); await later(50);
+  const c = compared(host);
+  assert.equal(c.at(), "0%"); await later(950); assert.equal(c.at(), "0%");
+  ac.abort();
+});
+test("the list at the left keeps its rows, whatever section is open; the section's groups stand above it", async () => {
+  const env = makeEnv(), mod = await loadSettingsView(), { app, host, ac } = await openApp(env, mod, { start: "profiles" });
+  const rows = () => [...host.querySelector("#nav").children].map((b) => b.id).join(), first = rows(), groups = () => [...host.querySelector("#groups").children].map((b) => b.textContent.trim());
+  assert.deepEqual(groups(), ["Quick look", "Avatar and outfit", "Inventory and worth", "About the player", "Page layout", "Tags beside names"]);
+  for (const key of ["games", "start", "look", "manage"]) { app.go(key); assert.equal(rows(), first); assert.equal(host.querySelector("#groups").hidden, key === "start" || key === "manage"); }
   ac.abort();
 });
