@@ -30,7 +30,9 @@ try { await checks("editor gate", b, async (check) => {
   await page.waitForTimeout(6000); await save(f).click(); await f.getByText(/covered or moved it/).waitFor(); await page.waitForTimeout(700); check("a page script can't say that Save is visible", w.sent.length === 0, w.sent);
   await page.evaluate(() => document.getElementById("cover").remove()); await page.waitForTimeout(900);
   // Break: a page that pushes the frame so that Save lands under the pointer.
-  await page.evaluate(() => { document.getElementById("rx-avapp").style.transform = "translateY(-30px)"; }); await save(f).click(); await page.waitForTimeout(900); check("Save on a frame that just moved sends nothing", w.sent.length === 0, w.sent);
+  const held = await save(f).boundingBox(); await save(f).evaluate((e) => { window.pressed = 0; e.addEventListener("click", () => { window.pressed++; }); });
+  await page.evaluate(() => { document.getElementById("rx-avapp").style.transform = "translateY(-30px)"; }); await page.waitForTimeout(100); await page.mouse.click(held.x + held.width / 2, held.y - 30 + held.height / 2); await page.waitForTimeout(900);
+  check("the press lands on Save right after the move", await f.evaluate(() => window.pressed) === 1); check("Save on a frame that just moved sends nothing", w.sent.length === 0, w.sent);
   await page.evaluate(() => { document.getElementById("rx-avapp").style.transform = ""; });
 
   // ── another account signed in meanwhile ──
