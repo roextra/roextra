@@ -15,12 +15,12 @@ assert.ok(OPTIONS.filter((o) => o.risk === "background").length >= 4);
 for (const name of ["recommended", "minimal"]) {
   const t = P.presetTarget(OPTIONS, name);
   for (const o of risky) assert.notEqual(t[o.id], true, `${name} must not enable ${o.id}`);
-  // Presets preserve the switcher and turn all other risky options off.
+  const kept = (o) => o.id === "accounts.enabled" || (name === "recommended" && o.risk === "acts-on-account");
   for (const state of [false, true]) {
     const cur = Object.fromEntries(OPTIONS.map((o) => [o.id, o.type === "toggle" ? state : o.default]));
     const next = { ...cur, ...P.presetPatch(OPTIONS, name, cur) };
     assert.equal(next["accounts.enabled"], state, `${name} changed the switcher from ${state}`);
-    for (const o of risky) if (o.id !== "accounts.enabled" && o.type === "toggle") assert.equal(next[o.id], false, `${name} from all-${state} left ${o.id} on`);
+    for (const o of risky) if (o.type === "toggle") assert.equal(next[o.id], kept(o) ? state : false, `${name} from all-${state} got ${o.id} wrong`);
     for (const o of risky) if (o.type !== "toggle") assert.equal(next[o.id], cur[o.id], `${name} touched the risky select ${o.id}`);
     // safety prompts (games.psConfirm, friends.confirmUnfriend, ...) are the user's: no preset switches one off
     for (const o of OPTIONS.filter((x) => x.safety)) assert.equal(next[o.id], cur[o.id], `${name} from all-${state} changed the safety prompt ${o.id}`);
@@ -40,7 +40,9 @@ assert.ok(onCount(min) >= 4 && onCount(min) < 25, "minimal is small but not empt
 for (const id of ["peek.enabled", "search.enabled", "ui.hideAds", "perf.skipOffscreen"]) assert.equal(min[id], true, "minimal keeps " + id);
 assert.equal(min["trades.insights"], false); assert.equal(min["servers.enabled"], false);
 assert.equal(rec["ui.hideUpsells"], true);
-assert.equal(rec["friends.bulkUnfriend"], false, "acts on the account: recommended keeps it off");
+assert.ok(!("friends.bulkUnfriend" in rec), "acts on the account: recommended leaves it alone");
+assert.ok(!("avatar.studio" in P.presetPatch(OPTIONS, "recommended", DEFAULTS)), "recommended keeps the full avatar editor on");
+assert.equal(min["avatar.studio"], false);
 assert.equal(rec["peek.enabled"], true); assert.equal(rec["retro.header"], false); assert.equal(rec["theme.amoled"], false);
 // children of a kept option stay usable in minimal (search sources), but Streamer's select-dependent parts are not touched
 assert.equal(min["search.users"], true);
@@ -51,7 +53,7 @@ assert.deepEqual(P.presetPatch(OPTIONS, "recommended", cur), {});
 const p = P.presetPatch(OPTIONS, "recommended", { ...cur, "peek.enabled": false });
 assert.deepEqual(p, { "peek.enabled": true });
 
-// ── failing-case guard on a synthetic registry: a default-ON risky option and a risky child must still come out OFF ──
+// ── failing-case guard on a synthetic registry: a default-ON risky option and a risky child never come out ON ──
 const fake = [
   { id: "a", group: "G", label: "a", type: "toggle", default: true },
   { id: "a.risky", group: "G", label: "r", type: "toggle", default: true, parent: "a", risk: "acts-on-account" },
@@ -60,7 +62,7 @@ const fake = [
 ];
 for (const name of ["recommended", "minimal"]) {
   const t = P.presetTarget(fake, name);
-  assert.equal(t["a.risky"], false); assert.equal(t.bg, false);
+  assert.equal(t["a.risky"], name === "minimal" ? false : undefined); assert.equal(t.bg, false);
 }
 assert.equal(P.presetTarget(fake, "recommended").a, true);
 assert.equal(P.presetTarget(fake, "recommended").late, false);

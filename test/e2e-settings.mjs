@@ -238,18 +238,20 @@ try {
     check("watch: changes from storage show up", await until(() => isOn(o2, "trades.live"), Boolean, 3000), `${Date.now() - t0} ms`);
     for (const [btn, name] of [["#preset-recommended", "Recommended"], ["#preset-minimal", "Minimal"]]) {
       await putS(risky); await until(() => isOn(o2, "trades.live")); await o2.waitForTimeout(100);
-      await o2.click(btn); await waitForSave("trades.live", false); await o2.waitForTimeout(250);
+      await o2.click(btn); await waitForSave("notify.friends", false); await o2.waitForTimeout(250);
       const s2 = await getS();
       check(`${name} preserves the enabled switcher`, s2["accounts.enabled"] === true);
-      check(`${name} turns all other risky options off`, otherRisks.every((o) => s2[o.id] === false), otherRisks.filter((o) => s2[o.id] !== false).map((o) => o.id).join());
+      const wrong = otherRisks.filter((o) => s2[o.id] !== (name === "Recommended" && o.risk === "acts-on-account"));
+      check(`${name} turns the other risky options off, and Recommended keeps account features`, !wrong.length, wrong.map((o) => o.id).join());
     }
     check("Minimal turned most things off", !await isOn(o2, "trades.insights") && await isOn(o2, "search.enabled"));
     await o2.screenshot({ path: path.join(OUT, "options-minimal.png") });
     await undo(o2); await until(async () => (await getS())["trades.live"], (v) => v === true);
     check("Undo on the preset toast restores the previous values", (await getS())["trades.live"] === true);
-    await o2.click("#preset-recommended"); await waitForSave("trades.live", false);
+    const before = await getS();
+    await o2.click("#preset-recommended"); await waitForSave("notify.friends", false);
     const sRec = await getS();
-    check("Recommended: normal features on, hide banners on, switcher unchanged", sRec["trades.insights"] === true && sRec["ui.hideUpsells"] === true && sRec["accounts.enabled"] === true && otherRisks.every((o) => sRec[o.id] === false));
+    check("Recommended: normal features on, hide banners on, switcher unchanged", sRec["trades.insights"] === true && sRec["ui.hideUpsells"] === true && sRec["accounts.enabled"] === true && otherRisks.every((o) => sRec[o.id] === (o.risk === "acts-on-account" ? before[o.id] : false)));
   }, tidy);
 
   await part("Your changes: the list and a group reset", async () => {
