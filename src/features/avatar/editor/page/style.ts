@@ -19,8 +19,8 @@ export const CSS = `
 .canvas{opacity:0;transition:opacity var(--rx-dur-3) var(--rx-ease);cursor:grab;outline-offset:-3px;touch-action:pan-y}.canvas.on{opacity:1}.canvas:active{cursor:grabbing}.canvas canvas{display:block}
 .still{position:absolute;inset:0;margin:auto;height:78%;max-width:100%;object-fit:contain;opacity:0;transition:opacity var(--rx-dur-3) var(--rx-ease)}.still.on{opacity:1}
 .handles{pointer-events:none;overflow:visible}.handles .hit{pointer-events:stroke;cursor:grab;stroke:transparent;stroke-width:18;fill:none}.handles .hit:active{cursor:grabbing}
-.over{position:absolute;inset:var(--rx-s3) var(--rx-s3) auto;display:flex;justify-content:space-between;align-items:start;pointer-events:none}.over>*{pointer-events:auto}
-.tools{display:grid;gap:var(--rx-s1)}.tools.row{display:flex}
+.over,.corner{display:flex;gap:var(--rx-s2)}.over{position:absolute;inset:var(--rx-s3) var(--rx-s3) auto;justify-content:space-between;align-items:start;pointer-events:none}.corner{flex-wrap:wrap-reverse;justify-content:end}
+.tools{display:grid;gap:var(--rx-s1);pointer-events:auto;--rx-knob:var(--rx-press)}.tools.row{display:flex}
 .stage :is(.tools,.centre),.status:not(:empty){border-radius:var(--rx-r2);background:var(--rx-surface-2);box-shadow:var(--rx-shadow-1)}
 .centre{position:absolute;right:var(--rx-s3);bottom:var(--rx-s3)}
 .status{position:absolute;left:64px;bottom:var(--rx-s3);margin-right:64px;padding:var(--rx-s2) var(--rx-s3);color:var(--rx-text-muted);pointer-events:none}
