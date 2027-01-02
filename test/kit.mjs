@@ -106,6 +106,7 @@ class El extends EventTarget {
   setAttribute(k, v) { this.attrs.set(k, String(v)); note({ type: "attributes", target: this, attributeName: k, addedNodes: [], removedNodes: [] }); }
   removeAttribute(k) { this.attrs.delete(k); }
   append(...list) { for (const k of list) this.put(this.kids.length, k); }
+  replaceChildren(...list) { this.textContent = ""; this.append(...list); }
   put(i, kid) {
     if (!(kid instanceof El)) { this.kids.splice(i, 0, { nodeType: 3, data: String(kid) }); return; }
     if (kid.parentElement) kid.remove();
@@ -146,7 +147,7 @@ export function fakePage(address = "https://www.roblox.com/home") {
   observers = new Set();
   const document = new El("#document"), html = new El("html"), head = new El("head"), body = new El("body"), stats = { observers: 0, frames: 0 };
   const location = new URL(address), navigation = new EventTarget(), win = new EventTarget();
-  Object.assign(document, { readyState: "complete", hidden: false, hasFocus: () => !document.hidden, documentElement: html, head, body, createElement: (t) => new El(t) });
+  Object.assign(document, { readyState: "complete", hidden: false, hasFocus: () => !document.hidden, documentElement: html, head, body, createElement: (t) => new El(t), createElementNS: (_, t) => new El(t) });
   const ios = new Set();
   Object.assign(globalThis, {
     document, location, window: globalThis, HTMLVideoElement: El, HTMLElement: El, Element: El, navigation,

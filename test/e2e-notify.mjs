@@ -233,7 +233,7 @@ try {
     check("picker lists my friends, sorted", names.length === 4 && ["Chosen Chloe", "Dan the Man", "Eve", "Pinned Pete"].every((n, i) => names[i].startsWith(n)), names.join(" | "));
     const pick = pg.locator("#ac-pq"); await whole(pick); await pick.fill("dan"); await soon("one friend", async () => (await picks.count()) === 1);
     check("picker search", (await picks.count()) === 1 && /Dan the Man/.test(await picks.first().textContent()));
-    await picks.getByRole("button", { name: "Watch", exact: true }).click(); await soon("saved", async () => (await stored("rx.nt.friends@1"))?.length === 2);
+    await picks.getByRole("button", { name: "Watch", exact: true }).click(); await soon("saved", async () => (await stored("rx.nt.friends@1"))?.length === 2 && !!(await stored("rx.nt.names"))?.["9"]);
     const chosen = { list: await stored("rx.nt.friends@1"), names: await stored("rx.nt.names") };
     check("Watch adds the friend to the chosen list and remembers the name", JSON.stringify(chosen.list) === "[8,9]" && chosen.names["9"]?.n === "Dan the Man", JSON.stringify(chosen));
     await soon("three rows", async () => (await watchedRows.count()) === 3);
@@ -300,8 +300,7 @@ try {
   });
   await step("Watch: row, target, stop", async () => {
     await ip.bringToFront();
-    // Watch is the Watch row of the one RoExtra block under the price, not a box under the title
-    check("button is the Watch row of the RoExtra block, under the price area and not between the title and the price", (await ip.locator('#rx-item > [slot="watch"]').getByRole("switch", { name: "Watch this item" }).count()) === 1 && await ip.evaluate(() => { const card = document.getElementById("rx-item"), label = card.shadowRoot.querySelector('slot[name="watch"]').previousElementSibling, t = document.querySelector(".item-details-name-row"); return label?.textContent === "Watch" && t.nextElementSibling !== card && !!(document.getElementById("item-details-container").compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING); }));
+    check("button is the Watch row of the RoExtra block, under the price area and not between the title and the price", (await ip.locator('#rx-item > [slot="watch"]').getByRole("switch", { name: "Watch this item" }).count()) === 1 && await ip.evaluate(() => { const card = document.getElementById("rx-item"), t = document.querySelector(".item-details-name-row"); return t.nextElementSibling !== card && !!(document.getElementById("item-details-container").compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING); }));
     await w.on.click(); await has(1, (l) => l.length === 1);
     const w1 = (await list(1)) ?? [];
     check("watching stores id, type, name (from the page) and no target", w1.length === 1 && w1[0].id === 424242 && w1[0].type === "Asset" && w1[0].name === "Test Hat" && w1[0].target === null, JSON.stringify(w1));

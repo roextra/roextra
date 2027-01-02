@@ -88,5 +88,5 @@ test("streamer mode covers the names and every number of friends", async () => {
   world({}, () => true).kept["rx.itm.friends"] = m.writeFriendsCache(null, 10, "Asset:5", { owners: pals, checked: 97, total: 350 }, Date.now());
   const card = cells({ ctx: { get: (id) => id === "items.friendsOwn", undo() {} }, item, d: {}, me: 10, signal: never }, () => {});
   (function read(el) { for (const k of el.childNodes) if (k.nodeType === 3) open.push(k.data); else if (k.getAttribute("data-rx-private") !== "friends") read(k); })(card);
-  assert.match(card.textContent, /4 friends own this.*Pal1.*Asked 100 of your 350 friends/); assert.deepEqual(open, ["Who owns this"]);
+  assert.match(card.textContent, /4 friends own this.*Pal1.*Asked 100 of your 350 friends/); assert.deepEqual(open, ["Friends who own it"]);
 });

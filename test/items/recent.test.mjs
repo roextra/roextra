@@ -81,7 +81,7 @@ async function opened(local) {
     "core/lookups": "export const thumb = async () => null;",
     "core/net": `export const viewer = () => 10, read = async (_, __, o) => { T.asked.push(o.body.items.map((i) => i.id).join()); if (T.lost) throw new Error("no answer"); return o.parse({ data: o.body.items.map((i) => ({ ...i, price: 60 })) }); };` } });
   let later = () => {};
-  const el = list.recentList({ signal: new AbortController().signal, name: "t", get: () => true, watch() {}, back(_ms, run) { T.back = run; }, again: (go) => { tries.push(go); return go().catch(() => {}); } }, 10, Promise.resolve(), (again) => { later = again; });
+  const el = list.recentList({ signal: new AbortController().signal, name: "t", page: { id: 99 }, get: () => true, watch() {}, back(_ms, run) { T.back = run; }, again: (go) => { tries.push(go); return go().catch(() => {}); } }, 10, Promise.resolve(), (again) => { later = again; });
   page.body.append(el); T.open(); await page.calm();
   return { T, page, tries, saved: () => later(), change: list.changeRecent, lines: () => el.querySelectorAll(".small").map((x) => x.textContent.replace(/ · [^·]*$/, "")) };
 }

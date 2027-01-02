@@ -159,7 +159,7 @@ try {
   // ── B: UGC Tester from the item page's 3D view ──
   await page.goto(`${HOME}/catalog/1028606/Red-Baseball-Cap`, { waitUntil: "domcontentloaded" });
   view = page.locator("#rx-item-3d"), box3 = page.locator("dialog");
-  await press(view.getByRole("button", { name: "3D", exact: true }), 20000);
+  await press(view.getByRole("radio", { name: "On me" }), 20000);
   await press(view.getByRole("button", { name: "Test on avatar" }), 15000);
   await box3.locator("li[data-id='1028606']").waitFor({ timeout: 15000 });
   check("Test on avatar opens the tester with this item", true);

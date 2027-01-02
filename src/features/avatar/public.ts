@@ -58,8 +58,8 @@ export const outfitsPanel = async (ctx: Ctx, host: HTMLElement, o: OutfitsOpts):
 };
 
 export type WearItem = { id: number; name: string; assetTypeId: number };
-/** Wear / Take off for an item the viewer owns. It asks before anything changes. false: this kind can't be worn, or the avatar can't be read; `host` stays empty. */
-export const wearControl = async (ctx: Ctx, host: HTMLElement, item: WearItem): Promise<boolean> => (await import("./pieces/wear")).item(ctx, host, item);
+export type WearControl = { button: HTMLElement; status: HTMLElement };
+export const wearControl = async (ctx: Ctx, item: WearItem): Promise<WearControl | null> => (await import("./pieces/wear")).item(ctx, item);
 export type OfferLook = {
   title: string;
   /** Above the list of changes, like what is left out. */

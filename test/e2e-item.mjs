@@ -22,7 +22,7 @@ await part("a Limited", async (page) => {
   console.log("   ", JSON.stringify(info));
   check("cards, and the 3-range table behind More", info.cards.length === 4 && closed === 0 && info.rows === 3);
   const w = { ...await page.locator(MARKET).first().evaluate((m) => ({ panel: Math.round(m.getBoundingClientRect().width), parent: m.parentElement?.id })), count: await page.locator(MARKET).count(), blocks: await page.locator("#rx-item").count() };
-  check("one full-width market inside the shared item block", w.parent === "rx-item" && w.count === 1 && w.blocks === 1 && w.panel > 700, JSON.stringify(w));
+  check("one market inside the shared item block, beside the picture", w.parent === "rx-item" && w.count === 1 && w.blocks === 1 && w.panel > 360 && w.panel < 600, JSON.stringify(w));
   // RAP itself is in Roblox's own chart above. Rolimons may be out of reach for this computer: then the card says so, and never a number
   const num = (label, re) => check(`${label} card has a real number`, re.test(info.cards.find((c) => c.startsWith(label)) ?? ""), JSON.stringify(info.cards));
   num("Value", /^Value (R\$ [\d,.]+[KMB]?\b.*against RAP|Not valued Worth is its RAP|Unknown Rolimons can't be reached)/); num("Trend", /^Trend [+-]?\d+\.\d%/); num("Sold per day", /^Sold per day \d/);

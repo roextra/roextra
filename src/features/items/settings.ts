@@ -1,11 +1,13 @@
-// The settings of this area. You own the words (label, desc, keywords). Ids, types, defaults, choices, ranges, risk and safety may not change:
-// test/core/settings-registry.test.mjs compares them with 0.8.0.
 import type { SettingDef } from "../../core/settings/types";
 
 export default [
   { id: "items.extras", group: "Items", type: "toggle", default: true, page: "/catalog",
     label: "RoExtra block on item pages",
     desc: "One block under the price on Marketplace item and bundle pages, with a row for Details, File and Watch (and History). Master switch for the Details options below. Loads only when you scroll to it." },
+  { id: "items.showroom", group: "Items", type: "toggle", default: true, page: "/catalog",
+    label: "Showroom layout for item pages",
+    desc: "One big picture on the left, the price and Buy on the right, and RoExtra's tools in quiet lines under them. It only rearranges Roblox's own page: nothing extra is sent. In a narrow window Roblox's layout stays.",
+    keywords: "item page layout redesign big picture showroom" },
   { id: "item.insights", group: "Items", type: "toggle", default: true, page: "/catalog",
     label: "Market chart on Limited item pages",
     desc: "One row under Roblox's price chart: 14-day trend and sales per day. \"More\" opens the lowest resale against RAP with the number of resellers, a price chart (average sale price, estimated RAP, sales volume; 30/90/180-day ranges, exact numbers on hover) and the 30/90/180-day low/high/average. It loads only when you open it.",
@@ -107,7 +109,6 @@ export default [
     label: "Version list on your own items",
     desc: "On items you created (or that a community you own or admin created), a Versions button lists every saved version with its date and a Save button for each. Loaded only when you click. Read-only.",
     keywords: "version history old download revert" },
-  // create.roblox.com (PR #34, items/create)
   { id: "item.placeVersions", group: "Items", type: "toggle", default: true, parent: "item.versions", needs: "login", page: "/catalog",
     label: "Download old versions of your places (Creator Hub)",
     desc: "On create.roblox.com, a Download button on every row of a place's version history. It saves that version as a file for Roblox Studio. Fetched only when you click, and only if Roblox lets you have the file.",

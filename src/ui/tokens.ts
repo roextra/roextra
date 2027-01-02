@@ -5,7 +5,7 @@
 const NEW = "@keyframes rx-fade{from{opacity:0}}.k-new{animation:rx-fade var(--rx-dur-2) var(--rx-ease) backwards}";
 export const TOKENS = `:where(body){
 --rx-font:"Builder Sans","Helvetica Neue",Helvetica,Arial,"Segoe UI",sans-serif;--rx-scheme:light;
---rx-surface-0:var(--color-surface-0,#fff);--rx-surface-1:var(--color-surface-100,#f7f7f8);--rx-surface-2:var(--color-surface-200,#fff);--rx-surface-3:color-mix(in srgb,var(--rx-text-strong) 7%,var(--rx-surface-1));
+--rx-surface-0:var(--color-surface-0,#fff);--rx-surface-1:var(--color-surface-100,#f7f7f8);--rx-surface-2:var(--color-surface-200,#fff);--rx-surface-3:color-mix(in srgb,var(--rx-text-strong) 7%,var(--rx-surface-1));--rx-floor:#dfe1e7;--rx-on-floor:#202227;
 --rx-text:var(--color-content-default,#494d5a);--rx-text-strong:var(--color-content-emphasis,#202227);--rx-text-muted:var(--color-content-muted,#5d6275);
 --rx-line:var(--color-stroke-default,rgba(27,37,75,.12));--rx-line-strong:var(--color-stroke-emphasis,rgba(27,37,75,.2));
 --rx-hover:var(--color-state-hover,rgba(27,37,75,.08));--rx-press:var(--color-state-press,rgba(27,37,75,.12));
@@ -17,7 +17,7 @@ export const TOKENS = `:where(body){
 --rx-top:40px;--rx-r1:6px;--rx-r2:8px;--rx-r3:var(--rx-radius,12px);--rx-rp:min(var(--rx-r2),25%);--rx-pill:999px;--rx-s1:4px;--rx-s2:8px;--rx-s3:12px;--rx-s4:16px;--rx-s5:24px;--rx-s6:32px;
 --rx-dur-1:120ms;--rx-dur-2:180ms;--rx-dur-3:240ms;--rx-steps:9s;--rx-ease:cubic-bezier(.2,0,0,1);--rx-ease-in:cubic-bezier(.16,1,.3,1);--rx-ease-out:cubic-bezier(.4,0,1,1)}
 :where(body.dark-theme){
---rx-surface-0:var(--color-surface-0,#121215);--rx-surface-1:var(--color-surface-100,#191a1f);--rx-surface-2:var(--color-surface-200,#202227);
+--rx-surface-0:var(--color-surface-0,#121215);--rx-surface-1:var(--color-surface-100,#191a1f);--rx-surface-2:var(--color-surface-200,#202227);--rx-floor:#a7abb7;
 --rx-text:var(--color-content-default,#d5d7dd);--rx-text-strong:var(--color-content-emphasis,#f7f7f8);--rx-text-muted:var(--color-content-muted,#bcbec8);
 --rx-line:var(--color-stroke-default,rgba(208,217,251,.12));--rx-line-strong:var(--color-stroke-emphasis,rgba(208,217,251,.2));
 --rx-hover:var(--color-state-hover,rgba(208,217,251,.08));--rx-press:var(--color-state-press,rgba(208,217,251,.12));--rx-knob:color-mix(in srgb,var(--rx-text-strong) 14%,var(--rx-surface-2));--rx-scheme:dark;--rx-pos:#4cc274;--rx-neg:#ff8a80;--rx-warn:#e5a823;--rx-brand:#ff6b63;--rx-on-pos:#121215;--rx-on-neg:#121215;--rx-on-warn:#121215;--rx-on-brand:#121215;

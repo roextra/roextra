@@ -1,4 +1,3 @@
-// Fills the RoExtra card: the Details row and the History row. Loads when the card is almost on screen.
 import { h, report, type Feature, type Start } from "../../core";
 import { mount } from "../../ui";
 import { failed, skeleton, swap } from "../../ui/flow.shared";
@@ -19,7 +18,6 @@ export const feature: Feature = { on: "items.extras", pages: ["item", "bundle"],
 export const start: Start = async (ctx) => {
   const row = ctx.hit, item = itemOf(ctx);
   if (!(row instanceof HTMLElement) || !item || row.shadowRoot) return;
-  // no signal: the row belongs to start.feature.ts, which takes it away with a motion when the setting goes off
   const root = mount(row, { css: CSS + IDS_CSS + SELL_CSS + SINCE_CSS }), box = h("div", null, skeleton("text", { count: 3 })), ask = asker(ctx);
   root.box.append(box);
   const me = viewer();
@@ -30,9 +28,8 @@ export const start: Start = async (ctx) => {
     if (history) return showRow(history.host, true);
     const host = itemRow(ctx, "history");
     history = { host };
-    // the visit is written first, so the list holds this item too; it opens after a moment anyway, and a later visit is added to it
     const ready = new Promise<void>((done) => { visited.hear(ctx, () => done()); ctx.after(1500, done); });
-    mount(host, { signal: ctx.signal, css: RECENT_CSS }).box.append(recentList(ctx, me, ready, (again) => visited.hear(ctx, again)));
+    mount(host, { signal: ctx.signal, css: `${RECENT_CSS}.k-ds>button{min-height:60px;gap:14px;font-size:16px}` }).box.append(recentList(ctx, me, ready, (again) => visited.hear(ctx, again)));
   };
   drawHistory();
   ctx.watch(["items.recent"], drawHistory);
@@ -40,7 +37,7 @@ export const start: Start = async (ctx) => {
   const load = (): Promise<ItemDetails | null> => detailsOf(ask, item).catch((e: unknown) => {
     if (ctx.signal.aborted) return null;
     report(ctx.name, e);
-    if ([400, 404].includes(statusOf(e))) { showRow(row, false); return null; } // not an item Roblox tells about: no empty row
+    if ([400, 404].includes(statusOf(e))) { showRow(row, false); return null; }
     return new Promise<ItemDetails | null>((again) => { box.replaceChildren(failed("Couldn't load the details.", e, () => { box.replaceChildren(skeleton("text", { count: 3 })); again(load()); })); });
   });
   const first = await load();
@@ -58,5 +55,5 @@ export const start: Start = async (ctx) => {
   ctx.undo(() => drawn.abort());
   draw();
   ctx.watch(CELLS, draw);
-  if (me) whenBought(ctx, ask, item, (now) => { if (now.owned !== d.owned) { d = now; draw(); } }); // only then: drawing again empties what was typed there
+  if (me) whenBought(ctx, ask, item, (now) => { if (now.owned !== d.owned) { d = now; draw(); } });
 };

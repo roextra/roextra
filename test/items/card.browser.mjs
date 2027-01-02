@@ -6,7 +6,7 @@ import { hasFocus } from "./old.mjs";
 import { hat, itemPage, ME, rows, routes, run, stored, until } from "./world.mjs";
 
 const KEY = "roxtra.recentItems", other = [{ id: 9, type: "Asset", name: "Theirs", price: 1, at: 1 }];
-await run("card", {}, async (b, check, part) => {
+await run("card", { "items.showroom": false }, async (b, check, part) => {
   await b.worker.evaluate(([k, v]) => chrome.storage.local.set({ [k]: v }), [KEY, { [ME]: [{ id: 6, type: "Asset", name: "Old hat", price: 70, at: 1 }], 77: other }]);
   const asked = []; b.ctx.on("request", (r) => asked.push(r.url()));
   const item = { ...hat, owned: true, offSaleDeadline: new Date(Date.now() + 2 * 86_400_000 + 60_000).toISOString(), saleLocation: { universeIds: [55] } };
@@ -18,10 +18,10 @@ await run("card", {}, async (b, check, part) => {
   check("a late fact looks like the others", await until(page, "bold", () => card.locator(".fact", { hasText: "above the floor" }).locator(".v").last().evaluate((e) => getComputedStyle(e).fontWeight === "600"), 2000));
   check("friends and inventory wait for a press", !asked.some((u) => /friends\.roblox|inventory/.test(u)), asked);
   check("an ordinary item asks for no sales history", !asked.some((u) => u.includes("resale-data")), asked);
-  check("the rows and their order", JSON.stringify(await rows(page)) === JSON.stringify(["Details", "File", "History"]), await rows(page));
+  check("the rows and their order", JSON.stringify(await rows(page)) === JSON.stringify(["details", "file", "history"]), await rows(page));
 
   // friends
-  await card.getByRole("button", { name: "Check friends" }).click();
+  await card.getByRole("button", { name: "Check", exact: true }).click();
   await card.getByText("1 friend owns this").waitFor();
   const name = card.getByText("SecretFriend");
   check("a missing name is looked up; the private inventory is counted", await name.isVisible() && (await text()).includes("1 has a private inventory."), await text());
@@ -49,8 +49,8 @@ await run("card", {}, async (b, check, part) => {
 
   // settings, live
   await b.set({ "items.ownedPrice": false }); await until(page, "the price goes", async () => !(await text()).includes("Price (you own this)")); check("one fact off, live", true);
-  await b.set({ "items.recent": false }); await until(page, "the history goes", async () => !(await rows(page)).includes("History")); check("the history off, live", true);
-  await b.set({ "items.extras": false }); await until(page, "the details go", async () => (await rows(page)).join() === "File");
+  await b.set({ "items.recent": false }); await until(page, "the history goes", async () => !(await rows(page)).includes("history")); check("the history off, live", true);
+  await b.set({ "items.extras": false }); await until(page, "the details go", async () => (await rows(page)).join() === "file");
   await page.evaluate(() => document.querySelector("#item-details-container").insertAdjacentHTML("afterend", '<div id="asset-resale-data-container"><div id="price-chart">chart</div><div><h2>Resellers</h2></div></div>'));
   await until(page, "it moves", () => page.evaluate(() => document.querySelector("#rx-item").previousElementSibling?.id === "price-chart")); check("the first row's feature off: the card stays for the other one, and still moves to a chart that comes late", true);
   await b.set({ "item.assetTools": false, "item.updatedSales": false });
@@ -70,7 +70,7 @@ await run("card", {}, async (b, check, part) => {
   const p3 = await b.page("/bundles/7/Look", itemPage(), routes(bundle)), c3 = p3.locator("#rx-item");
   const partsHead = c3.locator(".split .k-ds > button"); check("bundle: the heading counts its items", /\b2\b/.test(await partsHead.innerText())); await partsHead.click();
   check("bundle: its items with their ids", await c3.getByRole("link", { name: "Arm" }).getAttribute("href") === "/catalog/1");
-  check("bundle: no file row", !(await rows(p3)).includes("File"), await rows(p3));
+  check("bundle: no file row", !(await rows(p3)).includes("file"), await rows(p3));
 
   await p3.close();
 

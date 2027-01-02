@@ -2,7 +2,7 @@
 // Breaks if: the card covers or passes the resellers, a number is wrong, "Sell at" keeps an old answer, or switching off leaves something behind.
 import { itemPage, limited, rows, routes, run, seen, until } from "./world.mjs";
 
-await run("market", {}, async (b, check, part) => {
+await run("market", { "items.showroom": false }, async (b, check, part) => {
   const page = await b.page("/catalog/5/Blue-hat", itemPage({ limited: true }), routes(limited)), card = page.locator("#rx-item");
   await card.getByRole("heading", { name: "Market insights" }).waitFor(); await card.getByText("Sell at").waitFor();
   const market = page.locator("#rx-item > [slot=market]"), row = market.locator("[data-rx-value]"); await row.getByText("Sold per day").waitFor();
@@ -10,7 +10,7 @@ await run("market", {}, async (b, check, part) => {
   for (const words of ["Trend", "Sold per day", "More", "Copy ID 5"]) check(words, text.includes(words), text);
   check("not again: the lowest price, RAP, how many were made", !/Lowest listing|R\$ 900|R\$ 1,000|5,000|vs RAP/.test(text), text);
   check("under Roblox's chart, above Owned Items and the resellers", await page.evaluate(() => { const c = document.querySelector("#rx-item"), after = (a, x) => !!(a.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING); return after(document.querySelector("#price-chart"), c) && after(c, document.querySelector("#own")); }));
-  check("Market first, then Details", (await rows(page)).slice(0, 2).join() === "Market,Details", await rows(page));
+  check("Market first, then Details", (await rows(page)).slice(0, 2).join() === "market,details", await rows(page));
   check("one title: the card does not say RoExtra over it", !await card.getByRole("heading", { name: "RoExtra" }).isVisible());
   await part("one price, and the estimate", async () => {
     await card.getByText("Price (you own this)").waitFor(); const said = (await page.evaluate(() => { const all = (r) => [...r.querySelectorAll("*")].map((e) => (e.shadowRoot ? all(e.shadowRoot) : "") + [...e.childNodes].filter((n) => n.nodeType === 3 && e.localName !== "style").map((n) => n.data).join("")).join(" "); return all(document.querySelector("#rx-item").parentElement); })).match(/R\$ 900\b/g) ?? [];
@@ -29,7 +29,7 @@ await run("market", {}, async (b, check, part) => {
   });
   await page.setViewportSize({ width: 1280, height: 900 });
   await part("switched off", async () => {
-    await b.set({ "item.insights": false }); await until(page, "the market part goes", async () => !(await rows(page)).includes("Market")); check("off, live: the rest stays", (await rows(page)).includes("Details"));
+    await b.set({ "item.insights": false }); await until(page, "the market part goes", async () => !(await rows(page)).includes("market")); check("off, live: the rest stays", (await rows(page)).includes("details"));
   });
   await page.close();
 

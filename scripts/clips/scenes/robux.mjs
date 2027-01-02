@@ -183,7 +183,7 @@ export default {
   "ui.robuxPrecision": { ...TOP, settings: { "money.mode": "off", "ui.robuxPrecision": "default" }, off: false, answers: { ...money, "https://economy.roblox.com/v1/users/*/currency": { robux: 1_234_567 } },
     async play(s) { for (const [v, label] of [["default", "Roblox default"], ["1", "One decimal"], ["2", "Two decimals"], ["full", "Full count"]]) { await s.set({ "ui.robuxPrecision": v }); await s.label(label, v !== "default"); await s.wait(1050); } } },
 
-  "plus.tier": { page: "/catalog/136776051/Snowman-Santa", answers: itemPage, settings: { "plus.showFor": "always", "plus.tier": "off" }, see: { x: 780, y: 80, width: 640, height: 400 }, wide: 640, off: false,
+  "plus.tier": { page: "/catalog/192557913/Sparkling-Angel-Wings", answers: itemPage, settings: { "plus.showFor": "always", "plus.tier": "off" }, see: { x: 780, y: 80, width: 640, height: 400 }, wide: 640, off: false,
     async before(s) { await s.page.locator(".price-row-container .text-robux-lg").first().waitFor({ timeout: 25_000 }); await s.wait(2000); },
     async play(s) { await s.label("Off", false); await s.wait(900); await s.set({ "plus.tier": "10" }); await s.label("10%", true); await s.wait(1300); await s.set({ "plus.tier": "20" }); await s.label("20%", true); await s.wait(1000); } },
   "plus.showFor": { page: "/catalog", answers: { ...own, ...plusIs(false) }, settings: { "plus.tier": "20", "plus.showFor": "member" }, css: "#chat-container{display:none!important}", see: { x: 300, y: 320, width: 690, height: 431 }, wide: 690, off: false,
