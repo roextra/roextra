@@ -72,7 +72,7 @@ const LOGO = () => drawn("theme-logo.png", ["-f", "lavfi", "-i", "color=black@0:
 const PLAIN = { "theme.amoled": false, "look.style": "off", "look.accent": "red", "look.menu": "side", "look.hero": false, "theme.accentOn": false, "theme.background": "", "theme.backgroundDim": 30, "theme.backgroundBlur": 0, "theme.font": "default", "theme.googleFont": "", "theme.roundness": "default", "theme.scrollbar": "default", "theme.logo": "", "theme.noThumbBackground": false, "theme.noProfileFrame": false, "ui.classicPlaceIcons": false, "layout.width": 100, "list.cardSize": "", "ui.dateFormat": "language", "ui.siteFixes": true, "retro.page2016": false, "retro.header": false, "retro.flat": false, "retro.compact": false, "ui.smoothMotion": false, "perf.reduceMotion": false, "perf.lighter": false };
 const scenes = {
   "theme.amoled": { page: "/home", see: { x: 0, y: 0, width: 900, height: 562 }, wide: 900, before: ready, async play(s) { await s.wait(1200); await s.on(); await s.wait(2000); } },
-  "look.style": { ...FULL, crf: 45, offPatch: { "look.style": "off" }, before: ready, play: each("look.style", [["stage", "Stage"], ["ember", "Ember"], ["black", "True black"], ["daylight", "Daylight"], ["block", "Block"]], 1000) },
+  "look.style": { ...FULL, offPatch: { "look.style": "off" }, before: ready, play: each("look.style", [["stage", "Stage"], ["ember", "Ember"], ["black", "True black"], ["daylight", "Daylight"], ["block", "Block"]], 1000) },
   "look.accent": { page: "/charts", see: { x: 0, y: 0, width: 900, height: 562 }, wide: 900, settings: { "look.style": "stage" }, off: false, before: ready, play: each("look.accent", [["red", "Red"], ["orange", "Orange"], ["gold", "Gold"], ["green", "Green"], ["pink", "Pink"]], 900) },
   "look.menu": { ...FULL, settings: { "look.style": "stage", "look.menu": "side" }, off: false, before: ready, async play(s) { await s.label("Side", false); await s.wait(1300); await s.set({ "look.menu": "top" }); await s.label("Top", true); await s.wait(2000); } },
   "look.hero": { ...FULL, settings: { "look.style": "stage" }, before: ready, async play(s) { await s.wait(1200); await s.on(); await s.wait(2600); } },
@@ -99,7 +99,7 @@ const scenes = {
   "theme.logo": { page: "/home", see: { x: 0, y: 0, width: 560, height: 350 }, wide: 560, offPatch: { "theme.logo": "" }, before: ready, async play(s) { await s.wait(1200); await s.on({ "theme.logo": LOGO() }); await s.wait(1900); } },
   "perf.lighter": { ...BEHIND, settings: { ...NARROW, "theme.background": LAND(), "theme.backgroundDim": 0, "theme.backgroundBlur": 14 }, before: ready, async play(s) { await s.wait(1300); await s.on(); await s.wait(2000); } },
   "layout.width": { ...BIG, page: "/users/friends", answers: {}, offPatch: { "layout.width": 100 }, before: ready, play: each("layout.width", [[80, "80%"], [120, "120%"], [140, "140%"]], 1100) },
-  "list.cardSize": { crf: 42, page: "/home", see: { x: 296, y: 340, width: 1140, height: 560 }, wide: 1140, offPatch: { "list.cardSize": "" }, before: ready, play: each("list.cardSize", [["compact", "Compact"], ["large", "Large"]], 1500) },
+  "list.cardSize": { page: "/home", see: { x: 296, y: 340, width: 1140, height: 560 }, wide: 1140, offPatch: { "list.cardSize": "" }, before: ready, play: each("list.cardSize", [["compact", "Compact"], ["large", "Large"]], 1500) },
   "list.lockScroll": { page: "/home", see: { x: 296, y: 350, width: 860, height: 340 }, wide: 860, before: ready, async play(s) {
     const swipe = async () => { for (let i = 0; i < 22; i++) { await s.page.mouse.wheel(i < 11 ? 30 : -30, 0); await s.wait(28); } };
     await s.move({ x: 700, y: 520 }, 500); await swipe(); await s.wait(400); await s.on(); await s.wait(500); await swipe(); await s.wait(600);
@@ -112,14 +112,14 @@ const scenes = {
   "retro.header": { page: "/home", see: { x: 0, y: 0, width: 900, height: 562 }, wide: 900, before: ready, async play(s) { await s.wait(1200); await s.on(); await s.wait(1800); } },
   "retro.flat": { page: "/catalog", see: { x: 206, y: 40, width: 620, height: 388 }, wide: 620, css: "body{pointer-events:none}", pointer: false, async before(s) { await light(s); await ready(s); }, async play(s) { await s.wait(1200); await s.on(); await s.wait(1900); } },
   "retro.compact": { page: "/home", see: { x: 0, y: 440, width: 420, height: 262 }, wide: 420, before: ready, async play(s) { for (let i = 0; i < 2; i++) { await s.off(); await s.wait(1100); await s.on(); await s.wait(i ? 900 : 1300); } } },
-  "layout.editor": { page: "/home", see: { x: 30, y: 0, width: 1400, height: 875 }, wide: 1400, crf: 43, off: false, before: ready, async play(s) {
+  "layout.editor": { page: "/home", see: { x: 30, y: 0, width: 1400, height: 875 }, wide: 1400, off: false, before: ready, async play(s) {
     await s.click("#navbar-settings", 500); await s.wait(500); await s.click(s.page.getByText("Layout", { exact: true }).first(), 500); await s.wait(700);
     for (const n of ["Newsroom", "Official Store"]) await s.click(s.page.locator("#rx-lay li.row", { hasText: n }).locator("[role=switch],input").first(), 500);
     await s.wait(900);
   } },
-  "theme.creatorMode": { page: "/my/account", crf: 42, off: false, settings: { "theme.creatorMode": "visual" }, async before(s) {
+  "theme.creatorMode": { page: "/my/account", off: false, settings: { "theme.creatorMode": "visual" }, async before(s) {
     await s.page.locator("#roxtra-panel #roxtra").click(); await s.wait(1500); await s.page.locator("#nav-look").click(); await s.page.locator(".pp-grid").waitFor(); await s.wait(1200);
-    await s.page.getByRole("button", { name: "Create a theme" }).click(); await s.page.locator(".pc-work").waitFor(); await s.wait(1200); const b = await s.page.locator(".pk-pic").first().boundingBox(); await s.page.mouse.move(b.x + 50, b.y + 50); await s.frame({ x: b.x - 40, y: b.y + b.height - 240, width: 800, height: 500 }, { wide: 800, pad: 0 });
+    await s.page.getByRole("button", { name: "Create a theme" }).click(); await s.page.locator(".pc-work").waitFor(); await s.wait(1200); const b = await s.page.locator(".pk-pic").first().boundingBox(); await s.page.mouse.move(b.x + 50, b.y + 50); await s.frame({ x: b.x - 200, y: b.y + b.height - 240, width: 800, height: 500 }, { wide: 800, pad: 0 });
   }, async play(s) {
     const pic = s.page.locator(".pk-pic").first();
     await s.label("Visual preview", true); await s.click(pic, 700, 0.5, 0.45); await s.wait(1100);
