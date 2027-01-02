@@ -194,8 +194,8 @@ export default {
   "trades.confirm": opened(900104, { off: false, pointer: true, see: ".trade-buttons", top: 660, above: 410, left: 460, wide: 840, async play(s) { await s.click(s.page.locator(".trade-buttons button").first(), 700); await s.wait(2600); } }),
   "trades.proof": opened(900085, { chips: "Completed", pointer: true, top: 200, async play(s) {
     await s.wait(700); await s.on(); await s.wait(700);
-    const saved = s.page.waitForEvent("download"); await s.click(s.page.getByRole("button", { name: "Save proof picture" }), 600);
-    const png = fs.readFileSync(await (await saved).path()).toString("base64"); await s.wait(500);
+    const [saved] = await Promise.all([s.page.waitForEvent("download"), s.click(s.page.getByRole("button", { name: "Save proof picture" }), 600)]);
+    const png = fs.readFileSync(await saved.path()).toString("base64"); await s.wait(500);
     // the file that was saved, as somebody sees it who opens it
     await s.page.evaluate((src) => { const i = document.createElement("img"); i.src = `data:image/png;base64,${src}`; i.style.cssText = "position:fixed;left:1000px;top:383px;translate:-50% -50%;max-width:560px;max-height:340px;border-radius:10px;box-shadow:0 0 0 2000px #000b,0 8px 40px #000;z-index:99999"; document.body.append(i); i.animate({ opacity: [0, 1] }, 250); }, png);
     await s.wait(2300); } }),
