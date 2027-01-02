@@ -115,13 +115,12 @@ try {
       qp: document.querySelectorAll(".rx-qp").length, legacy: [...li.querySelectorAll(".rx-dc-tb")].filter((b) => getComputedStyle(b).display !== "none").length };
   });
   check("overlay: a child of the tile, exactly over the picture, clear of the title and the stats row", lay.parent && lay.onThumb && lay.clear, JSON.stringify(lay));
-  // discover.quickPlayPrivate (on by default since 2026-12-21) puts a lock at the free end of the bottom row; on a small picture the pill then says "Servers"
-  check("top row: playlist, hide, random server, Play; bottom: info + Servers + private servers", lay.top.join() === "playlist,hide,random,play" && lay.bottom.join() === "info,servers,private" && lay.pillText === "Servers", `${lay.top} / ${lay.bottom} / ${lay.pillText}`);
+  check("top row: playlist, hide, random server, Play; bottom: info + Servers + Play in Browser + private servers", lay.top.join() === "playlist,hide,random,play" && lay.bottom.join() === "info,servers,browser,private" && lay.pillText === "Servers", `${lay.top} / ${lay.bottom} / ${lay.pillText}`);
   const bottom = () => t0.evaluate((li) => `${[...li.querySelectorAll(".rx-tb-bot [data-act]")].map((b) => b.dataset.act)} / ${li.querySelector(".rx-tb-pill")?.innerText.trim()}`);
-  await setSettings({ "discover.quickPlayPrivate": false });
+  await setSettings({ "discover.quickPlayPrivate": false, "hide.playInBrowser": true });
   let without = ""; for (let i = 0; i < 40 && without !== "info,servers / View servers"; i++) { await page.waitForTimeout(100); without = await bottom(); }
-  check("without the private servers' lock the pill has room for View servers", without === "info,servers / View servers", without);
-  await setSettings({ "discover.quickPlayPrivate": true });
+  check("without the lock and Play in Browser the pill has room for View servers", without === "info,servers / View servers", without);
+  await setSettings({ "discover.quickPlayPrivate": true, "hide.playInBrowser": false });
   await page.mouse.move(2, 2); await page.waitForTimeout(400); await on(t0, "private"); // the lock comes with the next tile that is pointed at
   check("buttons round, big enough to press, icons centred, all inside the picture", lay.round && lay.size >= 24 && lay.centred && lay.inside, JSON.stringify({ r: lay.round, s: lay.size, c: lay.centred, i: lay.inside }));
   check("fade 120-180 ms, fully shown on hover", lay.opacity === "1" && lay.fade.length > 0 && lay.fade.every((ms) => ms >= 120 && ms <= 180), JSON.stringify(lay.fade));
@@ -238,15 +237,16 @@ try {
   // sizes: wide and small tiles
   await page.evaluate(() => { window.__launch = []; });
   let widest = Infinity; // a smaller picture never has larger buttons
-  for (const [sel, label] of [["#wide li.game-card", "View servers"], ["#small li.game-card", "Servers"]]) {
+  for (const [sel, label, bottom] of [["#wide li.game-card", "View servers", "info,servers,browser,private"], ["#small li.game-card", "Servers", "info,servers,private"]]) {
     const t = page.locator(sel);
     await t.scrollIntoViewIfNeeded(); await t.hover();
     await page.waitForSelector(`${sel} .rx-tb`, { state: "visible", timeout: 5000 });
     await page.waitForTimeout(250);
-    const r = await t.evaluate((li) => { const o = li.querySelector(".rx-tb").getBoundingClientRect(); const bs = [...li.querySelectorAll(".rx-tb-b,.rx-tb-pill,.rx-tb-av")];
-      return { size: Math.round(li.querySelector(".rx-tb-b").getBoundingClientRect().width), pill: li.querySelector(".rx-tb-pill").innerText.trim(),
+    const r = await t.evaluate((li) => { const o = li.querySelector(".rx-tb").getBoundingClientRect(); const bs = [...li.querySelectorAll(".rx-tb-b,.rx-tb-pill,.rx-tb-av")].filter((b) => b.checkVisibility());
+      return { size: Math.round(li.querySelector(".rx-tb-b").getBoundingClientRect().width), pill: li.querySelector(".rx-tb-pill").innerText.trim(), whole: li.querySelector(".rx-tb-pill").scrollWidth <= li.querySelector(".rx-tb-pill").clientWidth,
+        bottom: [...li.querySelectorAll(".rx-tb-bot [data-act]")].filter((b) => b.checkVisibility()).map((b) => b.dataset.act).join(),
         inside: bs.every((b) => { const x = b.getBoundingClientRect(); return x.left >= o.left - 0.5 && x.right <= o.right + 0.5 && x.top >= o.top - 0.5 && x.bottom <= o.bottom + 0.5; }) }; });
-    check(`${sel === "#wide li.game-card" ? "wide (300 px)" : "small (120 px)"} tile: buttons big enough, pill "${label}", nothing outside the picture`, r.size >= 24 && r.size <= widest && r.pill === label && r.inside, JSON.stringify(r)); widest = r.size;
+    check(`${sel === "#wide li.game-card" ? "wide (300 px)" : "small (120 px)"} tile: buttons big enough, the whole pill "${label}", nothing outside the picture`, r.size >= 24 && r.size <= widest && r.pill === label && r.whole && r.bottom === bottom && r.inside, JSON.stringify(r)); widest = r.size;
   }
   await page.screenshot({ path: path.join(OUT, "tiles-sizes.png"), fullPage: true });
 

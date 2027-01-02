@@ -62,7 +62,7 @@ try {
   await page.waitForSelector(".game-stat .rx-upd", { timeout: 15000 });
   R = await read(page);
   check("on: the Updated stat reads '59m ago' (Roblox's date hidden, same classes, one element)", R.n === 1 && R.text === "59m ago" && !R.robloxShown && R.sameClass, JSON.stringify(R));
-  check("on: exact time in the tooltip", /^Updated .*2026/.test(R.tip) && R.time === updatedIso, JSON.stringify(R));
+  check("on: exact time in the tooltip", R.tip.startsWith("Updated ") && R.tip.includes(String(new Date(updatedIso).getFullYear())) && R.time === updatedIso, JSON.stringify(R));
   check("on: one games API read at load", gamesCalls === 1, String(gamesCalls));
   await page.screenshot({ path: path.join(OUT, "gameupdated-before.png"), clip: { x: 0, y: 0, width: 1000, height: 200 } });
   const t0 = Date.now();

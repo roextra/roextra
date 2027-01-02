@@ -15,13 +15,12 @@ const results = []; const check = (n, ok, x = "") => { results.push(ok); console
 const sw = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent("serviceworker", { timeout: 60_000 });
 const CORS = { "access-control-allow-origin": "https://www.roblox.com", "access-control-allow-credentials": "true", "content-type": "application/json" };
 const html = (uid) => `<!doctype html><html><head>${uid ? `<meta name="user-data" data-userid="${uid}">` : ""}</head><body><div id='right-navigation-header'><div class='navbar-search'><input id='navbar-search-input'></div></div><main style='height:1500px'>stub</main></body></html>`;
-// the worker's fetches are counted (and optionally answered with a 429) by wrapping its fetch: a real service worker's network is not visible to page.on("request")
 await sw.evaluate(() => {
-  self.__dev = { n: 0, urls: [], limited: false, creds: [] };
+  self.__dev = { n: 0, answered: 0, urls: [], limited: false, creds: [] };
   const real = self.fetch.bind(self);
   self.fetch = (u, init) => {
     if (String(u).includes("devforum.roblox.com/categories.json")) { self.__dev.cats = (self.__dev.cats ?? 0) + 1; self.__dev.creds.push(init?.credentials); }
-    else if (String(u).includes("devforum.roblox.com")) { self.__dev.n++; self.__dev.urls.push(String(u)); self.__dev.creds.push(init?.credentials); if (self.__dev.limited) return Promise.resolve(new Response("{}", { status: 429, headers: { "retry-after": "20" } })); }
+    else if (String(u).includes("devforum.roblox.com")) { self.__dev.n++; self.__dev.urls.push(String(u)); self.__dev.creds.push(init?.credentials); if (self.__dev.limited) return Promise.resolve(new Response("{}", { status: 429, headers: { "retry-after": "20" } })); return real(u, init).then((r) => { if (r.ok) self.__dev.answered++; return r; }); }
     return real(u, init);
   };
 });
@@ -90,10 +89,9 @@ try {
   });
   await part("DevForum", async () => {
   // ── real, logged out: DevForum (?) through the worker ────────────────────────
-  // The real DevForum now and then answers "too many" or not at all, and the window says so: then wait and type it again, as a user would. Counted per try.
-  let d0;
+  const answeredBefore = (await devStat()).answered;
   for (let n = 1; ; n++) {
-    d0 = (await devStat()).n; from = reqs.length; await retype("?datastore");
+    from = reqs.length; await retype("?datastore");
     const end = Date.now() + 30000, note = () => page.evaluate(() => __q(".rx-ps-status")?.textContent ?? ""), there = () => page.evaluate(() => /DevForum/.test(__q("#rx-ps-list")?.textContent ?? "") && __qa("#rx-ps-list [role=option]").length >= 3);
     while (!await there() && !/limiting requests|^Couldn't/.test(await note()) && Date.now() < end) await page.waitForTimeout(100);
     if (await there()) break;
@@ -103,7 +101,7 @@ try {
   }
   await page.waitForTimeout(500);
   r = await rows(); hd = await headers(); const st = await devStat();
-  check("`?` asks the background worker exactly once; the page itself requests nothing for it", st.n - d0 === 1 && reqs.slice(from).length === 0 && cnt("devforum-page") === 0, `worker ${st.n - d0}, page ${reqs.slice(from).length}`);
+  check("`?` takes exactly one answer through the background worker; the page itself requests nothing for it", st.answered - answeredBefore === 1 && reqs.slice(from).length === 0 && cnt("devforum-page") === 0, `worker ${st.answered - answeredBefore}, page ${reqs.slice(from).length}`);
   check("worker request: one search.json URL on devforum.roblox.com, no cookies sent", /^https:\/\/devforum\.roblox\.com\/search\.json\?q=datastore$/.test(st.urls.at(-1)) && st.creds.at(-1) === "omit", st.urls.at(-1) + " " + st.creds.at(-1));
   check("one group, DevForum, rows link to devforum topics", hd.length === 1 && hd[0] === "DevForum" && r.length >= 3 && r.every((x) => /^https:\/\/devforum\.roblox\.com\/t\/[\w%-]+\/\d+$/.test(x.href)), hd.join("|") + " " + (r[0]?.href ?? ""));
   check("rows carry category / age text and a snippet", /ago|just now/.test(r[0].s) && r[0].s.length > 30, r[0].s);
