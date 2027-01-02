@@ -220,7 +220,7 @@ export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars
   }
   async function film(id, scene, out, followsScrolling = false) {
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const showsScrollbar = scene.screen?.bars, filmed = () => shoot(id, scene, out, followsScrolling || showsScrollbar ? "whole" : "film");
+    const showsScrollbar = scene.screen?.bars, filmed = () => shoot(id, scene, out, followsScrolling || showsScrollbar || scene.inFrame ? "whole" : "film");
     if (scene.off === false || !scene.play.length || showsScrollbar) return filmed();
     try { return await shoot(id, scene, out, "pair"); } catch (e) { if (!(e instanceof NeedsFilm)) throw e; }
     return filmed();

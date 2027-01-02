@@ -251,6 +251,7 @@ const full = async (s) => {
   return f;
 };
 /** Presses at a place of `target`, moves, and lets go. */
+const paintEveryFrame = (frame) => frame.evaluate(() => { const veil = document.createElement("i"); veil.style.cssText = "position:fixed;inset:0;z-index:9;pointer-events:none"; document.documentElement.append(veil); let odd = false; const paint = () => { odd = !odd; veil.style.background = odd ? "#00000001" : "#00000002"; requestAnimationFrame(paint); }; paint(); });
 const drag = async (s, target, dx, dy = 0, { ms = 900, x = 0.5, y = 0.5, to = 600, button = "left" } = {}) => {
   const b = await (typeof target === "string" ? s.page.locator(target).first() : target).boundingBox(), from = { x: b.x + b.width * x, y: b.y + b.height * y };
   await s.move(from, to); await s.page.evaluate(() => window.__clip?.down(true)); await s.page.mouse.down({ button }); await s.move({ x: from.x + dx, y: from.y + dy }, ms); await s.page.mouse.up({ button }); await s.page.evaluate(() => window.__clip?.down(false));
@@ -274,9 +275,10 @@ const under = async (s, name, entry) => { await s.page.locator(tabs, { hasText: 
 const slot = '[data-rx-slot="avatar/grid"]';
 
 export default tidy({
-  "avatar.studio": { settings: { "avatar.studio": true }, off: false, ...page(300, 56, 900), before: full, async play(s) {
-    const f = frameOf(s); await drag(s, f.locator(".canvas"), 220, 0, { y: 0.55, ms: 1100 }); await s.wait(350);
-    await s.click(f.locator(".main").filter({ hasText: "Majestic Ice Wings" }).first(), 700); await s.wait(2300);
+  "avatar.studio": { settings: { "avatar.studio": true }, off: false, inFrame: true, ...page(300, 56, 900), before: full, async play(s) {
+    const f = frameOf(s); await paintEveryFrame(f); await s.click(f.getByRole("radio", { name: "R6", exact: true }), 600); await s.wait(700);
+    await drag(s, f.locator(".canvas"), 220, 0, { y: 0.55, ms: 900, to: 500 }); await s.wait(150);
+    await s.click(f.locator(".main").filter({ hasText: "Majestic Ice Wings" }).first(), 700); await s.wait(1100);
   } },
 
   // ── the RoExtra tab in Roblox's own editor ──
