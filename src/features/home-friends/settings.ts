@@ -90,7 +90,7 @@ export default [
     desc: "Shows each friend's @username under their display name in the Home friends row. Loads usernames in batches as friends come into view." },
   { id: "home.status", group: "Home", type: "toggle", default: true, needs: "login", page: "/home",
     label: "Friend status text (game, Studio, last online)",
-    desc: "Under each friend: the game they are playing, Studio, Online, or how long ago they were last online. One batched presence request, made once when the row scrolls into view; no refreshing in the background." },
+    desc: "Under each friend: the game they are playing, Studio, Online, or how long ago they were last online. Replaces Roblox's status icon on their picture. One batched presence request, made once when the row scrolls into view; no refreshing in the background." },
   { id: "home.rows", group: "Home", type: "select", default: "1", page: "/home",
     label: "Friends row layout",
     desc: "One scrolling row (Roblox default), two rows that scroll together, or every friend in wrapped rows with no sideways scrolling.",

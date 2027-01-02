@@ -30,11 +30,11 @@ const LEFT_OUT = [60_000, 180_000, 480_000];
 
 // The dot's shape differs too, for who can't tell the colours apart: online a ring, in a game a disc, in Studio a square. The link's see-through outline shows in high contrast mode, where backgrounds go.
 // contain: a long name must not make Roblox's button wider. The pin is 24 px at the very top: the arrows start 29 px down (arrows.feature.ts)
-const CSS = `[data-rx-tile]{position:relative}[data-rx-status] ${LABELS}>div.content-muted{display:none!important}
+const CSS = `[data-rx-tile]{position:relative}[data-rx-status] ${LABELS}>div.content-muted,[data-rx-status] .avatar-status{display:none!important}
 .rx-hm-title,.rx-home-meta{box-sizing:border-box;flex:none;align-self:stretch;contain:inline-size;overflow:hidden;text-align:center;font-size:12px;line-height:16px;color:var(--rx-text)}
 .rx-hm-title{height:16px;font-weight:600;color:var(--rx-text-strong)}.rx-hm-title,.rx-hm-user{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rx-hm-user{height:16px;color:var(--rx-text-muted)}
 .rx-hm-status{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-height:32px;overflow:hidden;overflow-wrap:anywhere;white-space:normal}.rx-hm-status[data-rx-kind=offline]{color:var(--rx-text-muted)}
-.rx-hm-status:not([data-rx-kind=offline])::before{content:"";box-sizing:border-box;display:inline-block;width:8px;height:8px;margin-inline-end:5px;border:2px solid;border-radius:4px;color:var(--rx-text-strong)}
+.rx-hm-status:not([data-rx-kind=offline])::before{content:"";box-sizing:border-box;display:inline-block;width:8px;height:8px;margin-inline-end:5px;border:2px solid;border-radius:4px;color:#0a90ec}
 .rx-hm-status:is([data-rx-kind=ingame],[data-rx-kind=studio])::before{background:currentColor;color:var(--rx-pos)}.rx-hm-status[data-rx-kind=studio]::before{border-radius:1px;color:var(--rx-warn)}
 .rx-hm-glink{cursor:pointer;border-radius:3px}.rx-hm-glink:hover{background:var(--rx-hover);color:var(--rx-text-strong)}.rx-hm-glink:focus-visible{outline:1px solid transparent;background:var(--rx-text-strong);color:var(--rx-surface-0)}
 .rx-hm-best{position:absolute;inset:0 auto auto 0;z-index:1;box-sizing:border-box;padding:2px;border:2px solid var(--rx-surface-0);border-radius:50%;background:var(--rx-neg);color:var(--rx-on-neg);pointer-events:none}.rx-hm-best>.k-ic{display:block;fill:currentColor}
