@@ -19,6 +19,7 @@ const HEAD = `${KEYS}
 @container rx (max-width:850px){.top-line{display:flex;justify-content:space-between;align-items:start}.wordmark{margin:4px 0 12px}.find{margin-bottom:0}#browse{display:inline-flex}}`;
 const host = h("div");
 document.body.append(host);
+document.documentElement.style.scrollbarGutter = "stable";
 const { box, signal } = mount(host, { css: CSS + HEAD });
 
 const words = () => new URLSearchParams(location.search).get("q") ?? "", place = () => decode(location.hash.slice(1)) || "start";

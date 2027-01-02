@@ -9,8 +9,7 @@ export type Opt = Pick<SettingDef, "id" | "group" | "type" | "default" | "choice
   readonly title: string;
   readonly short: string;
   readonly does?: string;
-  /** It has a clip of its own: clips/<id>.webm. */
-  readonly clip?: true;
+  readonly clip?: "film" | "compare";
 };
 /** What a row needs only after "Details" or a search (f/settings-more.json). */
 export type More = { readonly more: string; /** Every word the search looks at, each once. */ readonly words: string };

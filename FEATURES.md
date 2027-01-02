@@ -268,7 +268,7 @@ The read-only dashboard loads data on demand. Cache times range from 1 to 10 min
 - ✅ Nine small pictures of RoExtra's own for games without an icon (off by default), Date format for RoExtra's own panels (9 formats), Hide the Buy Robux bonus banner (off by default)
 
 ## Settings
-- ✅ Search settings from the extension or Roblox’s own settings. Preview clips load when needed. **Your changes** shows choices that differ from the defaults.
+- ✅ Search settings from the extension or Roblox’s own settings. Every setting shows what it does: before and after on top of each other with a divider to drag, or a clip. They load when needed. **Your changes** shows choices that differ from the defaults.
 - ✅ **Presets & backup** lets you import, export, reset and undo settings. Exports can include friend pins, categories and titles for up to 50 accounts. Private notes and saved logins stay out. Review skipped accounts and any changes blocked during import.
 - ✅ Toolbar popup: switches for the page you are on (with **Reload the page** after a change, until the page was loaded again), the Streamer mode switch and the remote control row
 - ✅ Activity page: what alerts found, with a friend picker, an account picker and the item alerts list

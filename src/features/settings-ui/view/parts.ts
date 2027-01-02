@@ -4,6 +4,7 @@ import type { More, Opt } from "../model";
 /** On our own page a plain path: getURL answers with a changing address there (use_dynamic_url), which the page's own script rules refuse. */
 const at = (path: string) => location.protocol.endsWith("extension:") ? `/${path}` : chrome.runtime.getURL(path);
 export const url = (file: string) => at(`${__RX_F__}/${file}`), clip = (id: string) => at(`clips/${id}.webm`);
+export const beforePicture = (id: string) => at(`clips/${id}.off.avif`), afterPicture = (id: string) => at(`clips/${id}.on.avif`);
 /** Home wearing a theme pack that comes with RoExtra. */
 export const packPicture = (id: string): string => at(`clips/pack-${id}.webp`);
 async function json<T>(file: string): Promise<T> {

@@ -12,9 +12,9 @@ export const slim = (list) => list.map(({ type, default: d, ...o }) => ({ ...o, 
 export async function build({ out, f, esbuild, base, features }) {
   const put = (file, data) => { fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true }); fs.writeFileSync(path.join(out, file), data); };
   const { build: make, popupRows } = await evaluate(`export { build, popupRows } from "./features/settings-ui/words";`);
-  const films = path.join(HERE, "clips"), files = fs.existsSync(films) ? fs.readdirSync(films) : [], clips = files.filter((n) => n.endsWith(".webm")).map((n) => n.slice(0, -5));
+  const films = path.join(HERE, "clips"), files = fs.existsSync(films) ? fs.readdirSync(films) : [];
   for (const n of files) put(`clips/${n}`, fs.readFileSync(path.join(films, n)));
-  const { settings, more } = make(clips);
+  const { settings, more } = make(files);
   put(`${f}/settings.json`, JSON.stringify(slim(settings)));
   put(`${f}/settings-more.json`, JSON.stringify(more));
   put("options/popup.json", JSON.stringify(popupRows(settings, features)));

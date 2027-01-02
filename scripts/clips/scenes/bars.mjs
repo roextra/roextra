@@ -138,7 +138,11 @@ const scenes = {
   "hide.friendCount": { page: "/home", see: { x: 0, y: 200, width: 560, height: 350 }, wide: 560, spot: row("/users/friends"), play: switchOn() },
   "hide.messageCount": { page: "/home", see: { x: 0, y: 130, width: 560, height: 350 }, wide: 560, spot: row("/my/messages"), play: switchOn() },
   "bar.hidePlus": { page: "/home", see: MENU_TOP, wide: 560, spot: row("/plus"), async play(s) { await s.wait(1100); await s.spot(null); await s.on(); await s.wait(1700); } },
-  "ui.hideSidebarPromo": { page: "/home", see: { x: 0, y: 550, width: 560, height: 350 }, wide: 560, play: switchOn() },
+  "ui.hideSidebarPromo": { page: "/home", see: { x: 0, y: 550, width: 560, height: 350 }, wide: 560, async before(s) {
+    const [pic] = await covers(31970568);
+    await put(s, `${MENU} li:has(a[href*="giftcards" i])`, "afterend", `<li><a class="flex" href="#"><img class="width-full radius-medium" src="${pic}" style="height:190px;object-fit:cover"></a></li>`);
+    await s.wait(500);
+  }, play: switchOn() },
 
   // ── the age looks ──
   "bar.ageTheme": { page: "/home", see: { x: 0, y: 0, width: 900, height: 562 }, wide: 900, off: false, settings: { "bar.ageTheme": "" }, async play(s) { await s.label("Normal", false); await s.wait(900); await s.set({ "bar.ageTheme": "kids" }); await s.label("Kids", true); await s.wait(1500); await s.set({ "bar.ageTheme": "select" }); await s.label("Select", true); await s.wait(1300); } },

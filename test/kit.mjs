@@ -91,8 +91,9 @@ export async function startWorker(code = `export { worker } from "./features/fou
 }
 
 // ── a page without layout: tree, selectors, events, observers ──
+const STYLE = { setProperty(name, value) { this[name] = value; }, getPropertyValue(name) { return this[name] ?? ""; }, removeProperty(name) { delete this[name]; } };
 class El extends EventTarget {
-  constructor(tag) { super(); this.nodeType = 1; this.localName = tag; this.kids = []; this.parentElement = null; this.attrs = new Map(); this.style = {}; }
+  constructor(tag) { super(); this.nodeType = 1; this.localName = tag; this.kids = []; this.parentElement = null; this.attrs = new Map(); this.style = Object.create(STYLE); }
   get tagName() { return this.localName.toUpperCase(); }
   get childNodes() { return this.kids; }
   get children() { return this.kids.filter((k) => k.nodeType === 1); }

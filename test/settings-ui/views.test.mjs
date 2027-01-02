@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "../kit.mjs";
 const P = await load("features/settings-ui/view/pick.ts"), { build } = await load("features/settings-ui/words.ts");
-const data = build(["peek.enabled", "peek.outfits"]), opts = data.settings, map = new Map(opts.map((o) => [o.id, o])), DEFAULTS = Object.fromEntries(opts.map((o) => [o.id, o.default]));
+const data = build(["peek.enabled.webm", "peek.outfits.webm"]), opts = data.settings, map = new Map(opts.map((o) => [o.id, o])), DEFAULTS = Object.fromEntries(opts.map((o) => [o.id, o.default]));
 const pick = (o) => P.pick({ q: null, opts, map, cur: DEFAULTS, more: data.more, busy: () => false, ...o });
 
 test("search: a found child brings its parents along, marked as context", () => {
