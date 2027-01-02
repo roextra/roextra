@@ -1,10 +1,10 @@
-// The Watch row in the RoExtra card on item and bundle pages. It only edits the local watch list; the background does the checking.
 import { h, type Feature, type Start } from "../../../core";
 import { robux } from "../../../core/format";
 import { viewer } from "../../../core/net";
-import { mount } from "../../../ui";
+import { icon, mount } from "../../../ui";
 import { collapse } from "../../../ui/flow.shared";
 import { textField, toggle } from "../../../ui/forms.shared";
+import { iBell } from "../../../ui/icons";
 import { toast } from "../../../ui/toast.shared";
 import { itemRow, showRow } from "../../items/public";
 import { changeActivity, onActivity, readActivity, type ActivityOp } from "./activity";
@@ -13,15 +13,15 @@ export const feature: Feature = { on: "notify.items", pages: ["item", "bundle"],
 
 export const start: Start = async (ctx) => {
   const me = viewer(), id = Number(ctx.page.id), item = ctx.page.name === "bundle" ? "Bundle" as const : "Asset" as const;
-  if (!me || !id) return; // signed out: there is no account to keep a list for
-  const host = itemRow(ctx, "watch"), root = mount(host, { signal: ctx.signal, css: ".rx{display:grid;gap:8px;min-height:40px;align-content:center}" });
+  if (!me || !id) return;
+  const host = itemRow(ctx, "watch"), root = mount(host, { signal: ctx.signal, css: ".rx{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 14px;padding:12px 0}.rx>.k-ic{color:var(--rx-text-muted)}.rx>*~*{grid-column:2}.rx>.k-ck{min-height:24px;font-size:16px;font-weight:600}" });
   const bad = (e: unknown) => void toast({ text: e instanceof Error ? e.message : "Couldn't save", kind: "bad" });
   const mine = async () => (await readActivity(me)).watches.find((w) => w.id === id && w.type === item);
   const save = (op: ActivityOp) => changeActivity(me, op).catch((e: unknown) => { bad(e); throw e; });
   const nameHere = () => (document.querySelector(".item-details-name-row h1, .item-name-container h1, h1")?.textContent ?? "").trim() || document.title.replace(/\s*-\s*Roblox.*$/i, "").trim();
   let was = await mine().catch((e: unknown) => { bad(e); return null; });
   if (ctx.signal.aborted) return;
-  if (was === null) { showRow(host, false); return; } // the list can't be read
+  if (was === null) { showRow(host, false); return; }
 
   const have = () => String(was?.target ?? "");
   const price = textField({ label: "Alert at or below (R$)", size: "s", placeholder: "Any drop", maxLength: 12, onInput: () => price.set({ error: null }), onSave: (v) => {
@@ -37,10 +37,10 @@ export const start: Start = async (ctx) => {
   const draw = (now: typeof was) => {
     was = now;
     on.set({ checked: !!now });
-    if (price.el.getRootNode() instanceof ShadowRoot && (price.el.getRootNode() as ShadowRoot).activeElement !== price.input) price.set({ value: have() }); // never over what is being typed
+    if (price.el.getRootNode() instanceof ShadowRoot && (price.el.getRootNode() as ShadowRoot).activeElement !== price.input) price.set({ value: have() });
     if (more.hidden === !!now) void collapse(more, !!now);
   };
-  root.box.append(on.el, h("p", { class: "muted small" }, "A pop-up when the price drops, it is back on sale, or a new lowest resale appears."), more);
+  root.box.append(icon(iBell, 22), on.el, h("p", { class: "muted small" }, "A pop-up when it gets cheaper or is back on sale."), more);
   draw(was);
   ctx.undo(onActivity(me, () => void mine().then((now) => { if (!ctx.signal.aborted) draw(now); }, () => {})));
 };

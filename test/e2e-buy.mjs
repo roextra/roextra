@@ -356,7 +356,7 @@ try {
   check("MOCK hidden bundle: name, 'Bundle (Body Parts)', user creator, no created date", !!t && /Mock Bundle/.test(t) && /Type\s*Bundle \(Body Parts\)/.test(t) && /Creator\s*@BundleMaker/.test(t) && !/Created/.test(t), t);
   t = await hidden("https://www.roblox.com/catalog/7004/Gone-Mock");
   check("MOCK item Roblox knows nothing about (details 404): no card, Roblox's page untouched", t === null && /Page Not found/.test(await mp.textContent("#content")));
-  itemCalls.econ = 0; itemCalls.thumb = 0;
+  await setSettings({ "items.showroom": false }); itemCalls.econ = 0; itemCalls.thumb = 0;
   await mp.goto("https://www.roblox.com/catalog/7005/Fine-Mock", { waitUntil: "domcontentloaded" }); await mp.waitForTimeout(3500);
   check("MOCK normal item page (HTTP 200): no card, zero requests from us", (await mp.locator("#rx-hidden").count()) === 0 && itemCalls.econ === 0 && itemCalls.thumb === 0, JSON.stringify(itemCalls));
   t = await hidden("https://www.roblox.com/catalog/7006/Client-Rendered");

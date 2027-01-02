@@ -35,8 +35,10 @@ await part("an item's own rows, its file and the Explorer", async (page) => {
   const upd = await page.$eval('[data-rx-row="updated"]', (r) => ({ t: r.innerText.replace(/\s+/g, " "), title: r.lastElementChild.title, cls: r.className }));
   check("Updated shows Nov 16, 2016 with an exact-time tooltip, in Roblox's row classes", /Updated Nov 16, 2016/.test(upd.t) && /2016/.test(upd.title) && /item-info-row-container/.test(upd.cls), JSON.stringify(upd));
   check("no Sales row when Roblox reports 0 sales", (await page.locator('[data-rx-row="sales"]').count()) === 0);
-  const btns = (await page.locator(FILE).getByRole("button").allInnerTexts()).map((t) => t.trim());
-  check("File row on a hat: Download, Texture, Mesh, Content, Explorer (no Versions logged out)", JSON.stringify(btns) === JSON.stringify(["Download", "Texture", "Mesh", "Content", "Explorer"]), JSON.stringify(btns));
+  const btns = await page.locator(FILE).getByRole("button").evaluateAll((all) => all.map((b) => b.ariaLabel ?? b.textContent.trim()));
+  await fileButton(page, "More files").click(); await page.getByRole("menuitem", { name: "Explorer" }).waitFor();
+  const inMenu = (await page.getByRole("menuitem").allInnerTexts()).map((t) => t.trim()); await page.keyboard.press("Escape");
+  check("File row on a hat: Download, and the rest behind More files (no Versions logged out)", JSON.stringify([btns, inMenu]) === JSON.stringify([["Download", "More files"], ["Texture", "Mesh", "Content", "Explorer"]]), JSON.stringify([btns, inMenu]));
   const createdTitle = await page.$eval("#item-details .item-info-row-container:not([data-rx-row])", () => [...document.querySelectorAll("#item-details .item-info-row-container")].find((r) => r.querySelector(".row-label")?.textContent.trim() === "Created")?.querySelector(".row-label + *")?.title ?? "");
   check("Roblox's Created value gets the exact time as a tooltip (text unchanged)", /2007/.test(createdTitle), createdTitle);
   // overlap: the File row stays inside the RoExtra block (full width, under the price chart) and does not cover the next row
@@ -53,7 +55,7 @@ await part("an item's own rows, its file and the Explorer", async (page) => {
   check("downloaded bytes are the model file", head === "<roblox ", head);
   });
   await step("Explorer", async () => {
-  await fileButton(page, "Explorer").click();
+  await fileButton(page, "More files").click(); await page.getByRole("menuitem", { name: "Explorer" }).click();
   const box = page.locator("dialog").filter({ has: page.getByRole("tab", { name: "Explorer" }) }), node = box.getByRole("treeitem"); await node.first().waitFor({ timeout: 20000 });
   const tree = await node.locator("b").allTextContents();
   check("Explorer tree: RedBaseballCap > Handle > Mesh, HatAttachment", tree[0] === "RedBaseballCap" && tree.includes("Handle") && tree.includes("Mesh") && tree.includes("HatAttachment"), JSON.stringify(tree));

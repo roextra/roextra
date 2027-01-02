@@ -41,7 +41,7 @@ export const SECTIONS: readonly Section[] = [
     { title: "In Roblox's own editor", hint: "Extras for when you keep Roblox's editor.", ids: "avatar.aved avatar.gridSearch avatar.gridMulti avatar.quick avatar.ugcTester avatar.advanced avatar.stickyPreview avatar.wrap avatar.repair avatar.r6NoWarn" },
   ] },
   { key: "items", title: "Items", icon: "tag", groups: [
-    { title: "Item page", hint: "Prices, owners and a 3D view of any item.", ids: "items.extras item.insights item3d.enabled item.updatedSales items.previousPrice item.attributes items.hidden" },
+    { title: "Item page", hint: "Prices, owners and a 3D view of any item.", ids: "items.showroom items.extras item.insights item3d.enabled item.updatedSales items.previousPrice item.attributes items.hidden" },
     { title: "Marketplace", hint: "Buy faster and see what you already own.", ids: "catalog.quickBuy catalog.ownedMarker items.hover catalog.leftCount catalog.heroUnits buy.balanceAfter" },
     { title: "Inventory", hint: "Your items and favorites in one grid.", ids: "inventory.panel inventory.bulkBadges" },
     { title: "Creator Store", hint: "Files, old versions and hidden assets.", ids: "item.assetTools item.storeFavorite item.offSalePage" },

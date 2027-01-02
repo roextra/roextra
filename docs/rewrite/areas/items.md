@@ -208,6 +208,7 @@ Sizes are minified bytes from a 0.8.0 build **[run]**.
 | File | Job |
 |---|---|
 | `start.feature.ts`, `card.shared.ts` | On the page from the start: the card, its rows and its place, with an empty Details row |
+| `showroom.feature.ts`, `showroom.ts` | The Showroom layout: one style sheet over Roblox's own elements, the sharp picture, and the card kept beside the picture |
 | `visit.feature.ts`, `recent.ts` | Writes the visit to the history; the history's rules and storage |
 | `block.feature.ts`, `cells.ts`, `bits.ts`, `bundleIds.ts`, `recentList.ts` | Details and History rows |
 | `owned.ts`, `friends.ts` | The two lookups after a press |
@@ -258,14 +259,15 @@ Main-thread time was not measured here; it needs a browser on the owner's PC.
 
 All motion comes from `ui/motion`; nothing here writes its own transition. Roblox's Buy button stays the only filled button: ours are quiet outlines.
 
-- **Block:** one flat card under the price, titled "Market insights" on Limiteds and "RoExtra" elsewhere. Rows with a label on the left: Details, Avatar, File, Watch, History. Its height is reserved from the settings before any answer arrives. Placeholders cross-fade to values in place; a cell that has nothing to say fades and its neighbours slide over.
+- **Showroom** (owner's pick, 2027-01-02; `items.showroom`, from 1000 px wide): the picture is on the left, square and sticky inside its own grid cell, so it never slides over the recommendations. On the right: maker, name, price, Buy, Roblox's facts as one wrapping line, then the card. Nothing of Roblox's is moved or copied, only restyled, so Buy stays Roblox's own button. The page width goes through `--rx-item-page`, which the page width setting scales. Setting off: Roblox's layout with the card under the price.
+- **Block:** one flat card without a title. Each row has an icon, a label and its answer on the right: facts, your avatar, files, watch, recently viewed. Market insights comes first on Limiteds. Its height is reserved from the settings before any answer arrives. Placeholders cross-fade to values in place; a cell that has nothing to say fades and its neighbours slide over.
 - **Details:** a grid of small facts in a fixed order: price floor, leaves sale in, price you own it at, friends, you own this. Late answers fill their own slot and never push another. "Estimated RAP" sits behind a small "?".
 - **Fee box:** "You receive" counts to the new number as you type.
 - **Limited:** four figures on top, chart left, table right; stacked below 800 px and at 360 px.
-- **File row:** the main download first, then the others, in today's order. A button shows progress inside itself, then a tick; the sentence below is read out by screen readers.
+- **File row:** the main download, then the others in the menu "More files". A button shows progress inside itself, then a tick; the sentence below is read out by screen readers.
 - **Versions, History, bundle items:** open and close by sliding and fading; a second click reverses at once. A removed entry leaves and the list closes the gap.
 - **Explorer / Content:** the shared dialog. Tabs slide their marker. The tree is a real tree for the keyboard (arrows, Home, End) and draws only visible rows, so the 1,500-row cap goes.
-- **3D view:** the 2D picture stays until the first frame, then a cross-fade in the same box. "On my avatar / Item only" slides its marker and cross-fades the models; the old one stays until the new one has drawn, however fast you switch. Loading is one small chip. The idle turn lasts 20 s, then stops; none with reduced motion.
+- **3D view:** the 2D picture stays until the first frame, then a cross-fade in the same box. "Item / 3D / On me" slides its marker and cross-fades the models; the old one stays until the new one has drawn, however fast you switch. Loading is one small chip. The idle turn lasts 20 s, then stops; none with reduced motion.
 - **Updated / Sales:** plain Roblox-style rows. They cannot be reserved, because we do not know whether they exist. If the section is on screen, the rows below slide once.
 
 ### 5.6 `public.ts`

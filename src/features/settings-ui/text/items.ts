@@ -3,6 +3,7 @@ import type { Text } from "./index";
 
 export default {
   // Items
+  "items.showroom": { title: "Showroom item page", short: "Give the item one big picture, with the price, Buy and RoExtra tools beside it." },
   "items.extras": { title: "Item details below the price", short: "Add a RoExtra section to Marketplace item and bundle pages for extra details and actions." },
   "item.insights": { title: "Price history", short: "See the trend and sales per day of a Limited, with a chart of past sales behind More." },
   "item.rolimons": { title: "Rolimons estimates", short: "Compare the asking price with Rolimons value, demand and trend for a Limited item." },

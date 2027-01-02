@@ -179,9 +179,9 @@ await section("pending", async () => {
     if (p.endsWith("/avatar/render")) { sent++; await g.shut; return { targetId: 0, state: "Pending" }; }
     return p.endsWith("/avatar") ? look : p.endsWith("/items/5/details") ? hat : { data: [] };
   }));
-  await page.locator(`${VIEW} .open3d`).click();
+  await page.locator(VIEW).getByRole("radio", { name: "On me" }).click();
   check(await soon(() => sent === 1) && await page.locator(`${VIEW} .stage`).count() === 1, "the 3D view waits for Roblox");
-  await page.locator(`${VIEW} .bar button`, { hasText: "2D" }).click(); await pause(300);
+  await page.locator(VIEW).getByRole("radio", { name: "Item" }).click(); await pause(300);
   check(await page.locator(`${VIEW} .stage`).count() === 0, "close stops a pending render before the response arrives");
   g.open(); await pause(3000);
   check(sent === 1, "and the late response starts no further question", sent);
@@ -189,13 +189,11 @@ await section("pending", async () => {
 await section("item", async () => {
   await b.fresh({ "item.insights": false, "items.extras": false, "item.updatedSales": false, "item.assetTools": false, "item3d.enabled": true, "item3d.on": "click" });
   const page = await b.page("/catalog/5/Demo", doc(`<div id="content"><div id="item-details-container"><h1>Studio headphones</h1>${picture}</div></div>`), roblox((p) => p.endsWith("/items/5/details") ? hat : { data: [] }));
-  const pill = page.locator(`${VIEW} .open3d`); await pill.click();
+  const choice = (name) => page.locator(VIEW).getByRole("radio", { name }); await choice("On me").click();
   await page.evaluate(() => document.querySelector(".item-details-thumbnail-container").insertAdjacentHTML("beforeend", '<button class="enable-three-dee" style="float:right">3D</button>'));
-  await page.locator(`${VIEW} .bar button`, { hasText: "2D" }).click(); await pause(400);
+  await choice("Item").click(); await pause(400);
   await capture(page, "native");
-  check(await pill.isHidden() && await page.locator(".enable-three-dee").isVisible(), "late Roblox 3D wins after closing preview");
-  await page.locator(".enable-three-dee").evaluate((e) => e.remove());
-  check(await soon(() => pill.isVisible(), 2000), "fallback returns when Roblox removes 3D");
+  check(await choice("3D").isVisible() && await page.locator(".enable-three-dee").isHidden(), "one switch for the picture, also when Roblox's 3D button comes late");
 });
 
 // ── the Marketplace: Roblox uses a card again for another item ──
@@ -251,7 +249,7 @@ await section("details", async () => {
   }, calls));
   const card = page.locator("#rx-item"), wear = page.locator("#rx-item > [slot=wear]").getByRole("button", { name: "Wear", exact: true }); await wear.waitFor();
   check(!calls.some((x) => /friends|avatar-inventory|versions/.test(x)), "friends, inventory and versions wait for clicks", calls);
-  await card.getByRole("button", { name: "When did I get it?" }).click(); await card.getByRole("button", { name: "Check friends" }).click();
+  await card.getByRole("button", { name: "When did I get it?" }).click(); await card.getByRole("button", { name: "Check", exact: true }).click();
   const versions = page.locator("#rx-item > [slot=file]").getByRole("button", { name: "Versions" }), more = page.locator("#rx-item > [slot=file]").getByRole("button", { name: "Load more" });
   await versions.click(); await card.getByText("v2", { exact: true }).waitFor(); await more.waitFor();
   await card.getByText(/Owned since/).waitFor(); await card.getByText(/friend owns/).waitFor(); await card.getByText("Winter").waitFor(); await pause(400); // a fact that fades over is there twice for a moment

@@ -1,8 +1,7 @@
-// "Recently viewed": the list itself, for the card on item pages and for the top of the catalog.
 import { h, report, type Ctx } from "../../core";
 import { button, iconButton, mask, tip, type Child } from "../../ui";
 import { disclosure, emptyState, failed, reorder, skeleton, swap } from "../../ui/flow.shared";
-import { iClose } from "../../ui/icons";
+import { iClose, iHistory } from "../../ui/icons";
 import { toast, undoable } from "../../ui/toast.shared";
 import { ago, many, robux } from "../../core/format";
 import { thumb } from "../../core/lookups";
@@ -13,11 +12,11 @@ import { changeRecent, clearUntil, priceChange, readRecent, type Recent } from "
 export const RECENT_CSS = `
 .rec{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px}
 .rec>li{display:flex;align-items:center;gap:12px;min-width:0;height:56px}
-.rec .pic{flex:none;width:48px;height:48px;border-radius:var(--rx-rp);background:var(--rx-surface-3);object-fit:cover}
+.rec .pic{flex:none;width:48px;height:48px;border-radius:var(--rx-rp);background:var(--rx-floor);object-fit:cover}
 .rec .txt{flex:1;min-width:0}.rec .txt>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rec a{font-weight:600}
+.pics{display:flex;gap:6px}.pics .pic{width:40px;height:40px;border-radius:var(--rx-rp);background:var(--rx-floor);object-fit:cover}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}`;
 
-/** "R$ 70 · down R$ 10", from what was saved and what Roblox says today; "was R$ 80" while Roblox has not said. `changes` off: only today's price. */
 export function priceWords(e: Pick<Recent, "price">, now: ItemDetails | undefined, changes = true): string {
   if (!now) return e.price == null ? "" : `was ${e.price === 0 ? "free" : robux(e.price)}`;
   const price = currentPrice(now), c = !changes || e.price === undefined ? null : priceChange(e.price, price);
@@ -25,16 +24,22 @@ export function priceWords(e: Pick<Recent, "price">, now: ItemDetails | undefine
   return [words === "now off sale" ? "" : price === null ? "Off sale" : price === 0 ? "Free" : robux(price), words].filter(Boolean).join(" · ");
 }
 
-/** `saved`: calls back when something was added after `ready`. Roblox may draw an item's name seconds after the list was opened. */
 export function recentList(ctx: Ctx, me: number, ready: Promise<unknown>, saved?: (again: () => void) => void): HTMLElement {
   const ask = asker(ctx), box = h("div", null, skeleton("box", { height: 56 })), count = h("span", { class: "muted" });
   let shown: Recent[] = [], list: HTMLElement | null = null, now: ReadonlyMap<string, ItemDetails> = new Map();
   const say = () => { count.textContent = `${many(shown.length, "item")}, kept on this device only`; };
   const nothing = () => emptyState({ title: "Nothing here yet", text: "Items you open are listed here, on this device only." });
   const lines = new Map<string, HTMLElement>(), rows = new Map<string, HTMLElement>();
-  /** Shows what is stored now: also items another tab added. Rows that stay in their order are not touched, so the focus stays too. */
+  const pics = h("span", { class: "pics" });
+  let pictured = "";
+  const showPics = (all: Recent[]) => {
+    const last = all.filter((e) => e.id !== ctx.page.id).slice(0, 4), key = last.map(itemKey).join();
+    if (key === pictured) return;
+    pictured = key; pics.replaceChildren(...last.map(picture));
+  };
+  void ready.then(() => readRecent(me)).then((all) => { if (!ctx.signal.aborted) showPics(all); }, () => {});
   const show = (next: Recent[]) => {
-    shown = next; say();
+    shown = next; say(); showPics(next);
     if (!next.length) { list = null; rows.clear(); lines.clear(); return void swap(box, nothing()); }
     const fresh = !list, ul = list ??= h("ul", { class: "rec" }), left = new Set(next.map(itemKey));
     const put = () => {
@@ -52,20 +57,22 @@ export function recentList(ctx: Ctx, me: number, ready: Promise<unknown>, saved?
     } else void reorder(ul, put);
     prices();
   };
-  /** false: it could not be saved, and the line says so. */
   const change = (c: Parameters<typeof changeRecent>[1]) => changeRecent(me, c).then((l) => { const more = l.some((e) => !lines.has(itemKey(e))); show(l); if (more) today(); return true; }, (e: unknown) => { report(ctx.name, e); count.textContent = "Couldn't change the list. Try again."; return false; });
   const remove = async (e: Recent) => {
-    const entry = shown.find((x) => itemKey(x) === itemKey(e)) ?? e; // with the price that was saved last
-    // its line is not there while the list is empty, so a failed Undo is said in a message
+    const entry = shown.find((x) => itemKey(x) === itemKey(e)) ?? e;
     if (await change({ do: "remove", item: e })) undoable("Item removed", () => void change({ do: "back", entry }).then((ok) => { if (!ok) toast({ text: "Couldn't put it back", kind: "bad" }); }));
   };
   const clear = async () => {
-    const until = clearUntil(shown, Date.now()), { confirm } = await import("../../ui/window.shared"); // from the press on: an item opened while it asks stays
+    const until = clearUntil(shown, Date.now()), { confirm } = await import("../../ui/window.shared");
     if (await confirm({ signal: ctx.signal, title: "Clear your viewing history?", confirm: "Clear", danger: true, body: "The items you opened are forgotten on this device." })) await change({ do: "clear", until });
   };
-  const row = (e: Recent): HTMLElement => {
-    const pic = h("div", { class: "pic" }), line = h("span", { class: "small muted" });
+  const picture = (e: Recent): HTMLElement => {
+    const pic = h("div", { class: "pic" });
     void thumb(ctx, e.type === "Asset" ? "assets" : "bundles/thumbnails", e.id, "150x150").then((src) => { if (src) pic.replaceWith(h("img", { class: "pic", alt: "", src, loading: "lazy" })); }, () => {});
+    return pic;
+  };
+  const row = (e: Recent): HTMLElement => {
+    const pic = picture(e), line = h("span", { class: "small muted" });
     lines.set(itemKey(e), line);
     return h("li", null, pic, h("div", { class: "txt" }, tip(h("a", { href: itemHref(e, e.name) }, e.name), "roxtra", e.name), line),
       iconButton({ icon: iClose, label: "Remove from the list", size: "s", onPress: () => remove(e) }).el);
@@ -73,7 +80,6 @@ export function recentList(ctx: Ctx, me: number, ready: Promise<unknown>, saved?
   const prices = () => { for (const e of shown) { const l = lines.get(itemKey(e)); if (l) l.textContent = [priceWords(e, now.get(itemKey(e)), ctx.get("items.recentChanges")), ago(e.at)].filter(Boolean).join(" · "); } };
   ctx.watch(["items.recentChanges"], prices);
 
-  /** Reads the list and shows it. false: it could not be read. */
   const load = async (): Promise<boolean> => {
     let next: Recent[];
     try { next = await readRecent(me); } catch (e) { report(ctx.name, e); list = null; void swap(box, failed("Couldn't read your list. Nothing was changed.", e, open)); return false; }
@@ -81,7 +87,6 @@ export function recentList(ctx: Ctx, me: number, ready: Promise<unknown>, saved?
     return true;
   };
   let first: Promise<boolean> | null = null, turn = 0, on = false;
-  /** Today's prices: one question for all of them, only now that the list is open. A lost answer is asked for again; a newer question ends the older one. */
   const today = () => {
     const mine = ++turn;
     void ctx.again(async () => {
@@ -90,8 +95,8 @@ export function recentList(ctx: Ctx, me: number, ready: Promise<unknown>, saved?
       if (mine === turn) { now = got; prices(); }
     });
   };
-  const open = () => { first = ready.then(load); void first.then(today); }; // `ready`: so the page you are on is in it
+  const open = () => { first = ready.then(load); void first.then(today); };
   saved?.(() => void first?.then(async (read) => { if (read && !ctx.signal.aborted && await load()) today(); }));
-  ctx.back(0, () => { if (on) open(); }); // with what was opened in other tabs meanwhile
-  return disclosure({ label: "Recently viewed", body: mask(box, "roxtra"), onToggle: (now) => { on = now; if (on) open(); } }).el;
+  ctx.back(0, () => { if (on) open(); });
+  return disclosure({ label: "Recently viewed", icon: iHistory, aside: mask(pics, "roxtra"), body: mask(box, "roxtra"), onToggle: (now) => { on = now; if (on) open(); } }).el;
 }

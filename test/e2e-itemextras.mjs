@@ -54,13 +54,13 @@ await part("a Limited, signed out", async (page) => {
   await page.waitForSelector(`${CARD} > [slot=market] .four .f`, { timeout: 25000 });
   // the block mounts at once and moves under Roblox's price chart when the chart is drawn; the File row needs Roblox's info rows and one
   // more request. Both come later than the first cell, so wait for them before judging the order.
-  await page.waitForFunction(() => { const s = document.getElementById("rx-item"), c = document.getElementById("asset-resale-data-container"); return !!s && !!c && (c.nextElementSibling === s || c.contains(s)); }, null, { timeout: 30000 })
+  await page.waitForFunction(() => { const s = document.getElementById("rx-item"), c = document.getElementById("asset-resale-data-container"); return !!s && !!c && c.previousElementSibling === s; }, null, { timeout: 30000 })
     .catch(async () => console.log("   card never reached the price chart:", JSON.stringify(await page.evaluate(() => { const s = document.getElementById("rx-item"); return { parent: s?.parentElement?.id || s?.parentElement?.className, prev: s?.previousElementSibling?.id || s?.previousElementSibling?.className, container: !!document.getElementById("asset-resale-data-container") }; }))));
   await page.locator(`${CARD} > [slot=file]`).getByRole("button").first().waitFor({ timeout: 30000 }).catch(() => {});
-  const order = await page.evaluate(() => { const m = document.getElementById("rx-item"); return { blocks: document.querySelectorAll("#rx-item").length, markets: m.querySelectorAll(":scope > [slot=market]").length, prev: m.previousElementSibling?.id, inChart: !!document.getElementById("asset-resale-data-container")?.contains(m), width: Math.round(m.getBoundingClientRect().width) }; });
+  const order = await page.evaluate(() => { const m = document.getElementById("rx-item"); return { blocks: document.querySelectorAll("#rx-item").length, markets: m.querySelectorAll(":scope > [slot=market]").length, next: m.nextElementSibling?.id, width: Math.round(m.getBoundingClientRect().width) }; });
   order.rows = await rows(page); order.head = await page.locator(`${CARD} h2`).filter({ visible: true }).first().innerText();
-  check("one RoExtra block in the item stack, full width, market chart inside it, stack right after Roblox's price chart (or just before its reseller list)", order.blocks === 1 && order.markets === 1 && (order.prev === "asset-resale-data-container" || order.inChart) && order.width > 700 && order.head.startsWith("Market insights"), JSON.stringify(order));
-  check("optional Details precedes File, no Wear or History logged out", order.rows.includes("File") && order.rows.indexOf("Details") >= 0 && order.rows.indexOf("Details") < order.rows.indexOf("File") && !order.rows.includes("Avatar") && !order.rows.includes("History"), JSON.stringify(order.rows));
+  check("one RoExtra block beside the picture, market chart inside it, right before Roblox's price chart", order.blocks === 1 && order.markets === 1 && order.next === "asset-resale-data-container" && order.width >= 360 && order.width <= 600 && order.head.startsWith("Market insights"), JSON.stringify(order));
+  check("optional Details precedes File, no Wear or History logged out", order.rows.includes("file") && order.rows.indexOf("details") >= 0 && order.rows.indexOf("details") < order.rows.indexOf("file") && !order.rows.includes("wear") && !order.rows.includes("history"), JSON.stringify(order.rows));
   const cells = await facts(page);
   console.log("   ", JSON.stringify(cells));
   // the lowest listing is said by Roblox's own price; our tip behind More has the number the calculator must start from
@@ -258,7 +258,7 @@ await part("facts that wait for a press", async (page) => {
   const { st } = await signedIn(page); st.details = limited(st.details);
   await go(page, "/catalog/1028606/Red-Baseball-Cap");
   await reveal(page);
-  const friends = button(page, "Check friends"); await friends.waitFor({ timeout: 25000 });
+  const friends = button(page, "Check"); await friends.waitFor({ timeout: 25000 });
   await page.waitForTimeout(2500);
   check("friends: a link is shown and NOTHING was asked about friends before the click", st.friendCalls === 0 && (await friends.count()) === 1, String(st.friendCalls));
   await press(page, friends);

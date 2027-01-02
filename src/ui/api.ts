@@ -135,7 +135,7 @@ export type PageRow = (row: HTMLElement, o: { width: number; gap: number; arrow(
 export type Shelf = (o: { label: string; items: readonly HTMLElement[]; gap?: number; width?: number }) => HTMLElement;
 /** Our own pages and frames have no Roblox theme: follow the computer, or what the frame was told, with the user's accent and "less motion". Returns a way to change it. */
 export type OwnPage = (mode?: "dark" | "light") => (mode?: "dark" | "light") => void;
-export interface DisclosureOptions { label: string; body: Child | (() => Child); open?: boolean; onToggle?(open: boolean): void }
+export interface DisclosureOptions { label: string; icon?: IconPath; aside?: Child; body: Child | (() => Child); open?: boolean; onToggle?(open: boolean): void }
 export type Disclosure = (o: DisclosureOptions) => Handle<{ open: boolean }>;
 export type RollingNumber = (value: number, format?: (v: number) => string) => Handle<{ value: number }>;
 /** Grey blocks the size of what is coming, so nothing jumps. "text" rows, a "box", or a "circle". */

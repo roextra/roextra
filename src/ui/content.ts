@@ -26,11 +26,11 @@ export const card: Card = (o) => {
 };
 
 export const disclosure: Disclosure = (o) => {
-  use(`.k-ds>button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--rx-text-strong);font-weight:600;text-align:start;cursor:pointer}
-.k-ds>button>.k-ic{color:var(--rx-text-muted);transition:rotate var(--rx-dur-3) var(--rx-ease)}.k-ds>button[aria-expanded=true]>.k-ic{rotate:180deg}
+  use(`.k-ds>button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;background:none;color:var(--rx-text-strong);font-weight:600;text-align:start;cursor:pointer}
+.k-ds>button>span:first-of-type{flex:1}.k-ds>button>.k-ic{color:var(--rx-text-muted)}.k-ds>button>.k-ic:last-child{transition:rotate var(--rx-dur-3) var(--rx-ease)}.k-ds>button[aria-expanded=true]>.k-ic:last-child{rotate:180deg}
 .k-ds>div>div{padding-bottom:16px}`);
   let open = o.open ?? false, drawn = false;
-  const inner = h("div"), box = h("div", { id: uid(), hidden: !open }, inner), head = h("button", { type: "button", "aria-controls": box.id }, h("span", null, o.label), icon(iDown));
+  const inner = h("div"), box = h("div", { id: uid(), hidden: !open }, inner), head = h("button", { type: "button", "aria-controls": box.id }, o.icon ? icon(o.icon, 22) : null, h("span", null, o.label), o.aside, icon(iDown));
   const draw = () => { attr(head, "aria-expanded", String(open)); if (open && !drawn) { drawn = true; add(inner, typeof o.body === "function" ? (o.body as () => Child)() : o.body); } };
   const set = (on: boolean) => { if (on === open) return; open = on; draw(); void collapse(box, open); };
   head.addEventListener("click", (e) => { if (!real(e)) return; set(!open); o.onToggle?.(open); });

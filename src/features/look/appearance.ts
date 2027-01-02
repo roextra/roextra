@@ -119,12 +119,13 @@ function scrollbar(get: Get): string {
 
 /** Order matters: later rules win, the user's own CSS is last. */
 /** What fills the column of a page, and Roblox's own width of that column on a wide screen (2542 px, 2026-12-24). The second list fills the window: it can only get narrower. */
-const COLUMN: readonly (readonly [string, number])[] = [[".profile-platform-container,#friends-web-app,#inventory-container", 970], ["#game-detail-page,#item-details-container", 1154], ["#trades-web-app", 1200], ["#transactions-web-app", 1338]];
+const COLUMN: readonly (readonly [string, number])[] = [[".profile-platform-container,#friends-web-app,#inventory-container", 970], ["#game-detail-page", 1154], ["#trades-web-app", 1200], ["#transactions-web-app", 1338]];
 const WHOLE = "#game-carousel-web-app,#catalog-react-container,#group-container";
 function pageWidth(w: number): string {
   if (w === 100 || !(w >= 80 && w <= 140)) return "";
   const page = (of: string, max: string) => `${B} #content:has(>:is(${of})){max-width:${max}!important}`, px = (own: number) => `${Math.round(own * w / 100)}px`;
-  return COLUMN.map(([of, own]) => page(of, px(own))).join("") + `${B} :is(#game-detail-page,#item-details-container .page-content){max-width:${px(970)}!important}${B} #item-details-container>.content{max-width:${px(1154)}!important}` + (w < 100 ? page(WHOLE, `${w}%`) : "");
+  const scaled = (own: string) => `calc((${own})*${w / 100})`, itemPage = "var(--rx-item-page,970px)", itemColumn = scaled(`${itemPage} + 184px`);
+  return COLUMN.map(([of, own]) => page(of, px(own))).join("") + page("#item-details-container", itemColumn) + `${B} #game-detail-page{max-width:${px(970)}!important}${B} #item-details-container .page-content{max-width:${scaled(itemPage)}!important}${B} #item-details-container>.content{max-width:${itemColumn}!important}` + (w < 100 ? page(WHOLE, `${w}%`) : "");
 }
 /** `on`: the page, where a page has its own rules. */
 export function lookCss(get: Get, on?: "plus" | "account"): string {
