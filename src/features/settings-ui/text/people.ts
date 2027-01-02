@@ -27,6 +27,7 @@ export default {
   "groups.placeVisits": { title: "Visits across all games", short: "Add up visits to the community’s public games on its page." },
   "groups.fundsPill": { title: "Community balance", short: "Show available Robux on a community page if your role can view funds." },
   "groups.hiddenGames": { title: "Hidden games of a community", short: "Add a button to find games missing from the community’s public list." },
+  "groups.storeTabs": { title: "Store tabs by item type", short: "Split a community’s store into Accessories, Shirts, Pants and the other types it sells." },
   "groups.memberCheck": { title: "Check new members for duplicates", short: "Look for similar names and avatars. The results are estimates and nobody is removed." },
   "groups.pendingRequests": { title: "Your pending memberships", short: "List the communities you asked to join below your current communities." },
   "groups.listTools": { title: "Search and sort communities", short: "Find and sort communities. Also checks balances for up to eight communities you own." },

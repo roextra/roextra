@@ -65,6 +65,7 @@ Setting defaults come from `src/shared/settings.ts`. C = `/communities/<id>` and
 | 28 | "Copy universe ID" lookup | none | on | every page, on a click |
 | 29 | "Whose data" picker | none | on | Playtime and Activity option pages |
 | 30 | "Sign in on Roblox" link for a moderated account | none | on | Accounts option page |
+| 31 | Store tabs by item type: `v2/search/items/details`, 120 items a request, about 12 requests a minute; types a big store has not shown yet are looked up once in `v1/search/items/details`, which has a limit of its own | `groups.storeTabs` | on | C, Store tab |
 
 ### Compared with FEATURES.md
 

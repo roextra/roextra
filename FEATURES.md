@@ -202,6 +202,7 @@ The read-only dashboard loads data on demand. Cache times range from 1 to 10 min
 
 ## Communities
 - ✅ Hidden games button on a community
+- ✅ Store tabs by item type: a row above a community's Store with Accessories, Shirts, Pants, T-shirts, 3D clothing, Hair & body and whatever else it sells; a type that is not sold has no tab. A tab finds every item of its type in the whole store, loads more while you scroll, and shows its parts (Head, Neck, Jackets...) in a second row. Numbers only where the whole store is known (up to 120 items). All is Roblox's own list, untouched
 - ✅ Community creation date, visits and funds where permitted. Roblox supplies the role. Bulk leave starts off.
 - ✅ Member check that flags suspicious members
 - ✅ Community page layout (Edit layout, the small sliders button next to the community's ... menu): reorder and hide Announcements, Games, Top Community Posts, Events, Payouts and any section Roblox adds, plus the pills, description, owner cards and cover photo; drag, arrows (keyboard) and show/hide like the Home editor. One layout for every community or "Only for this community". Pure CSS on Roblox's own tags, applied before the page draws (2026-12-20, markup captured live)
