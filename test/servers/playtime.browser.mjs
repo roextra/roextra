@@ -139,9 +139,11 @@ try {
   const none = await never.locator("#rx-playtime-chip").count(); weekly.universeWeeklyScreentimes.push({ universeId: 77, weeklyMinutes: 12 }); await later(never);
   check("a game never played: no label, and it comes after the first time", none === 0 && /Played 12m this week/.test(await soon(() => label(never), Boolean)), [none, await label(never)]); await never.close();
   await game.evaluate(() => document.querySelector("#rx-playtime-chip").shadowRoot.querySelector("button").click()); await game.waitForTimeout(500);
-  const open = () => b.ctx.pages().filter((x) => x.url().endsWith("options/playtime.html")).length;
-  check("a script-made click opens nothing", open() === 0);
-  await game.click("#rx-playtime-chip button"); await game.waitForTimeout(900); check("a real one opens the page", open() === 1);
+  const tabs = b.ctx.pages().length, playtime = game.locator('iframe[src*="options/playtime.html"]');
+  check("a script-made click opens nothing", await playtime.count() === 0);
+  await game.click("#rx-playtime-chip button"); await playtime.contentFrame().getByText("Last year").waitFor();
+  check("a real one opens the window, and no tab", await playtime.count() === 1 && b.ctx.pages().length === tabs, b.ctx.pages().length - tabs);
+  await game.getByRole("button", { name: "Close", exact: true }).click(); await playtime.waitFor({ state: "detached" });
   await b.set({ "playtime.chip": false }); await game.waitForTimeout(600); check("off: gone without a reload", await game.locator("#rx-playtime-chip").count() === 0);
   check("no other request of ours, no page errors", !ours(b).length && !b.errors.filter((e) => !foreign(e)).length, { leaks: ours(b), errors: b.errors });
 } finally { await b.close(); end(); }

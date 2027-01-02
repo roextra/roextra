@@ -76,7 +76,7 @@ An import never enables a risky setting or turns an existing opt-in off when the
 |---|---|---|
 | `rx-save-settings {patch, expected?}` | panel to worker | from Roblox's page or ours; the worker refuses unknown ids and bad values |
 | `rx-reset-settings` | panel to worker | `{ids?}`: these, or everything |
-| `rx-open-page {page, q?}` | content to worker | our settings (`q`: a search, at most 80 characters), Playtime, Activity or Accounts; rate limited |
+| `rx-open-page {page, q?}` | content to worker | our settings (`q`: a search, at most 80 characters), Activity or Accounts; rate limited. Playtime opens as a window (servers) |
 | `rx-mcp {op}` | popup to worker | `status`, `connect`, `disconnect`, `clearLog` |
 | `rx-again` | popup to the page (`look/again.feature.ts`) | load again with a fade; no answer: `tabs.reload` |
 

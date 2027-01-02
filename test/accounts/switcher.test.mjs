@@ -5,7 +5,7 @@ import { setImmediate as tick } from "node:timers/promises";
 import { load } from "../kit.mjs";
 
 const { switcher } = await load("features/accounts/window/model.ts");
-const { frameToken } = await load("features/accounts/window/token.ts");
+const { frameToken } = await load("ui/frame-token.ts");
 const river = { id: "a", userId: 111, name: "river_sample", displayName: "River" };
 const lake = { id: "b", userId: 222, name: "lake_sample", displayName: "Lake" };
 const state = { ok: true, enabled: true, locked: true, unlocked: true, signedIn: true, current: river, accounts: [river, lake] };
@@ -43,18 +43,17 @@ function tokenOf({ hand, top = parentWin, ancestorOrigins }) {
   if (hear) hand(hear);
   return got;
 }
-// M2 (security report 2026-12-19): every request carries the token from the parent window, and only from it.
 test("requests carry the window's token, and only a message from the parent at www.roblox.com counts", () => {
   assert.deepEqual(tokenOf({ hand: (msg) => {
-    msg({ source: {}, origin: "https://www.roblox.com", data: { rxAcct: 1, token: "f".repeat(32) } }); // not the parent window
-    msg({ source: parentWin, origin: "https://evil.example", data: { rxAcct: 1, token: "e".repeat(32) } }); // wrong origin
-    msg({ source: parentWin, origin: "https://www.roblox.com", data: { rxAcct: 1, token: "not hex" } }); // malformed
-    msg({ source: parentWin, origin: "https://www.roblox.com", data: { rxAcct: 1, token: TOKEN } });
-    msg({ source: parentWin, origin: "https://www.roblox.com", data: { rxAcct: 1, token: "d".repeat(32) } }); // later ones are ignored
+    msg({ source: {}, origin: "https://www.roblox.com", data: { rxFrame: 1, token: "f".repeat(32) } });
+    msg({ source: parentWin, origin: "https://evil.example", data: { rxFrame: 1, token: "e".repeat(32) } });
+    msg({ source: parentWin, origin: "https://www.roblox.com", data: { rxFrame: 1, token: "not hex" } });
+    msg({ source: parentWin, origin: "https://www.roblox.com", data: { rxFrame: 1, token: TOKEN } });
+    msg({ source: parentWin, origin: "https://www.roblox.com", data: { rxFrame: 1, token: "d".repeat(32) } });
   } }), [TOKEN]);
 });
 test("nested inside another frame (not directly under the roblox.com page): nothing is asked", () => {
-  const hand = (m) => m({ source: parentWin, origin: "https://www.roblox.com", data: { rxAcct: 1, token: TOKEN } });
+  const hand = (m) => m({ source: parentWin, origin: "https://www.roblox.com", data: { rxFrame: 1, token: TOKEN } });
   assert.deepEqual(tokenOf({ hand, top: {} }), []);
   assert.deepEqual(tokenOf({ hand, ancestorOrigins: ["https://www.roblox.com", "https://www.roblox.com"] }), []);
   assert.deepEqual(tokenOf({ hand, ancestorOrigins: ["https://www.roblox.com"] }), [TOKEN]);

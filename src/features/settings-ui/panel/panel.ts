@@ -3,6 +3,7 @@
 import { send } from "../../../core/messages";
 import { openPage } from "../../foundation/public";
 import { themes } from "../../look/public";
+import { openPlaytime } from "../../servers/public";
 import { matches, norm, ROBLOX_WORDS, tokens } from "../search";
 import * as friends from "../friends";
 import { settingsStore } from "../store";
@@ -26,7 +27,7 @@ export async function mountPanel(view: HTMLElement, site: Site): Promise<App> {
     const app = await mountApp({
       box, signal, inRoblox: true, all, friends, themes, search: site.search, start: "start",
       store: settingsStore(all.map((o) => o.id)),
-      open: (page) => { void send(openPage, { page }).catch(() => toast({ text: "Couldn't open that page. Try again in a moment.", kind: "bad" })); },
+      open: (page) => { void (page === "playtime" ? openPlaytime() : send(openPage, { page })).catch(() => toast({ text: "Couldn't open that page. Try again in a moment.", kind: "bad" })); },
       went: () => site.chosen(),
       menu: (open) => site.topics(open),
       others: (q, ours) => results(q, ours),
@@ -36,7 +37,6 @@ export async function mountPanel(view: HTMLElement, site: Site): Promise<App> {
       const found = !tokens(q).length ? [] : site.menu().flatMap(({ link, group }) => {
         const route = /^#!\/([\w-]+)$/.exec(link.getAttribute("href") ?? "")?.[1], name = link.textContent?.trim() ?? "";
         if (!route || !matches(` ${norm([name, group, route, ROBLOX_WORDS[route] ?? ""].join(" "))}`, q)) return [];
-        // the menu may be another one by the time it is pressed
         const b = button({ label: name, kind: "quiet", wide: true, onPress: () => { const now = site.menu().find((m) => m.link.getAttribute("href") === `#!/${route}`); if (now) site.open(now.link); } }).el;
         b.dataset["route"] = route;
         return [b];

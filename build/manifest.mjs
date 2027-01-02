@@ -10,28 +10,24 @@ const matchPage = (globs) => ({ matches: [...new Set(globs.map((g) => g.replace(
 export function manifest(target, { version, f, early, pages, has, shared, clips, packs, workerParts }) {
   const at = (globs, create) => globs === "*" ? { matches: create ? [SITE, CREATE] : [SITE] } : matchPage(globs);
   const offer = (resources, matches) => resources.length ? [{ resources, matches, ...open }] : [];
-  // Page scripts can only load what is listed here. With a per-session address they cannot probe for RoExtra by its fixed id (docs/rewrite/CORE.md).
-  const open = target === "chrome" ? { use_dynamic_url: true } : {}; // Firefox gives every install its own random id already
+  const open = target === "chrome" ? { use_dynamic_url: true } : {};
   return {
     manifest_version: 3,
     name: "RoExtra",
     version,
     description: "Free tools for the Roblox website: accounts, friends, avatar, servers, trades and themes. Not made by Roblox.",
     icons: { 16: "icons/16.png", 32: "icons/32.png", 48: "icons/48.png", 128: "icons/128.png" },
-    // cookies: the account switcher. contextMenus + clipboardWrite: the right-click copy items. declarativeNetRequestWithHostAccess: the
-    // server-region rule, on RoExtra's own tagged lookups only, and plain avatar pictures (look/pictures.ts). alarms, notifications, webNavigation: playtime, alerts, banned profiles.
     permissions: ["storage", "webNavigation", "alarms", "notifications", "cookies", "contextMenus", "clipboardWrite", "declarativeNetRequestWithHostAccess"],
     host_permissions: [...HOSTS, "https://api.rolimons.com/*", "https://trades.roblox.com/*", "https://catalog.roblox.com/*", "https://friends.roblox.com/*",
       "https://devforum.roblox.com/*", SITE, "https://gamejoin.roblox.com/*", "https://privatemessages.roblox.com/*", "https://*.roblox.com/*", "https://*.rbxcdn.com/*"],
     declarative_net_request: { rule_resources: has("rules/region.json") ? [{ id: "region", enabled: true, path: "rules/region.json" }] : [] },
     action: { default_title: "RoExtra", default_popup: "options/popup.html", default_icon: { 16: "icons/16.png", 32: "icons/32.png" } },
     options_ui: { page: "options/options.html", open_in_tab: true },
-    // the browser's own rule, and beside it only this: our pages and their threads may run WebAssembly (rust/) from the package. Text still never becomes code
     content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },
     web_accessible_resources: [
       ...offer(shared, [SITE, CREATE]),
       ...offer(["options/switcher.html"].filter(has), [SITE, CREATE]),
-      ...offer([...["avatar/page/index.html"].filter(has), ...clips], [SITE]),
+      ...offer([...["avatar/page/index.html", "options/playtime.html"].filter(has), ...clips], [SITE]),
     ],
     content_scripts: [
       { matches: [SITE], js: ["content/core.js", `${f}/pack-all.js`], ...(has("content/theme.css") ? { css: ["content/theme.css"] } : {}), run_at: "document_start" },
@@ -41,6 +37,6 @@ export function manifest(target, { version, f, early, pages, has, shared, clips,
     ],
     ...(target === "firefox"
       ? { background: { scripts: ["background.js", ...workerParts] }, browser_specific_settings: { gecko: { id: "roxtra@localhost", strict_min_version: "147.0" } } }
-      : { background: { service_worker: "background.js" }, optional_permissions: ["nativeMessaging"] }), // asked for on the popup's Connect MCP click
+      : { background: { service_worker: "background.js" }, optional_permissions: ["nativeMessaging"] }),
   };
 }

@@ -6,7 +6,7 @@ import { fakeChrome, fakePage, later, load } from "../kit.mjs";
 const day = new Date().toLocaleDateString("sv"), key = "rx.pt.m." + day.slice(0, 7) + "@42";
 const initial = () => ({ [key]: { [day]: { 99: 16 } }, "rx.pt.games@42": { 99: { rp: 11, p: [11] } } });
 const stub = {
-  "features/servers/public": 'export * from "./features/servers/playtime/model";',
+  "features/servers/public": 'export * from "./features/servers/playtime/model"; export const openPlaytime = null;',
   "features/foundation/public": "export const openPage = {};",
   "core/net": "export const whoIs = async () => 42, viewer = () => 42, read = () => globalThis.week, freshViewer = () => globalThis.identity.promise;",
   ui: `export const mask = el => el, mount = box => ({ box, signal: new AbortController().signal }), tip = (el, _, text) => { el.title = text; },
@@ -18,6 +18,7 @@ const stub = {
 };
 function page() {
   const p = fakePage("chrome-extension://roxtra-test/options/playtime.html"), make = document.createElement;
+  globalThis.parent = globalThis;
   document.createElement = tag => Object.assign(Object.defineProperty(make(tag), "id", { get() { return this.getAttribute("id"); }, set(v) { this.setAttribute("id", v); } }), { dataset: {}, toggleAttribute(k, v) { if (v) this.setAttribute(k, ""); else this.removeAttribute(k); },
     replaceChildren(...kids) { this.textContent = ""; this.append(...kids); } });
   return p;

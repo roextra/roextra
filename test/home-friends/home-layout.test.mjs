@@ -42,7 +42,7 @@ test("the Playtime panel sizes itself from its host, before game names arrive", 
     "features/home-friends/data/api.shared": "export const games=null",
     "features/home-friends/home/box": "export const homeBox=()=>{}",
     "features/foundation/public": "export const openPage=null",
-    "features/servers/public": "export const formatDuration=null",
+    "features/servers/public": "export const formatDuration=null, openPlaytime=null",
   } });
   playtimeLine({near(){}}, {today: 3, week: 98, month: 300, top: []});
   assert.match(sheet, /container-type:inline-size/);

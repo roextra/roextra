@@ -1,11 +1,8 @@
 // One quiet line under the friends row: how long you played today, this week and this month, and your top games. Only numbers kept on this device.
 import { h, type Ctx } from "../../../core";
-import { send } from "../../../core/messages";
 import { button, mask, mount, tip } from "../../../ui";
 import { rollingNumber } from "../../../ui/flow.shared";
-import { toast } from "../../../ui/toast.shared";
-import { openPage } from "../../foundation/public";
-import { formatDuration } from "../../servers/public";
+import { formatDuration, openPlaytime } from "../../servers/public";
 import { games } from "../data/api.shared";
 import { homeBox } from "./box";
 import type { PlaytimeSummary } from "./playtime-model";
@@ -20,18 +17,17 @@ const CSS = `:host{min-width:0;container-type:inline-size}.line{display:flex;fle
 .line>.top{grid-column:1/-1;min-height:20px}
 }`;
 
-/** Puts the line there. The result takes newer numbers. */
 export function playtimeLine(ctx: Ctx, sum: PlaytimeSummary): (sum: PlaytimeSummary | null) => void {
   let seen = false, latest: PlaytimeSummary | null = sum;
   const host = h("section", { "data-rx": "playtime", "aria-label": "Your playtime" }), root = mount(host, { signal: ctx.signal, css: CSS });
   const spans = (["today", "week", "month"] as const).map((k) => ({ k, n: rollingNumber(sum[k], formatDuration) })), top = h("span", { class: "top" });
   root.box.append(mask(h("div", { class: "line" }, h("b", null, "Your playtime"),
     spans.map(({ k, n }) => h("span", null, { today: "Today ", week: "7 days ", month: "30 days " }[k], h("b", { class: "num" }, n.el))), top,
-    h("span", { class: "end" }, button({ label: "Open Playtime", kind: "quiet", size: "s", onPress: () => send(openPage, { page: "playtime" }).catch((e: Error) => { toast({ text: e.message, kind: "bad" }); }) }).el)), "roxtra"));
+    h("span", { class: "end" }, button({ label: "Open Playtime", kind: "quiet", size: "s", onPress: () => openPlaytime() }).el)), "roxtra"));
   const names = () => {
     const s = latest;
     if (!s?.top.length) return;
-    void ctx.again(() => games(ctx, s.top.map((t) => Number(t.u))).then((g) => { // names are extra: without them the line just ends earlier
+    void ctx.again(() => games(ctx, s.top.map((t) => Number(t.u))).then((g) => {
       if (s !== latest || ctx.signal.aborted) return;
       const best = s.top.flatMap((t) => { const name = g.get(Number(t.u))?.name; return name ? [`${name} ${formatDuration(t.minutes)}`] : []; });
       top.textContent = best.length ? `Most played: ${best.join(", ")}` : ""; tip(top, "roxtra", top.textContent);

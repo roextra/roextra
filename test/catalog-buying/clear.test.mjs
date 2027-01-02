@@ -20,7 +20,7 @@ const ctx = { signal: new AbortController().signal, get: () => true, after: () =
 test("Clear recent searches: Cancel keeps them, Clear takes what was saved at the press, and a failure is not called cleared", async () => {
   const saved = []; T.change = async (c) => { saved.push(c); if (T.broken) throw new Error("disk full"); return []; };
   const { open } = await load("features/catalog-buying/search/window.ts", { stub: { ...KIT,
-    "core/net": "export const viewer = () => 10;", "features/discover-chat/public": "export const bookmarkedGames = async () => [];", "features/foundation/public": "export const openPage = null;", "features/items/public": "export const readRecent = async () => [];",
+    "core/net": "export const viewer = () => 10;", "features/discover-chat/public": "export const bookmarkedGames = async () => [];", "features/foundation/public": "export const openPage = null;", "features/servers/public": "export const openPlaytime = null;", "features/items/public": "export const readRecent = async () => [];",
     "features/catalog-buying/search/history": "export const readHistory = async () => [], historyResults = () => [], changeHistory = (_, c) => T.change(c);",
     "features/catalog-buying/search/sources": "export class Limited extends Error {} export class NeedLogin extends Error {} export const ask = async () => [], KEEP = 300_000;" } });
   open(ctx, "clear recent"); await page.calm();

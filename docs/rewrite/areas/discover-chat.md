@@ -105,7 +105,7 @@ Nothing here was checked on live Roblox. The browser scripts were not run (Cloud
 |---|---|---|
 | `rx-changed {keys}` | wakes the worker after a settings, item or creator change | none |
 | `rx-devforum-search {q}` | DevForum search for Power Search | none today, see problem 21 |
-| `rx-open-tabs`, `rx-open-playtime` | guarded by `msgLimit` | 3, then one per 5 s |
+| `rx-open-tabs`, `rx-open-playtime` (now `rx-playtime-window`, servers) | guarded by `msgLimit` | 3, then one per 5 s |
 | `rx-open-page` | guarded by `msgLimit` | 5, then one per 2 s |
 | `rx-rolimons-player` | guarded by `msgLimit` | 20, then one per 1.5 s |
 
