@@ -73,7 +73,7 @@ export function mountManage(kit: typeof Kit, e: ManageEnv): { sync(): void; abou
     } };
   };
   const presets = [
-    make("recommended", "Recommended setup", "Turn on everyday features and turn off account actions like Copy outfit. Keep your account switcher preference."),
+    make("recommended", "Recommended setup", "Turn on everyday features. Keep the account switcher and features that change your account, like the avatar editor, as you have them."),
     make("minimal", "Minimal", "Keep outfit previews, Power Search, ad hiding and faster pages. Keep your account switcher preference."),
   ];
 

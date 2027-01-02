@@ -64,7 +64,7 @@ Comments and notes call this "the plan" or PLAN. How the work was split over peo
 4. **MCP login-recovery "status" becomes read-only.** The answer keeps its shape. Automatic recovery still runs at every worker start.
 5. **Always-on worker safety code** (login crash recovery) is exempt from "off costs zero" and from the size target. Keep its states as they are and port its tests first.
 6. **Bugs found in the old code get fixed in the new one**, each with a test when it touches money, logins, saved data or privacy. Behaviour a user would notice otherwise stays the same: note it, don't change it.
-7. **Presets keep their current contents**, "Recommended" included.
+7. **Presets keep their current contents**, "Recommended" included. Changed 2027-01-02: Recommended leaves settings that act on the account as they are, so it no longer turns off the full avatar editor.
 8. **Anything from outside with a size** (files, lists, strings) gets a limit on time as well as bytes, and heavy parsing stays off the page's main thread.
 9. Closing or leaving a view cancels its pending requests, retries and countdowns.
 10. **One payment gate for everything that spends Robux** (quick buy, copy outfit, limiteds, MCP). `catalog-buying` owns it and lands it first in phase 2; the others use its `public.ts`. The gate saves "payment started" per account before it sends, so a payment with an unknown outcome blocks a repeat even after a reload or from a second tab. Failing to read the price, the balance or the ownership means stop, never "go ahead". Closing the panel stops the run before the next purchase. MCP keeps its tool answers. New storage keys are fine; old ones keep their shape.

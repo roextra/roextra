@@ -116,7 +116,7 @@ Roblox is asked only by the Activity page: who is signed in, names (`users/v1/us
 | A file cannot turn on account actions, background work or anything that launches Roblox | `import.test` |
 | A file cannot weaken a confirmation or raise the Robux limit | `settings-write.test` |
 | CSS from a file is shown, then applied only by its own press | `import.test`, `pages.browser` |
-| Presets never turn on a risky setting; they leave the account switcher and safety settings alone | `presets.test` |
+| Presets never turn on a risky setting; they leave the account switcher and safety settings alone. Recommended also leaves settings that act on the account as they are: it used to turn them off, the full avatar editor among them (assertion changed in `presets.test` and `e2e-settings`) | `presets.test` |
 | Names from Roblox are shown as text, never as HTML | `pages.browser` |
 
 ### Inside Roblox's settings
