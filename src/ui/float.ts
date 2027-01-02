@@ -49,12 +49,13 @@ export function spot(a: { left: number; top: number; right: number; bottom: numb
   const left = clamp(middle ? (a.left + a.right - w) / 2 : a.left + w > view.w - edge ? a.right - w : a.left, view.w - w);
   return { left, top: clamp(down ? a.bottom + gap : a.top - gap - hh, view.h - hh), origin: `${Math.round((a.left + a.right) / 2 - left)}px ${down ? "top" : "bottom"}` };
 }
-const wish = new WeakMap<HTMLElement, { side?: Side; middle?: boolean; wide?: boolean }>();
+interface Wish { side?: Side; middle?: boolean; wide?: boolean; end?: number }
+const wish = new WeakMap<HTMLElement, Wish>();
 export function place(el: HTMLElement, anchor: HTMLElement): void {
-  const o = wish.get(el), a = anchor.getBoundingClientRect();
+  const o = wish.get(el), a = anchor.getBoundingClientRect(), end = o?.end ?? innerHeight;
   if (o?.wide) el.style.minWidth = `${a.width}px`;
-  el.style.maxHeight = `${Math.round(Math.max(a.top, innerHeight - a.bottom) - 22)}px`;
-  const s = spot(a, el.offsetWidth, el.offsetHeight, { w: document.documentElement.clientWidth, h: innerHeight }, o?.side, 6, o?.middle);
+  el.style.maxHeight = `${Math.round(Math.max(a.top, end - a.bottom) - 22)}px`;
+  const s = spot(a, el.offsetWidth, el.offsetHeight, { w: document.documentElement.clientWidth, h: end }, o?.side, 6, o?.middle);
   Object.assign(el.style, { left: `${Math.round(s.left)}px`, top: `${Math.round(s.top)}px`, transformOrigin: s.origin });
 }
 
@@ -68,7 +69,7 @@ function home(anchor: HTMLElement): { box: HTMLElement; gone(): void } {
   return { box: root.box, gone: root.destroy };
 }
 
-export function show(el: HTMLElement, anchor: HTMLElement, o: { side?: Side; middle?: boolean; wide?: boolean; passive?: boolean }): void {
+export function show(el: HTMLElement, anchor: HTMLElement, o: Wish & { passive?: boolean }): void {
   use(CSS);
   wish.set(el, o);
   const at = home(anchor);
@@ -80,7 +81,7 @@ export function show(el: HTMLElement, anchor: HTMLElement, o: { side?: Side; mid
   place(el, anchor);
   const old = leaving.get(anchor);
   let from: Pose = { sx: 0.96, sy: 0.96, o: 0 };
-  if (old) { from = pose(old); drop(old, anchor); } // pressed again while it was closing: go on from there
+  if (old) { from = pose(old); drop(old, anchor); }
   void run([{ el, from, ease: EASE.enter, ms: MS.base }]);
 }
 const goneOf = new WeakMap<HTMLElement, () => void>();
@@ -91,13 +92,11 @@ export function hide(el: HTMLElement, anchor: HTMLElement): void {
   void run([{ el, to: { sx: 0.98, sy: 0.98, o: 0 }, ms: MS.fast, ease: EASE.exit }], () => drop(el, anchor));
 }
 
-/** An open float with focus inside. Opening it again from the same control closes it. */
-export function float(anchor: HTMLElement, el: HTMLElement, o: { side?: Side; wide?: boolean; popup: string; focus(): void }): Floating {
+export function float(anchor: HTMLElement, el: HTMLElement, o: Wish & { popup: string; focus(): void }): Floating {
   const same = stack.find((f) => f.anchor === anchor);
-  if (same) { if (performance.now() - same.at > 300) same.close(); return { el, closed: Promise.resolve(), close() {} }; } // both presses while its file was loading: it stays open
+  if (same) { if (performance.now() - same.at > 300) same.close(); return { el, closed: Promise.resolve(), close() {} }; }
   let done = () => {};
   const closed = new Promise<void>((r) => { done = r; });
-  // a redraw took it away or moved it: the browser hides it then, and tells nobody. Or what it shows came late and made it larger
   const sized = new ResizeObserver(() => { if (!el.matches(":popover-open")) me.close(); else if (anchor.getBoundingClientRect().width) place(el, anchor); });
   const me: Open = { el, anchor, at: performance.now(), under: windows.length, close() {
     const i = stack.indexOf(me);

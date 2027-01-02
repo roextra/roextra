@@ -7,6 +7,7 @@
 // outfit rotator (timers: ~2 minutes of real waiting), outfit per game on a mocked game page. Every state-changing action: nothing before Confirm, exact payload after.
 import { launchTempContext } from "./temp-profile.mjs";
 import { press } from "./fixtures/profile.mjs";
+import { unfold } from "./trades-money/steps.mjs";
 import { answer, closeWelcome, steps, until } from "./discover-chat/world.mjs";
 import path from "node:path"; import fs from "node:fs";
 import { makeAvatarFixture } from "./fixtures/avatar3d/fixture.mjs"; import { load } from "./kit.mjs";
@@ -167,8 +168,7 @@ const tab = async (page, name) => { await press(box(page).getByRole("tab", { nam
 const txt = async (at) => (await at.innerText()).replace(/\s+/g, " ");
 const seen = (page, re, ms = 8000) => body(page).filter({ hasText: re }).waitFor({ timeout: ms }).then(() => true, () => false);
 const said = (page, re) => box(page).locator(".say").filter({ hasText: re }).waitFor({ timeout: 8000 }).then(() => true, () => false);
-/** One of the kit's lists: press it, then the choice. */
-const pick = async (page, label, choice, at = box(page)) => { await press(at.locator(`button[aria-haspopup=listbox][aria-label^="${label}: "]`)); await press(page.getByRole("option").filter({ has: page.locator(".k-tx", { hasText: new RegExp(`^${choice}$`) }) })); await settle(page, 250); };
+const pick = async (page, label, choice, at = box(page)) => { await press(at.locator(`button[aria-haspopup][aria-label^="${label}: "]`)); const row = page.locator("[role=option],[role=treeitem]").filter({ has: page.locator(".k-tx", { hasText: new RegExp(`^${choice}$`) }) }).last(); await unfold(page, row); await press(row); await settle(page, 250); };
 const J = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x)); // keys in one order: storage and requests have their own
 const lastWrites = (n) => writes.filter((w) => w.csrf).slice(-n);
 const realWrites = () => writes.filter((w) => w.csrf).length;

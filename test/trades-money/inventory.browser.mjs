@@ -2,6 +2,7 @@
 // Breaks if: a hidden item is lost, shows for another account or can't be had back at once, "Load more" stands at the end of a list, a favorite is removed without the confirm or twice, off sale reads as free, or a private
 // inventory looks empty, or the totals stay on RAP for as long as the window is open because Rolimons was away for a moment.
 import { shown } from "../discover-chat/world.mjs";
+import { choose } from "./steps.mjs";
 import { answer, html, ME, run, stored, until, usual } from "./world.mjs";
 
 const iso = (d) => `${d}T12:00:00.000Z`, things = [[101, "Zeta Hat", "2026-06-01", 100], [102, "alpha Cap", "2026-05-01", 50], [104, "Beta Red", "2024-03-01", null], [108, "Eta Free", "2020-01-01", 0]];
@@ -19,11 +20,11 @@ await run("inventory", { settings: { "inventory.unfavorite": true } }, async (b,
   const d = page.getByRole("dialog", { name: "Browse inventory" }); await d.getByText(/2 of 2 loaded/).waitFor(); const more = d.getByRole("button", { name: "Load more" }); check("\"Load more\" while there is more", await more.isVisible());
   await until(page, "values", async () => /Value R\$ 1,500/.test(await d.innerText())); check("totals of a part say so", /At least · Value/.test(await d.innerText()));
   await d.getByRole("button", { name: "Count all" }).click(); await until(page, "counted", async () => !/At least/.test(await d.innerText())); check("Count all has the whole list", /\b3\b/.test(await d.locator(".sums").innerText()));
-  await d.getByLabel("Category").click(); await page.getByRole("option", { name: /^Head accessories/ }).click(); await d.getByText("Zeta Hat").waitFor(); await d.getByText("Off sale").waitFor();
+  await choose(page, d, /^Category/, "Head accessories"); await d.getByText("Zeta Hat").waitFor(); await d.getByText("Off sale").waitFor();
   check("off sale and free are two things", await d.getByText("Free", { exact: true }).count() === 1);
   check("no \"Load more\" at the end", !await more.isVisible() && /everything/i.test(await d.innerText()));
   await d.getByRole("checkbox", { name: "Limiteds only" }).click(); await d.getByLabel("Search").fill("zeta"); await d.getByText("Nothing matches").waitFor(); const wipe = d.getByRole("button", { name: "Clear filters" });
-  await until(page, "cleared", async () => { if (await wipe.count()) await wipe.click({ timeout: 2000 }).catch(() => {}); return await d.getByLabel("Search").inputValue() === ""; }); // a press while it still fades in is ignored on purpose (src/ui/guard.ts)
+  await until(page, "cleared", async () => { if (await wipe.count()) await wipe.click({ timeout: 2000 }).catch(() => {}); return await d.getByLabel("Search").inputValue() === ""; });
   await until(page, "all four again", async () => (await names(d)).length === 4);
   check("Clear filters empties the search and the ticks", await d.getByLabel("Search").inputValue() === "" && await d.getByRole("checkbox", { checked: true }).count() === 0);
   await d.getByLabel("Sort").click(); const az = page.getByRole("option", { name: "Name: A to Z" }); await shown(az); await az.click(); await until(page, "sorted", async () => (await names(d))[0] === "alpha Cap"); check("sorted by name", true);

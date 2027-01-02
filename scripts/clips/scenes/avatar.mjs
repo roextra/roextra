@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { answer, wearing } from "../answers.mjs";
 import { HOME, ME } from "../people.mjs";
+import { press, unfold } from "../../../test/trades-money/steps.mjs";
 import { download } from "../studio.mjs";
 
 const T = { timeout: 40_000 }, sha = (s) => createHash("sha1").update(s).digest("hex"), net = (url) => path.join(HOME, "net", sha(url));
@@ -238,8 +239,7 @@ const editor = async (s) => { await s.page.waitForSelector("ul.item-cards-stacka
 const solid = async (s, where) => { await s.page.locator(`${where} canvas[data-frames]`).first().waitFor({ state: "visible", ...T }); await s.wait(500); };
 /** The RoExtra tab, open at a pane. */
 const pane = async (s, name) => { await editor(s); await s.page.locator("[data-rx=studio-tab]").first().click(); await s.page.locator(tab(name)).first().click(T); await loaded(s); };
-/** In "Owned items": loads these kinds, and shows them all together. */
-const load = async (s, ...kinds) => { for (const k of [...kinds, "Pick a kind"]) { await s.page.locator(av).getByRole("button", { name: /^Kind/ }).click(T); await s.page.getByRole("option", { name: new RegExp(`^${k}`) }).first().click(T); await s.wait(400); if (k !== "Pick a kind") await s.page.locator(`${av} [data-item]`).first().waitFor(T); await s.wait(500); } };
+const load = async (s, ...kinds) => { for (const k of [...kinds, "Pick a kind"]) { await s.page.locator(av).getByRole("button", { name: /^Kind/ }).click(T); const row = s.page.getByRole("treeitem", { name: new RegExp(`^${k}`), includeHidden: true }).last(); await unfold(s.page, row); await press(row); await s.wait(400); if (k !== "Pick a kind") await s.page.locator(`${av} [data-item]`).first().waitFor(T); await s.wait(500); } };
 const frameOf = (s) => s.page.frames().find((f) => f.url().includes("/avatar/page/index.html"));
 /** The full editor: the avatar is read and stands there in 3D. */
 const full = async (s) => {

@@ -71,7 +71,7 @@ export interface CheckState { checked: boolean; disabled: boolean }
 export interface CheckOptions extends Partial<CheckState> { label: string; /** Read out only; the row already shows it. */ hideLabel?: boolean; onChange(on: boolean): void | Promise<unknown> }
 export type Toggle = (o: CheckOptions) => Handle<CheckState>;
 export type Checkbox = (o: CheckOptions) => Handle<CheckState>;
-export interface Choice<V extends string = string> { value: V; label: string; hint?: string; icon?: IconPath; disabled?: boolean }
+export interface Choice<V extends string = string> { value: V; label: string; hint?: string; group?: string; icon?: IconPath; disabled?: boolean }
 export interface SelectState<V extends string> { value: V; choices: readonly Choice<V>[]; disabled: boolean }
 export interface SelectOptions<V extends string> extends Partial<SelectState<V>> { label: string; hideLabel?: boolean; /** "s": looks like a small button, to stand beside one. */ size?: "s" | "m"; value: V; choices: readonly Choice<V>[]; onChange(v: V): void }
 export type Select = <V extends string>(o: SelectOptions<V>) => Handle<SelectState<V>>;

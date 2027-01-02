@@ -2,6 +2,7 @@
 //   node build.mjs --test && RX_OUT=dist-test node test/avatar/tools.browser.mjs
 // Breaks if: the tab keeps an id or link of Roblox's, anything loads before it is opened, a pane shows with its switch off, or a change goes out without
 // the confirm.
+import { choose } from "../trades-money/steps.mjs";
 import { asked, avatarPage, ids, run, until, world, yes } from "./mocks.mjs";
 
 const ALL = { "avatar.multiEquip": true, "avatar.bodyAdvanced": true, "avatar.emotes": true, "avatar.thumbnailCamera": true, "avatar.wearOutfit": true, "avatar.saveOutfit": true, "avatar.studio3d": false };
@@ -31,7 +32,7 @@ await run("RoExtra tab", {}, async (b, check) => {
   await yes(page, "Wear it"); await until(page, "worn", () => ids(w.worn.assets) === "15,51");
   check("only the worn list is sent", w.sent.map(([k]) => k).join() === "wear", w.sent);
 
-  await go("Owned items"); await box.getByLabel("Kind").click(); await page.getByText("Hat", { exact: true }).last().click();
+  await go("Owned items"); await choose(page, box, /^Kind/, "Hat");
   await box.locator('[data-item="13"]').getByRole("button", { name: "Add to plan" }).click();
   await go("Wear plan"); await box.getByRole("button", { name: "Review and wear" }).click(); await yes(page, /Wear these 3 items/);
   await until(page, "the plan is worn", () => ids(w.worn.assets) === "13,15,51");
@@ -51,7 +52,6 @@ await run("RoExtra tab", {}, async (b, check) => {
   await until(page, "scales", () => w.worn.scales.height === 0.95);
   check("only the scales are sent", w.sent.length === n + 1 && w.sent.at(-1)[0] === "scales");
 
-  // an answer nobody can read: no plan is made from it
   const good = w.worn; w.worn = { errors: [] };
   await go("Outfits"); await box.locator('[data-outfit="2002"]').getByRole("button", { name: "Wear", exact: true }).click(); await box.getByText(/couldn't be read/).waitFor();
   check("an unreadable avatar: nothing is sent", w.sent.length === n + 1); w.worn = good;

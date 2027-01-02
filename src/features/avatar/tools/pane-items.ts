@@ -25,14 +25,13 @@ export const pane: Pane = (ctx, d) => {
   const { kinds, prices } = kept.get(d) ?? { kinds: new Map<number, Kind>(), prices: new Map<number, PriceInfo>() };
   kept.set(d, { kinds, prices });
   const plan = ctx.get("avatar.multiEquip"), view = plan ? preview(ctx, { height: 260 }) : null;
-  const filter = { q: "", typeId: 0, creator: "" }, all = typeChoices(d.rules).flatMap((g) => g.types.map((t) => ({ value: String(t.id), label: t.name, hint: g.group })));
+  const filter = { q: "", typeId: 0, creator: "" }, all = typeChoices(d.rules).flatMap((g) => g.types.map((t) => ({ value: String(t.id), label: t.name, group: g.group })));
   const note = h("p", { class: "small muted", role: "status" }), tray = h("div", { class: "row" }), foot = h("div");
   const inPlan = (id: number) => d.draft.add.has(id) || !!d.look?.assets.some((a) => a.id === id && !d.draft.remove.has(id));
   const priceOf = (id: number) => { const c = prices.has(id) ? classify(prices.get(id)) : null; return !c || c.kind === "unknown" ? "" : c.kind === "free" ? "Free" : c.price !== null ? robux(c.price) : c.kind === "limited" ? "Limited, none for sale" : "Off sale"; };
   const rows = list<OwnedItem>({ label: "Your items", items: [], key: (i) => `${i.typeId}:${i.id}`, rowHeight: 64, signal: ctx.signal, row: (i) => h("div", { class: "entry", "data-item": i.id }, picture(ctx, "assets", i.id),
     h("span", { class: "what", title: i.name }, h("a", { href: catalogUrl(i.id), target: "_blank", rel: "noopener" }, i.name), h("span", { class: "small muted" }, [i.typeName, i.creator && `by ${i.creator}`, priceOf(i.id)].filter(Boolean).join(" · "))),
     plan ? button({ label: inPlan(i.id) ? "In the plan" : "Add to plan", size: "s", disabled: inPlan(i.id), onPress: () => add(i) }).el : null) });
-  /** Over your limit it waits in the plan, but is not worn: say so here too. */
   function add(i: OwnedItem): void {
     d.addToDraft(i);
     const l = d.look, p = l && d.plan(l);
@@ -58,7 +57,7 @@ export const pane: Pane = (ctx, d) => {
     k.busy = true; k.wrong = null; draw();
     try {
       const p = await ownedPage(ctx, typeId, k.token);
-      const info = await Promise.all(p.rows.map((x) => itemRow(ctx, `Asset:${x.id}`).catch((e: unknown) => { if (passes(e) || ctx.signal.aborted) throw e; return null; }))); // the desk keeps these rows: none without its maker and price
+      const info = await Promise.all(p.rows.map((x) => itemRow(ctx, `Asset:${x.id}`).catch((e: unknown) => { if (passes(e) || ctx.signal.aborted) throw e; return null; })));
       p.rows.forEach((x, n) => {
         const r = info[n], text = (v: unknown) => (typeof v === "string" && v ? v : "");
         if (r) prices.set(x.id, toPrice(r));
@@ -71,7 +70,6 @@ export const pane: Pane = (ctx, d) => {
     k.busy = false;
     if (ctx.signal.aborted) return;
     draw();
-    // typed something and nothing matches yet: one more page, never more than two by itself
     if (auto && !k.wrong && k.token && (filter.q.trim() || filter.creator.trim()) && !filterItems(d.items, { ...filter, typeId }).length) await load(typeId, true);
   }
   const kind = select({ label: "Kind", value: "", choices: [{ value: "", label: "Pick a kind" }, ...all], onChange: (v) => { filter.typeId = Number(v) || 0; draw(); if (filter.typeId && !kinds.get(filter.typeId)?.pages) void load(filter.typeId, true); } });

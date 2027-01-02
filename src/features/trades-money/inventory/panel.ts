@@ -76,7 +76,6 @@ function outcome(o: Outcome<unknown>, name: string): string | null {
   return `${{ account: "Another account is logged in now.", unchecked: "Couldn't check who is logged in.", rate: "Roblox is limiting requests, try again later.", challenge: "Roblox wants a security check first.", answer: "Roblox refused this.", cancelled: "Stopped." }[o.why]} Nothing changed.`;
 }
 
-/** Opens at once and loads by itself. `first`: the category to begin with. `inline`: below Roblox's title, in place of its list. */
 export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: number; mode: Mode; title: string; first?: number }, inline = false): Pick<Dialog, "close" | "closed"> {
   const inv = mode === "inventory", canHide = inv && ctx.get("inventory.archive"), withValues = inv && ctx.get("inventory.values"), mine = viewer() === uid;
   const stop = new AbortController(), life: Life = { signal: stop.signal }, cats = new Map(categoriesFor(mode).map((c) => [String(c.id), c])), home = cats.get(String(DEFAULT_CATEGORY[mode]))!, begin = cats.get(String(first)) ?? home, usual: SortKey = inv ? "newest" : "api", size = inline ? "s" : "m";
@@ -84,14 +83,12 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
   const ticked = { limitedOnly: false, showArchived: false };
   let hidden: ReadonlySet<number> = new Set<number>(), unread = false, closedInv = false, news = "", me: number | null = null, removing: number | null = null, over = false;
   let l: Loaded, grid: ReturnType<typeof list<Row>>, shown: Row[] = [], state = "", asking: AbortController | null = null, last: Promise<unknown> = Promise.resolve();
-  /** The last answer of Rolimons, for every list of this panel, and the items it was asked about. undefined: still asking. null: it can't be reached, and never answered here. */
   let values: Values | null | undefined, valuedIds: ReadonlySet<number> = new Set<number>();
 
-  // ── what stands there ──
   const sorts = (c: Category): Choice<SortKey>[] => [...(inv ? [] : [{ value: "api" as const, label: "Roblox's order" }]), { value: "newest", label: "Newest first" }, { value: "oldest", label: "Oldest first" }, { value: "name", label: "Name: A to Z" },
     { value: "priceAsc", label: "Price: low to high" }, { value: "priceDesc", label: "Price: high to low" }, ...(c.id ? [] : [{ value: "rapDesc" as const, label: "Highest RAP" }]), ...(c.id || !withValues ? [] : [{ value: "valueDesc" as const, label: "Highest value" }])];
   const category = select({ label: "Category", size, value: String(begin.id), onChange: (v) => { news = ""; pick(cats.get(v)!); },
-    choices: [...cats].map(([value, { label, group }]) => (group === label ? { value, label } : { value, label, hint: group })) });
+    choices: [...cats].map(([value, { label, group }]) => (group === label ? { value, label } : { value, label, group })) });
   const order = select<SortKey>({ label: "Sort", size, value: sort, choices: sorts(begin), onChange: (v) => { news = ""; sort = v; if (inv && serverOrder(v) !== l.order) start(l.cat); else draw(); } });
   const search = searchField({ label: "Search", size, placeholder: "Search name, creator, ID or serial", onSearch: (v) => { words = v.trim(); draw(); } });
   const tick = (label: string, what: keyof typeof ticked) => checkbox({ label, onChange: (on) => { ticked[what] = on; draw(); } });
@@ -105,13 +102,11 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
   const save = button({ label: "Download CSV", size, onPress: () => download(`roxtra-${mode}-${l.cat.label.toLowerCase().match(/[a-z0-9]+/g)!.join("-")}-${dayKey(Date.now())}.csv`, toCsv(shown, hidden)) });
   const el = h("div", { class: `inv${inline ? " page" : ""}`, ...(inline ? { role: "region", "aria-label": title } : {}) }, h("div", { class: "bar" }, category.el, order.el, search.el),
     h("div", { class: "ticks" }, onlyLimiteds.el, canHide && alsoHidden.el), head, says, at, h("div", { class: "foot" }, more.el, retry.el, unhide.el, save.el));
-  // what was said about the last thing goes with the next thing the user does
   for (const t of ["click", "input"]) el.addEventListener(t, () => { if (news) say(""); }, true);
   let focus: Element | null = null;
   el.addEventListener("focusin", (e) => { focus = e.target as Element; }); el.addEventListener("focusout", () => { focus = null; });
   const say = (t: string) => { news = t; if (!over) status(); };
 
-  // ── a card ──
   const redraw = new WeakMap<HTMLElement, (r: Row) => void>();
   function card(n: Loaded, r: Row): HTMLElement {
     let now = r;
@@ -127,7 +122,6 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
         .filter((x): x is string | HTMLSpanElement => !!x);
       two.replaceChildren(...facts.flatMap((f, i) => (i ? [" · ", f] : [f])));
       if (!n.cat.id) badges.replaceChildren(...(w ? [w.source === "value" && worth(w), ...marks(w)].filter((x) => !!x) : []));
-      // only when it changes: what is taken out and put back loses the focus, or the press that is on it
       else if (row.limited !== !!lim.parentNode) { if (row.limited) two.after(lim); else lim.remove(); }
       if (canHide) act?.set({ label: off ? "Unhide" : "Hide", icon: off ? iEye : iEyeOff, disabled: unread }); else act?.set({ busy: removing === row.assetId });
       if ((canHide || me !== null) !== !!corner.parentNode) { if (corner.parentNode) corner.remove(); else box.append(corner); }
@@ -136,11 +130,8 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
     return box;
   }
 
-  // ── drawing ──
-  /** The list that the totals cover: the counted one, unless the grid has more. */
   const covered = (n: Loaded): { rows: Limiteds["rows"]; complete: boolean; big: boolean } =>
     n.big && !whole(n) && (n.big.complete || n.big.rows.length >= n.rows.length) ? { rows: n.big.rows, complete: n.big.complete, big: true } : { rows: n.rows, complete: whole(n), big: false };
-  /** Nothing more to get from "Count all": it reads no further than this. */
   const counted = (n: Loaded): boolean => n.full || n.rows.length >= MOST * 100;
   const unpriced = (n: Loaded): number[] => {
     const left = new Set<number>();
@@ -200,12 +191,10 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
     retry.el.hidden = !unpriced(n).length; retry.set({ busy: n.retrying });
     unhide.el.hidden = !hidden.size; unhide.set({ label: `Unhide all (${number(hidden.size)})` });
     save.set({ disabled: !shown.length });
-    if (was && (!was.isConnected || was.closest("[inert],[hidden]"))) { focus = null; at.focus({ preventScroll: true }); } // the card or button they were on went away
-    else if (had && !was!.matches(":focus")) was!.focus({ preventScroll: true }); // the list moved its card
+    if (was && (!was.isConnected || was.closest("[inert],[hidden]"))) { focus = null; at.focus({ preventScroll: true }); }
+    else if (had && !was!.matches(":focus")) was!.focus({ preventScroll: true });
   }
 
-  // ── loading ──
-  /** Opens a category. Both menus follow, whoever chose it. */
   function pick(c: Category): void {
     const choices = sorts(c);
     if (!choices.some(({ value }) => value === sort)) sort = usual;
@@ -218,7 +207,7 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
     return g;
   }
   function start(cat: Category): void {
-    l?.stop.abort(); asking?.abort(); values ??= undefined; // only a real answer goes on to the next list
+    l?.stop.abort(); asking?.abort(); values ??= undefined;
     const s = new AbortController(), n: Loaded = l = { stop: s, signal: s.signal, cat, order: serverOrder(sort), rows: [], sent: 0, pages: 0, seen: new Set(), next: "", looped: false, busy: false, error: null, refused: false,
       asked: new Set(), none: new Set(), retrying: false, worth: new Map(), big: null, counting: null, full: false, gone: new Set() };
     grid = gridOf(n);
@@ -230,7 +219,7 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
     try {
       await ready;
       if (n.signal.aborted) return;
-      if (closedInv && n.cat.id) { pick(home); return; } // chosen before Roblox said that the rest is private
+      if (closedInv && n.cat.id) { pick(home); return; }
       const cursor = n.next, stale = !inv && Date.now() - removed < 2 * KEEP;
       n.seen.add(cursor);
       const page = await read(n, requestUrl(mode, uid, n.cat, cursor || null, n.order), { parse: parsePage, private: true, maxAge: KEEP, retry: false, fresh: stale });
@@ -241,16 +230,15 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
       n.rows = [...n.rows, ...added]; n.sent += page.items.length; n.pages++;
       n.looped = page.next !== null && n.seen.has(page.next); n.next = n.looped ? null : page.next;
       if (!added.length) return;
-      for (const r of added) n.asked.delete(r.assetId); // another copy of something asked before: not unknown yet
+      for (const r of added) n.asked.delete(r.assetId);
       if (inv && n.cat.prices) void prices(n, ids(added));
-      else if (n.cat.prices) for (const r of added) n.asked.add(r.assetId); // favorites come with their prices
+      else if (n.cat.prices) for (const r of added) n.asked.add(r.assetId);
       if (withValues && !n.cat.id) { value(n); ask(n); }
     } catch (e) {
       if (n.signal.aborted) return;
       if (inv && statusOf(e) === 403 && !n.rows.length) n.refused = true; else n.error = e;
     } finally { n.busy = false; if (!n.signal.aborted) draw(); }
   }
-  /** What comes is put on the rows as they are then: values and pages may have come meanwhile. `second`: asked before, so what is left out again has none. */
   async function prices(n: Loaded, want: number[], second = false): Promise<void> {
     const got = new Map<number, Detail>();
     await Promise.all(want.map((id) => item(n, `Asset:${id}`).then((o) => {
@@ -268,12 +256,10 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
     n.retrying = false; if (!n.signal.aborted) draw();
   }
 
-  // ── what Limiteds are worth ──
   function value(n: Loaded): void {
     const all = valueRows(n.rows, values?.items ?? new Map());
     n.worth = new Map(all.map((v, i) => [n.rows[i]!.key, v])); n.rows = n.rows.map((r, i) => ({ ...r, value: all[i]!.value }));
   }
-  /** One question at a time. A newer one takes over from the older one and from its later tries. */
   function ask(n: Loaded): void {
     asking?.abort();
     const mineNow = asking = new AbortController();
@@ -296,14 +282,13 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
       const all = await limiteds(n, uid, { onPage: (c) => { pages++; n.counting = c; if (!n.signal.aborted) draw(); } });
       if (n.signal.aborted) return;
       if (all.private) { news = "Roblox doesn't share the whole list, so it can't be counted."; return; }
-      const seen = new Set<number>(); // a repeated page must not count twice
+      const seen = new Set<number>();
       n.big = { ...all, rows: all.rows.filter((r) => r.userAssetId === null || (!seen.has(r.userAssetId) && !!seen.add(r.userAssetId))) };
       n.full = !all.complete && (pages >= MOST || all.rows.length >= MOST * 100);
       if (covered(n).big) ask(n);
     } catch (e) { if (!n.signal.aborted) news = sorry(e, "the whole list"); } finally { n.counting = null; if (!n.signal.aborted) draw(); }
   }
 
-  // ── hiding, on this device ──
   const readHidden = () => readArchive(uid).then((x) => { hidden = new Set(x); unread = false; }, () => { hidden = new Set(); unread = true; });
   async function setHidden(which: number[], on: boolean): Promise<boolean> {
     try { hidden = new Set(await setArchived(uid, which, on)); unread = false; news = ""; draw(); return true; } catch (e) {
@@ -319,7 +304,6 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
     if (all.length && await setHidden(all, false)) undoable(`${many(all.length, "item")} unhidden`, () => void setHidden(all, true));
   }
 
-  // ── removing a favorite, on the Roblox account ──
   async function remove(r: Row): Promise<void> {
     if (removing !== null) return;
     removing = r.assetId;
@@ -330,7 +314,7 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
       if (as === null || now !== as || !canUnfavorite(ctx.get("inventory.unfavorite"), now, uid, mode)) { say("The account or the setting changed. Nothing was removed, reload the page."); return; }
       if (!await confirm({ title: "Remove from favorites?", body: `${r.name} goes from your favorites on Roblox. You can add it again on its page.`, confirm: "Remove", danger: true, signal: stop.signal }) || over) return;
       draw();
-      removed = Date.now(); // now and after it: what is read in between may or may not have it
+      removed = Date.now();
       const o = await write(life, unfavoriteUrl(uid, r.assetId), { as, method: "DELETE" }).finally(() => { removed = Date.now(); });
       if (over) return;
       const bad = outcome(o, r.name);
@@ -339,12 +323,10 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
     } finally { removing = null; draw(); }
   }
 
-  // ── opening and closing ──
   let resolve = () => {}, out = () => {}, deaf = () => {}, close = () => end(), scroller: HTMLElement | null = null;
   const closed = new Promise<void>((r) => { resolve = r; });
   const end = () => { if (over) return; over = true; stop.abort(); l?.stop.abort(); asking?.abort(); deaf(); out(); resolve(); };
   if (inline) {
-    // titleButton.ts has marked its button: in a flex row of Roblox's the panel goes below all of it
     const row = !!document.querySelector("#content h1>[data-rx-title=row]"), host = h("div", { id: "rx-inv" });
     mount(host, { signal: stop.signal, css: CSS }).box.append(el);
     const away = ctx.place(host, { at: () => { const t = document.querySelector("#content h1"); return row ? t?.parentElement ?? null : t; }, where: "after" });
@@ -358,8 +340,7 @@ export function openInventory(ctx: Ctx, { uid, mode, title, first }: { uid: numb
     closedInv = true; category.set({ value: String(home.id), choices: [{ value: String(home.id), label: home.label }], disabled: true });
   })]);
   start(begin);
-  if (canHide && !over) deaf = watchKeys([ARCHIVE], async () => { await readHidden(); draw(); }); // hidden or had back in another tab
-  /** The buttons for removing come once Roblox names the list's own user. */
+  if (canHide && !over) deaf = watchKeys([ARCHIVE], async () => { await readHidden(); draw(); });
   const known = async (): Promise<void> => {
     const user = over ? null : await whoIs(life);
     if (over || !canUnfavorite(true, user, uid, mode)) return;

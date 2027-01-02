@@ -47,7 +47,7 @@ const ui = await load(null, {
   code: `export { each } from "./core"; export * from "./ui/index"; export * from "./ui/dialog"; export * from "./ui/toast"; export * from "./ui/dock"; export * from "./ui/menu";`,
   stub: {
     "ui/index": `export * from "./ui/dom"; export * from "./ui/style";
-      export const real = () => true, EASE = {}, MS = {}, run = (_, end) => end?.(), pose = () => ({}), glide = () => {}, oops = () => {}, mask = (e) => e;
+      export const real = () => true, AWAY = {}, EASE = {}, MS = {}, moving = () => false, run = (_, end) => end?.(), pose = () => ({}), glide = () => {}, oops = () => {}, mask = (e) => e;
       export const icon = () => document.createElement("i"), button = () => ({ el: document.createElement("button") }), iconButton = button;`,
     "ui/flow.shared": "export const reorder = (_, change) => change()",
     "ui/motion/morph": "export const morph = () => {}, unmorph = (_, from, done) => done()",
