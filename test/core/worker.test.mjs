@@ -54,7 +54,7 @@ test("errors reach the asker; one broken module does not stop the others; two an
 test("the foundation part: menus follow the setting, copy goes to the right tab, pages open", async () => {
   const { send } = await startWorker(), items = () => chrome.contextMenus.items.map((i) => i.title), click = async (info) => { chrome.tabs.sent.length = 0; chrome.contextMenus.onClicked.fire(info, { id: 7 }); await later(); return chrome.tabs.sent[0]; };
   chrome.runtime.onInstalled.fire({ reason: "install" }); await later(10);
-  assert.match(chrome.tabs.opened.join(), /^chrome-extension:[^,]*options\.html$/, "a new install opens the settings, once"); // a release build: openOptionsPage()
+  assert.match(chrome.tabs.opened.join(), /^chrome-extension:[^,]*options\.html$/, "a new install opens the settings, once");
   assert.deepEqual(items(), ["Copy ID", "Copy clean link", "Copy this page's ID", "Copy universe ID", "Copy universe ID"]);
   const pageUrl = "https://www.roblox.com/home";
   assert.deepEqual(await click({ menuItemId: "rx-copy-id", pageUrl, linkUrl: "https://www.roblox.com/de/catalog/12/x?ref=1" }), [7, { type: "rx-copy", data: { text: "12", what: "ID" } }, { frameId: 0 }]);
@@ -65,9 +65,9 @@ test("the foundation part: menus follow the setting, copy goes to the right tab,
   await send("rx-save-settings", { patch: { "ui.contextMenu": false } }); await later(5);
   assert.deepEqual(items(), []);
   chrome.tabs.opened.length = 0;
-  await send("rx-open-page", { page: "options", q: "a&b=" + "c".repeat(200) }); await send("rx-open-page", { page: "playtime" }); await send("rx-open-page", { page: "options" });
-  assert.deepEqual(chrome.tabs.opened, [`${own}options.html?q=a%26b%3D${"c".repeat(76)}`, own + "playtime.html", "options"]);
-  assert.equal((await send("rx-open-page", { page: "https://evil.test" })).ok, false);
+  await send("rx-open-page", { page: "options", q: "a&b=" + "c".repeat(200) }); await send("rx-open-page", { page: "activity" }); await send("rx-open-page", { page: "options" });
+  assert.deepEqual(chrome.tabs.opened, [`${own}options.html?q=a%26b%3D${"c".repeat(76)}`, own + "activity.html", "options"]);
+  for (const page of ["https://evil.test", "playtime"]) assert.equal((await send("rx-open-page", { page })).ok, false);
 });
 
 test("a Firefox background page neither schedules nor handles Chromium update alarms", async () => {

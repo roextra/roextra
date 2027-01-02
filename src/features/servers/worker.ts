@@ -1,6 +1,6 @@
 // The background part: the playtime check, once a minute, only while somebody needs it. The check itself is in playtime/tracker.ts.
-import { alarm, answer, onForget, readSettings, type WorkerModule } from "../../core/worker";
-import { openPlaytime } from "./playtime/messages";
+import { alarm, answer, onForget, readSettings, saveSettings, type WorkerModule } from "../../core/worker";
+import { allowWindow, erase, keepNames, record, whoIsSignedIn, windowKey } from "./playtime/messages";
 import { riders } from "./playtime/riders";
 
 const ALARM = "rx-playtime";
@@ -17,7 +17,14 @@ export const worker: WorkerModule = {
     onForget(() => void decide()); // someone else signed in: whose friends, if any?
     if (__RX_TEST__) Object.assign(globalThis, { __rxPlaytime: { ensureAlarm: () => decide(), async runTick({ fetch: f = fetch, ...more } = {}) { const was = fetch; globalThis.fetch = f; try { return await check(more); } finally { globalThis.fetch = was; } } } });
   },
-  on: [answer(openPlaytime, async () => { await chrome.tabs.create({ url: chrome.runtime.getURL("options/playtime.html") }); })],
+  on: [answer(allowWindow, async ({ token }, sender) => {
+    if (sender.tab?.incognito) throw new Error("It doesn't work in a private window.");
+    await chrome.storage.session.set({ [windowKey(token)]: true });
+    return true;
+  }), answer(record, ({ on }) => saveSettings({ "playtime.track": on })),
+  answer(whoIsSignedIn, async () => (await tracker()).signedInAccount()),
+  answer(erase, async (o) => (await tracker()).eraseAccount(o)),
+  answer(keepNames, async (found) => { await (await tracker()).addNames(found); })],
   alarms: { [ALARM]: () => check() },
   settings: decide,
   changed: { get keys() { return riders.flatMap((r) => r.keys); }, run: () => decide() },

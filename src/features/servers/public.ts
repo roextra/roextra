@@ -23,7 +23,6 @@ export async function openRoulette(ctx: Ctx, from: HTMLElement): Promise<void> {
 
 // ── playtime ──
 export { buildGrid, dayKey, dayTotals, formatDuration, mergeMonths, playtimeKeys, topGames, totalInWindow, type DayMap } from "./playtime/model";
-/** Opens the Playtime page: `send(openPlaytime)` from core/messages. */
-export { openPlaytime } from "./playtime/messages";
+export async function openPlaytime(): Promise<void> { (await import("./playtime/playtimeWindow")).open(); }
 /** Worker only, at the top level of your worker.ts: put ids into the once-a-minute presence check and get its answer. */
 export { rideAlong, type Rider } from "./playtime/riders";

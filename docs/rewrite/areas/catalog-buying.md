@@ -97,7 +97,7 @@ Logged out: nothing per-account is read or saved.
 ### Messages
 
 - `rx-devforum-search` `{q}` to the worker, answered `{ok, data}` or `{ok: false, status, retryAfter}`.
-- `rx-open-page` `{page}` for the settings and playtime pages.
+- `rx-open-page` `{page}` for the settings page. Playtime opens as a window (servers).
 - Page event `navigation-update-user-currency` after a purchase: Roblox's top bar re-reads the balance.
 - The page-start script (foundation) takes the private server code out of the address before Roblox sees it.
 

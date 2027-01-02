@@ -80,7 +80,7 @@ export default [
     keywords: "rename turn off on friends allowed add remove player cancel renewal" },
   { id: "playtime.track", group: "Games", type: "toggle", default: false, risk: "background", needs: "login",
     label: "Track my playtime (local, background)",
-    desc: "Checks once a minute whether you are in a Roblox game and adds the minutes to a log on this device (daily totals for 400 days). Nothing is uploaded. Needs you to be logged in to Roblox in this browser. See the Playtime page for the heatmap and top games.",
+    desc: "Checks once a minute whether you are in a Roblox game and adds the minutes to a log on this device (daily totals for 400 days). Nothing is uploaded. Needs you to be logged in to Roblox in this browser. Open Playtime shows the heatmap and your top games.",
     keywords: "time played hours tracker stats" },
   { id: "playtime.chip", group: "Games", type: "toggle", default: true,
     label: "\"Played 1h 30m\" on game pages",

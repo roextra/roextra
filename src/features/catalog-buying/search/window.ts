@@ -14,6 +14,7 @@ import { confirm, openDialog } from "../../../ui/window.shared";
 import { bookmarkedGames } from "../../discover-chat/public";
 import { openPage } from "../../foundation/public";
 import { readRecent } from "../../items/public";
+import { openPlaytime } from "../../servers/public";
 import { changeHistory, historyResults, readHistory, type HistoryEntry } from "./history";
 import { absoluteUrl, actionHref, actionsFor, buildGroups, flatten, groupJump, keyIntent, moveIndex, seeAllHref, type ActionId, type Group } from "./list";
 import { enabledSources, MIN, parseQuery, type Prefix, type Source, type SourceSwitch } from "./query";
@@ -296,10 +297,9 @@ function make(ctx: Ctx, first: string): { show(text?: string): void } {
     const to = actionHref(r, id);
     if (to) await leave(to, held || id === "newtab");
   }
-  /** A page of the extension: only its worker can open one. */
   async function ours(page: "options" | "playtime"): Promise<void> {
     void save(); dialog.close();
-    try { await send(openPage, { page }); } catch (e) { oops(e); }
+    try { await (page === "playtime" ? openPlaytime() : send(openPage, { page })); } catch (e) { oops(e); }
   }
   async function remove(r: Result): Promise<void> {
     const m = mine, entry = m.history?.find((e) => e.q === r.fill);

@@ -39,7 +39,7 @@ try {
   assert.deepEqual(await names(), [[101, "true"], [102, null]]);
   // the window itself can't do what only the Accounts page may, and the page can't steer it
   for (const op of ["exportAll", "wipe", "remove", "setLock", "importAll", "state"]) assert.equal((await ask(frames()[0], op)).code, "sender", op); assert.equal((await b.vault()).accounts.length, 2);
-  await site.evaluate(() => window.postMessage({ rxAcct: 1, close: true }, "*")); await site.waitForTimeout(200); assert.equal(await site.locator(WIN).count(), 1);
+  await site.evaluate(() => window.postMessage({ rxFrame: 1, close: true }, "*")); await site.waitForTimeout(200); assert.equal(await site.locator(WIN).count(), 1);
   // keyboard: nothing to press by accident, Tab stays inside, Escape gives the focus back
   assert.notEqual(await frames()[0].evaluate(() => document.activeElement.tagName), "BUTTON");
   for (let i = 0; i < 9; i++) await site.keyboard.press("Tab");

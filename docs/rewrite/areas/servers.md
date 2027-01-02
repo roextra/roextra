@@ -78,7 +78,7 @@ The brief and the plan disagree with the code in these places. My default is in 
 |---|---|---|---|
 | `playtime.track` | **off** | worker | Counts your play minutes, once a minute, per account |
 | `playtime.chip` | on | `/games` | "Played 1.6 h this week" under the game title |
-| always there | | options page | Playtime page: heatmap, totals, top games, recent sessions, account picker, export, delete |
+| always there | | window on roblox.com; page from the popup and our settings tab | Playtime: heatmap, totals, top games, recent sessions, account picker, Record switch, export, delete |
 
 ### Missing in `FEATURES.md`
 
@@ -137,7 +137,12 @@ Export file: `{ format: "roxtra-playtime", version: 1, exportedAt, userId, days,
 
 ### Messages
 
-- `rx-open-playtime`: page chip to worker, opens the Playtime page. Sender id checked, burst of 3, then 1 per 5 s.
+- `rx-playtime-window` `{token}`: our script on roblox.com (top frame only) to worker. Writes `rx.playtime.window.<token>` in session storage, so the frame knows that it is in our window. Not in a private window. Burst of 5, then 1 per second.
+- `rx-playtime-record` `{on}`: the Record switch of the Playtime view to worker. Changes `playtime.track` and nothing else, because a frame may not send `rx-save-settings`. Burst of 5, then 1 per second.
+- The next three come only from the Playtime view, in our window or in its own tab. In the window the view is a third party: with "Block third-party cookies" on, Roblox sees no login there and Chrome denies the lock that every write needs. So the worker asks and writes. Never write from the view without the lock.
+- `rx-playtime-who`: who is logged in, or null when signed out. Fails when it is not known right now. Burst of 5, then 1 per second.
+- `rx-playtime-delete` `{uid, login?}`: deletes the playtime of `uid` and no other. `login` is the account the view took for the logged-in one (null: signed out). When it is there, the worker asks Roblox first, for 5 seconds at most, and deletes nothing when it is another (`changed`) or not known (`unchecked`). Burst of 5, then 1 per second. The window stays open until the answer, 20 seconds at most.
+- `rx-playtime-names` `{id: {n, rp}}`: 1 to 50 game names for `rx.pt.names`. Burst of 5, then 1 per second.
 - `rx-changed { keys }`: a ping that storage changed.
 
 ### Network rule
@@ -161,7 +166,7 @@ Export file: `{ format: "roxtra-playtime", version: 1, exportedAt, userId, days,
 | POST `presence /v1/presence/users` | Tracker | A friend can hide the server id |
 | GET `apis /explore-api/v1/get-sorts` | Roulette | Paged, up to 10 pages |
 | GET `apis /parental-controls-api … get-top-weekly-screentime-by-universe` | Chip | Top games only. A missing game means unknown, not 0. Cached 10 min |
-| GET `games /v1/games?universeIds` | Names on the Playtime page | |
+| GET `games /v1/games?universeIds` | Names in the Playtime view | |
 
 ## 3. Rules and edge cases to keep
 
@@ -238,7 +243,7 @@ Export file: `{ format: "roxtra-playtime", version: 1, exportedAt, userId, days,
 | A new login can retry after a 401. Rate limits still apply. | unit playtime-bg |
 | Home clears deleted totals. The game chip can use a local place match while waiting for Roblox. | unit playtime-refresh |
 | A slow login check offers the saved account picker after 1.2 seconds. Selecting an account takes precedence over a late reply. | unit playtime-refresh |
-| Coming back with a slow or failed login check keeps the account, the totals and an open delete question. After 1.2 seconds without an answer the page no longer says that account is logged in. | browser playtime, unit playtime-refresh |
+| Coming back with a slow or failed login check keeps the account, the totals and an open delete question. After 1.2 seconds without an answer it no longer says that account is logged in. | browser playtime, unit playtime-refresh |
 | Delete for an account that was not picked by hand asks Roblox first who is logged in. Another account, or no answer in 5 seconds: nothing is deleted. | unit playtime-refresh |
 | Tracking on or off starts or clears the alarm | e2e playtime |
 
@@ -424,7 +429,10 @@ All motion uses the kit. No feature writes its own transition. With reduced moti
 **Playtime chip**
 - 12 px text in a reserved slot under the title. Fades in. Hover or focus shows the longer numbers.
 
-**Playtime page**
+**Playtime window and page**
+- One view, `pages/playtime.ts`. "Open Playtime" on a Roblox page shows it in a window over that page (`openPlaytime()` in `public.ts`, `playtime/playtimeWindow.ts`). RoExtra's popup and its own settings tab have no Roblox page under them and open it as a page.
+- The window holds our own page in a frame, like Switch Accounts: Roblox's scripts can't read it or press in it. The frame stays empty until it gets the one-time secret that our script made and the worker wrote down, so a frame that a page makes itself shows nothing. Only www.roblox.com may load it.
+- It closes with X, Escape and a press beside it, and the focus goes back to the button. It is loaded when it is opened.
 - Four totals on top. Then the heatmap, then tabs for Top games and Recent sessions.
 - Export and Delete are behind a menu at the account picker.
 - Streamer mode (part `roxtra`) blurs totals, heatmap, games and sessions, also while the page is open; account names become "Account 1". Settings stay usable.
@@ -445,7 +453,7 @@ All motion uses the kit. No feature writes its own transition. With reduced moti
 | `src/content/quickplay.ts` | Rebuilt as `quickplay.ts` |
 | `src/content/roulette.ts` | Rebuilt as `roulette.ts` |
 | `src/content/servers.ts` | Split into `game/*` and `private/block.ts` |
-| `src/options/playtime.html` | Kept as a page at the same address `options/playtime.html`: tests and the chip open it |
+| `src/options/playtime.html` | Kept as a page at the same address `options/playtime.html`: the window, the popup and our settings tab show it |
 | `src/options/playtime.ts` | Rebuilt as `playtime/page.ts` |
 | `src/shared/launch.ts` | Merged into `launch/launcher.ts` |
 | `src/shared/launchNotice.ts` | Rebuilt as `launch/notice.ts` |
@@ -578,7 +586,7 @@ Each must fail when its rule is broken.
 - Quick ticks: confirm, cancel, refusal.
 - Typing a saved link while details arrive.
 - Settings on and off without a reload.
-- The Playtime page during a tick, with the account menu open.
+- Playtime during a tick, with the account menu open.
 
 ### 7.5 Not known, and only a signed-in check can tell
 
@@ -632,7 +640,7 @@ Old scripts of this area: `RX_OUT=dist-test node test/e2e-<name>.mjs` for `serve
 ### Different from the spec
 
 - The picture notice is one line with a small picture and names.
-- Playtime from before accounts were told apart is taken over by the minute check or the Playtime page, not by the label under the game title. A page on roblox.com may not move that many keys.
+- Playtime from before accounts were told apart is taken over by the minute check or the Playtime view, not by the label under the game title. A page on roblox.com may not move that many keys.
 - Dice and arrow load the server code on the first point, focus or press, not at page start.
 - Removing a saved private server link and clearing the recent servers ask first (decision 45). Forgetting one recent server does not.
 - The label under the game title has a plain browser tooltip. The kit's would cost 10 KB at page start.

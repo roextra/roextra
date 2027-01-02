@@ -21,7 +21,7 @@ try {
   const p = await b.ctx.newPage(); p.on("pageerror", (e) => errors.push(String(e)));
   const routes = async (p) => {
     await p.route(/^https?:/, (r) => r.abort());
-    await p.route("https://users.roblox.com/v1/users/authenticated", json({ id: ME, name: "me", displayName: "Me" }));
+    await b.ctx.route("https://users.roblox.com/v1/users/authenticated", json({ id: ME, name: "me", displayName: "Me" }));
     await p.route("https://users.roblox.com/v1/users", json({ data: [{ id: ME, name: "me", displayName: "Me" }, { id: 888, name: "alt", displayName: "Alt" }] }));
     await p.route("https://games.roblox.com/v1/games?*", json({ data: [{ id: 50, name: "Tower <b>Climb</b>", rootPlaceId: 5 }, { id: 51, name: "Pet Shop", rootPlaceId: 6 }] }));
     await p.route("https://thumbnails.roblox.com/**", json({ data: [] }));
@@ -35,9 +35,8 @@ try {
   check("names are text, never markup", (await p.locator(".pt-game a").allTextContents()).join() === "Tower <b>Climb</b>,Pet Shop");
   if (shots) await p.screenshot({ path: `${shots}/playtime.png`, fullPage: true });
 
-  // back from another window: a login answer that is slow, or never comes, moves nothing
   const LOGIN = "https://users.roblox.com/v1/users/authenticated"; let answer, logins = 0;
-  await p.route(LOGIN, async (r) => { logins++; await answer(r); });
+  await b.ctx.route(LOGIN, async (r) => { logins++; await answer(r); });
   await p.evaluate(() => { const now = Date.now; window.__skip = 0; Date.now = () => now() + window.__skip; });
   for (const [name, reply] of [["slow", async (r) => { await new Promise((ok) => setTimeout(ok, 2000)); await r.fallback(); }], ["failed", (r) => r.abort()]]) {
     answer = reply; const before = logins;
@@ -59,7 +58,7 @@ try {
     await p.waitForTimeout(500);
     check(`back with a ${name} login answer: totals and the delete question stay, "logged in now" goes`, logins > before && !moved.length, [logins - before, moved]);
   }
-  await p.unroute(LOGIN); await p.route(LOGIN, json({ id: ME, name: "me", displayName: "Me" }));
+  await b.ctx.unroute(LOGIN); await b.ctx.route(LOGIN, json({ id: ME, name: "me", displayName: "Me" }));
 
   await p.locator(".year").focus(); await p.keyboard.press("End"); const first = await p.locator("#pt-heat [role=status]").textContent(); await p.keyboard.press("ArrowUp");
   check("arrow keys read out the days", /:/.test(first) && await p.locator("#pt-heat [role=status]").textContent() !== first, first);
@@ -139,9 +138,11 @@ try {
   const none = await never.locator("#rx-playtime-chip").count(); weekly.universeWeeklyScreentimes.push({ universeId: 77, weeklyMinutes: 12 }); await later(never);
   check("a game never played: no label, and it comes after the first time", none === 0 && /Played 12m this week/.test(await soon(() => label(never), Boolean)), [none, await label(never)]); await never.close();
   await game.evaluate(() => document.querySelector("#rx-playtime-chip").shadowRoot.querySelector("button").click()); await game.waitForTimeout(500);
-  const open = () => b.ctx.pages().filter((x) => x.url().endsWith("options/playtime.html")).length;
-  check("a script-made click opens nothing", open() === 0);
-  await game.click("#rx-playtime-chip button"); await game.waitForTimeout(900); check("a real one opens the page", open() === 1);
+  const tabs = b.ctx.pages().length, playtime = game.locator('iframe[src*="options/playtime.html"]');
+  check("a script-made click opens nothing", await playtime.count() === 0);
+  await game.click("#rx-playtime-chip button"); await playtime.contentFrame().getByText("Last year").waitFor();
+  check("a real one opens the window, and no tab", await playtime.count() === 1 && b.ctx.pages().length === tabs, b.ctx.pages().length - tabs);
+  await game.getByRole("button", { name: "Close", exact: true }).click(); await playtime.waitFor({ state: "detached" });
   await b.set({ "playtime.chip": false }); await game.waitForTimeout(600); check("off: gone without a reload", await game.locator("#rx-playtime-chip").count() === 0);
   check("no other request of ours, no page errors", !ours(b).length && !b.errors.filter((e) => !foreign(e)).length, { leaks: ours(b), errors: b.errors });
 } finally { await b.close(); end(); }

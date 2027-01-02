@@ -108,7 +108,7 @@ Choose **RoExtra settings** from the gear menu. The toolbar popup has switches f
 - ✅ List / Grid switch on a game's badge list (on by default), also for the sorted list
 - ✅ Passes of games you can't open, and the public record of a pass whose page only shows an error (on by default). Nothing can be bought there
 - ✅ Off by default: Play trailer on the game picture for an uploaded video Roblox does not show (and starting it by itself, without sound), Quick outfits under Play (asks first), a line under the maturity label when a picture was probably made with Roblox's AI tools (a guess). Tested on stand-in pages only
-- ✅ Playtime tracking starts off. The Playtime page shows a heatmap and totals for the selected account. You can export its history as JSON or delete it. Switching off tracking stops new entries and leaves your saved history in place.
+- ✅ Playtime tracking starts off. Open Playtime (your profile, Home, the chip on a game page, Power Search, the settings on Roblox) opens a window on top of the page you are on: totals, a heatmap, top games and recent sessions for the selected account, the Record switch, export as JSON and delete. Roblox's page can't read or press it. From RoExtra's popup or its own settings tab the same view opens as a page. Switching off tracking stops new entries and leaves your saved history in place.
 - ✅ "Played 1h 36m this week" chip on game pages: last 7 days from Roblox's own screen time; falls back to your tracked total
 
 ## Discover and Charts

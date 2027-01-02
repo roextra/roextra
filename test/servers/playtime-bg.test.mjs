@@ -294,8 +294,17 @@ for (const how of ["swap", "switch"]) for (const status of [200, 401]) {
   assert.equal(await run(at(0)), "switched"); assert.deepEqual([minutes(), got, local.d["rx.pt.meta"].backoffUntil], [0, null, undefined], `${how} ${status}`);
 }
 
-// 21. only our own script on roblox.com opens the Playtime page
-const opened = chrome.tabs.opened; opened.length = 0;
-await w.send("rx-open-playtime"); await w.send("rx-open-playtime", null, { id: "other", url: "https://www.roblox.com/x", frameId: 0, tab: { id: 1 }, frameId: 0 });
-assert.deepEqual(opened, ["chrome-extension://roxtra-test/options/playtime.html"]);
+const secret = "0123456789abcdef".repeat(2), roblox = { id: "roxtra-test", url: "https://www.roblox.com/home", tab: { id: 1 }, frameId: 0 }, ownFrame = { ...roblox, url: "chrome-extension://roxtra-test/options/playtime.html", frameId: 3 };
+const allowed = async (data, sender) => { await session.remove("rx.playtime.window." + secret); const { ok } = await w.send("rx-playtime-window", data, sender); return [ok, (await session.get("rx.playtime.window." + secret))["rx.playtime.window." + secret] === true]; };
+chrome.tabs.opened.length = 0;
+assert.deepEqual(await allowed({ token: secret }, roblox), [true, true], "our script on roblox.com may open the window");
+for (const [why, data, sender] of [["a short secret", { token: "abc" }, roblox], ["a private window", { token: secret }, { ...roblox, tab: { id: 1, incognito: true } }], ["another extension", { token: secret }, { ...roblox, id: "other" }],
+  ["another site", { token: secret }, { ...roblox, url: "https://evil.test/" }], ["a frame on roblox.com", { token: secret }, { ...roblox, frameId: 2 }], ["our page in a frame", { token: secret }, ownFrame]]) assert.deepEqual(await allowed(data, sender), [false, false], why);
+assert.deepEqual(chrome.tabs.opened, [], "no tab");
+
+const recording = () => local.d["roxtra.settings"]["playtime.track"] === true;
+await local.set({ "roxtra.settings": { "notify.friends": true } });
+for (const [data, sender] of [[{ on: true }, roblox], [{ on: "yes" }, ownFrame]]) { assert.equal((await w.send("rx-playtime-record", data, sender)).ok, false); assert.equal(recording(), false); }
+for (const [on, sender] of [[true, ownFrame], [false, { ...ownFrame, frameId: 0 }]]) { assert.equal((await w.send("rx-playtime-record", { on }, sender)).ok, true); assert.equal(recording(), on); }
+assert.equal(local.d["roxtra.settings"]["notify.friends"], true, "the other settings stay");
 console.log("playtime-bg.test.mjs: all assertions passed");
