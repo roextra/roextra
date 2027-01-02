@@ -5,7 +5,7 @@ const INV = `https://inventory.roblox.com/v1/users/${THEM}/`, LONG = "A display 
 const SMALL = { success: true, value: 1_234_567, rap: 987_654 }, BIG = { success: true, value: 1_234_567_890, rap: 1_987_654_321 }, HUGE = { success: true, value: 987_654_321_098, rap: 987_654_321_098 }, SLOT = "[data-rx-slot='profile/rolimons']";
 const own = (...raps) => ({ data: raps.map((recentAveragePrice, i) => ({ userAssetId: i + 1, assetId: i + 1, name: `Item ${i}`, recentAveragePrice })), nextPageCursor: null });
 const CATEGORIES = ["Family", "Trading partners", "Old school friends", "Building team"].map((name, i) => ({ id: `c${i}`, name, color: "#3d7fd9" }));
-const NARROW = "<style>@media(max-width:767px){:has(>.stylistic-alts-username){line-height:15px}}</style></head>";
+const NARROW = "<style>@media(max-width:767px){:has(>.stylistic-alts-username){line-height:15px}}.icon{display:inline-block;width:16px;height:16px;background:currentColor}</style></head>";
 const LIGHT = "<style>body{background:#fff!important;color:#202227!important}.radius-circle{background:#e3e5e8!important}</style></head>";
 const drawnLikeRoblox = (html) => html.replace(/(<body[^>]*>)([\s\S]*)<script>([\s\S]*)<\/script><\/body>/, (_, body, page, script) => `${body}<script>setTimeout(() => { document.body.insertAdjacentHTML("afterbegin", ${JSON.stringify(page)}); ${script} }, 400)</script></body>`);
 const pageOf = ({ name, light, badge }) => drawnLikeRoblox(profilePage({ name, me: ME })
@@ -32,14 +32,15 @@ await run("worth", { "profile.limiteds": false, "tags.profile": false }, async (
     if (width !== 1280) { await p.setViewportSize({ width, height: 900 }); await p.reload(); }
     return p;
   };
-  const card = (p) => p.locator("a[data-rx=rolimons]"), words = async (p) => { await card(p).waitFor(); await p.waitForTimeout(300); return (await card(p).innerText()).replace(/\s*\n\s*/g, " | "); };
+  const line = (p) => p.locator("a[data-rx=rolimons]"), words = async (p) => { await line(p).waitFor(); await p.waitForTimeout(300); return [await line(p).locator(".icon-regular-robux").count() ? "icon" : "", (await line(p).innerText()).trim()].filter(Boolean).join(" "); };
   const place = (p) => p.evaluate(() => {
-    const box = (s) => document.querySelector(s).getBoundingClientRect(), c = box("a[data-rx=rolimons]");
+    const box = (s) => document.querySelector(s).getBoundingClientRect(), c = box("a[data-rx=rolimons]"), words = document.createRange(); words.selectNodeContents(document.querySelector("a[data-rx=rolimons]"));
     const covers = ["h1", ".stylistic-alts-username", "[data-rx=follows]", "#rx-tags", ".buttons-show-on-desktop", ".user-profile-header .radius-circle", ".avatar", ".avatar-status"]
       .filter((s) => [...document.querySelectorAll(s)].some((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top; }));
-    return { left: c.left - box("h1").left, above: c.top - box(".stylistic-alts-username").bottom, below: box("a.radius-circle").top - c.bottom, right: innerWidth - c.right, covers };
+    return { left: words.getBoundingClientRect().left - box("h1").left, high: c.height, above: c.top - box(".stylistic-alts-username").bottom, below: box("a.radius-circle").top - c.bottom, right: innerWidth - c.right, covers };
   });
-  const under = (s) => Math.abs(s.left) <= 1 && s.above >= 4 && s.below >= 4 && s.right >= 8 && !s.covers.length, directly = (s) => under(s) && s.above <= 10;
+  const under = (s) => Math.abs(s.left) <= 1 && s.high >= 24 && s.above >= 1 && s.below >= 8 && s.right >= 0 && !s.covers.length, directly = (s) => under(s) && s.above <= 4;
+  const fits = (p) => line(p).evaluate((e) => ({ cut: e.scrollWidth > e.clientWidth, how: getComputedStyle(e).textOverflow }));
   const moves = (p) => p.evaluate(() => window.moves), still = async (p) => (await moves(p)).length === 1;
   const header = (p) => p.evaluate(() => ["h1", "a.radius-circle"].map((s) => document.querySelector(s).getBoundingClientRect().top));
   const against = async (p) => {
@@ -49,30 +50,30 @@ await run("worth", { "profile.limiteds": false, "tags.profile": false }, async (
 
   await part("value", async () => {
     let go; wait = new Promise((r) => { go = r; }); const p = await open(SMALL); await p.locator("[data-rx=explore]").waitFor(); await p.waitForTimeout(600);
-    check("no answer yet: nothing stands there", !await card(p).isVisible()); go(); wait = null;
-    const t = await words(p); check("value big, RAP under it", t === "R$ 1,234,567 | Rolimons value · RAP R$ 987,654", t);
-    check("the whole card is a link to Rolimons in a new tab", await card(p).evaluate((a) => [a.href, a.target, a.rel, a.querySelectorAll("svg").length].join()) === `https://www.rolimons.com/player/${THEM},_blank,noopener noreferrer,1`);
+    check("no answer yet: nothing stands there", !await line(p).isVisible()); go(); wait = null;
+    const t = await words(p); check("value, then RAP, on one line", t === "icon 1,234,567 · RAP 987,654", t); check("the title says what it is", await line(p).getAttribute("title") === "Value and RAP from Rolimons. Opens Rolimons.");
+    check("the whole line is a link to Rolimons in a new tab", await line(p).evaluate((a) => [a.href, a.target, a.rel].join()) === `https://www.rolimons.com/player/${THEM},_blank,noopener noreferrer`);
     check("the answer moved nothing of Roblox's", await still(p), await moves(p)); await shot(p, "worth-value");
     for (const width of [1440, 1000, 767, 390, 1280]) { await p.setViewportSize({ width, height: 900 }); await p.waitForTimeout(300); const s = await place(p); check(`window made ${width} px wide: directly under the @username`, directly(s), s); }
-    await p.keyboard.press("Tab"); await card(p).focus(); await p.waitForTimeout(200);
-    const ring = await card(p).evaluate((a) => { const s = getComputedStyle(a), cut = []; for (let e = a.parentElement; e !== document.body; e = e.parentElement) if (getComputedStyle(e).overflow !== "visible") cut.push(e.className); return { style: s.outlineStyle, reach: parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset), cut }; });
-    check("the focus ring is whole", ring.style === "solid" && ring.reach === 4 && !ring.cut.length, ring); await shot(p, "worth-focus");
+    await p.keyboard.press("Tab"); await line(p).focus(); await p.waitForTimeout(200);
+    const ring = await line(p).evaluate((a) => { const s = getComputedStyle(a), cut = []; for (let e = a.parentElement; e !== document.body; e = e.parentElement) if (getComputedStyle(e).overflow !== "visible") cut.push(e.className); return { style: s.outlineStyle, reach: parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset), cut }; });
+    check("the focus ring is whole and stays off the @username", ring.style === "solid" && ring.reach === 2 && !ring.cut.length, ring); await shot(p, "worth-focus");
     const [tab] = await Promise.all([b.ctx.waitForEvent("page"), p.keyboard.press("Enter")]); await tab.waitForLoadState(); check("Enter opens Rolimons", tab.url() === `https://www.rolimons.com/player/${THEM}`, tab.url()); await tab.close();
   });
   for (const width of WIDTHS) await part(`${width} px`, async () => {
-    const wide = width >= 768, p = await open(SMALL, { width }); await words(p);
-    const s = await place(p); check(`${width} px: left edge of the name, directly under the @username, above the pills, on nothing`, directly(s), s);
+    const p = await open(SMALL, { width }); await words(p);
+    const s = await place(p); check(`${width} px: left edge of the name, directly under the @username, above the pills, on nothing`, directly(s), s); const whole = await fits(p); check(`${width} px: no number is cut`, !whole.cut, whole);
     check(`${width} px: nothing jumped from the first frame on`, await still(p), await moves(p)); await shot(p, `worth-${width}`);
-    const than = await against(p); check(`${width} px: the name stands where it does without the card, the pills ${wide ? "too" : "at most 17 px lower"}`, Math.abs(than.name) <= (wide ? 0 : 0.5) && than.pills <= (wide ? 0 : 17), than);
+    const than = await against(p); check(`${width} px: the name and the pills stand where they do without the line`, than.name === 0 && than.pills === 0, than);
   });
   await part("tags", async () => {
     await b.set({ "tags.profile": true });
     for (const width of WIDTHS) {
-      const wide = width >= 768, p = await open(SMALL, { width }); await p.locator("#rx-tags").getByRole("button", { name: "Category" }).waitFor(); await words(p);
+      const p = await open(SMALL, { width }); await p.locator("#rx-tags").getByRole("button", { name: "Category" }).waitFor(); await words(p);
       const s = await place(p); check(`${width} px, tags: under them, left edge of the name, above the pills, on nothing`, under(s), s);
       check(`${width} px, tags: nothing jumped from the first frame on`, await still(p), await moves(p)); await shot(p, `worth-tags-${width}`);
       const top = await p.evaluate(() => document.querySelector("h1").getBoundingClientRect().top - document.querySelector(".user-profile-header").getBoundingClientRect().top);
-      const than = await against(p); check(`${width} px, tags: the name stays clear of the picture above, the pills at most ${wide ? 14 : 49} px lower`, top >= 19.5 && than.name >= -1 && than.name <= (wide ? 0 : 17) && than.pills <= (wide ? 14 : 49), { top, ...than }); await p.close();
+      const than = await against(p); check(`${width} px, tags: the name stays clear of the picture above, the pills at most ${width < 768 ? 31 : 0} px lower`, top >= 19 && than.name >= -1 && than.name <= (width < 768 ? 15.5 : 0) && than.pills <= (width < 768 ? 31 : 0), { top, ...than }); await p.close();
     }
     await put(b, { [`roxtra.tags.cats@${ME}`]: { defs: CATEGORIES, assign: { [THEM]: CATEGORIES.map((c) => c.id) }, titles: {} } }); await b.set({ "profile.usernameColor": true });
     for (const width of WIDTHS) {
@@ -84,20 +85,22 @@ await run("worth", { "profile.limiteds": false, "tags.profile": false }, async (
   for (const width of [1280, 400]) await part(`long words ${width}`, async () => {
     const p = await open(HUGE, { name: LONG, width, light: true }); await words(p);
     const s = await place(p); check(`${width} px, light, long name: directly under the @username`, directly(s), s); check(`${width} px, long name: nothing jumped`, await still(p), await moves(p)); await shot(p, `worth-long-${width}`);
-    const small = await card(p).locator("span").evaluate((e) => ({ cut: e.scrollWidth > e.clientWidth, how: getComputedStyle(e).textOverflow })); check(`${width} px: words that do not fit end in …`, small.cut && small.how === "ellipsis", small);
+    const whole = await fits(p); check(`${width} px: both numbers stand there whole`, !whole.cut, whole);
+    await p.setViewportSize({ width: 320, height: 900 }); await p.waitForTimeout(300); const small = await fits(p); check("320 px: words that do not fit end in …", small.cut && small.how === "ellipsis" && directly(await place(p)), { ...small, ...await place(p) });
   });
   await part("RAP only", async () => {
-    let p = await open({ success: false }, { routes: { [`${INV}assets/collectibles*`]: own(1000, 2500) } }), t = await words(p); check("Rolimons doesn't know them: Roblox's RAP, never called value", t === "R$ 3,500 | RAP of 2 Limiteds", t); await shot(p, "worth-rap"); await p.close();
-    p = await open({ success: true, value: 0, rap: 700 }); t = await words(p); check("Rolimons knows only the RAP", t === "R$ 700 | RAP, no Rolimons value", t); check("RAP only: directly under the @username", directly(await place(p)), await place(p)); await p.close();
-    p = await open({ success: false }, { routes: { [`${INV}assets/collectibles*`]: own(null) } }); await p.waitForTimeout(1500); check("Limiteds without a price: no card, not R$ 0", !await card(p).isVisible()); await p.close();
+    let p = await open({ success: false }, { routes: { [`${INV}assets/collectibles*`]: own(1000, 2500) } }), t = await words(p); check("Rolimons doesn't know them: Roblox's RAP, never called value", t === "icon 3,500 RAP" && await line(p).getAttribute("title") === "RAP from Roblox. Opens Rolimons.", t); await shot(p, "worth-rap"); await p.close();
+    p = await open({ success: true, value: 0, rap: 700 }); t = await words(p); check("Rolimons knows only the RAP", t === "icon 700 RAP" && await line(p).getAttribute("title") === "RAP from Rolimons. Opens Rolimons.", t); check("RAP only: directly under the @username", directly(await place(p)), await place(p)); await p.close();
+    p = await open({ success: false }, { routes: { [`${INV}assets/collectibles*`]: (q) => q.url().includes("cursor=more") ? { status: 500 } : { json: { ...own(1000, 2500), nextPageCursor: "more" } } } }); t = await words(p); check("only a part of their Limiteds was counted: a + after the RAP", t === "icon 3,500+ RAP" && await line(p).getAttribute("title") === "RAP from Roblox. Opens Rolimons.", t); await p.close();
+    p = await open({ success: false }, { routes: { [`${INV}assets/collectibles*`]: own(null) } }); await p.waitForTimeout(1500); check("Limiteds without a price: no line, not 0", !await line(p).isVisible()); await p.close();
   });
-  for (const width of [1280, 400]) await part(`none ${width}`, async () => { const p = await open({ success: false }, { width, routes: { [`${INV}assets/collectibles*`]: own() } }), t = await words(p); check("no Limiteds", t === "R$ 0 | No Limiteds", t); check(`${width} px, no Limiteds: directly under the @username`, directly(await place(p)), await place(p)); await shot(p, `worth-none-${width}`); });
-  await part("private", async () => { const p = await open({ success: true, privacy_enabled: true, value: 5, rap: 5 }, { routes: { [`${INV}can-view-inventory`]: { canView: false } } }), t = await words(p); check("private", t === "Private | Their Limiteds are hidden", t); check("private: directly under the @username", directly(await place(p)), await place(p)); await shot(p, "worth-private"); });
-  for (const width of [1280, 400]) await part(`no answer ${width}`, async () => { const p = await open(null, { width, routes: { [`${INV}assets/collectibles*`]: () => ({ status: 500 }) } }); await p.waitForTimeout(3000); check(`${width} px, no answer at all: no card, and nothing moved`, !await card(p).isVisible() && await still(p), await moves(p)); });
+  for (const width of [1280, 400]) await part(`none ${width}`, async () => { const p = await open({ success: false }, { width, routes: { [`${INV}assets/collectibles*`]: own() } }), t = await words(p); check("no Limiteds: only these words, no icon and no 0", t === "No Limiteds", t); check(`${width} px, no Limiteds: directly under the @username`, directly(await place(p)), await place(p)); await shot(p, `worth-none-${width}`); });
+  await part("private", async () => { const p = await open({ success: true, privacy_enabled: true, value: 5, rap: 5 }, { routes: { [`${INV}can-view-inventory`]: { canView: false } } }), t = await words(p); check("private: only these words, no icon and no number", t === "Limiteds are private", t); check("private: directly under the @username", directly(await place(p)), await place(p)); await shot(p, "worth-private"); });
+  for (const width of [1280, 400]) await part(`no answer ${width}`, async () => { const p = await open(null, { width, routes: { [`${INV}assets/collectibles*`]: () => ({ status: 500 }) } }); await p.waitForTimeout(3000); check(`${width} px, no answer at all: no line, and nothing moved`, !await line(p).isVisible() && await still(p), await moves(p)); });
   await part("your own", async () => {
     const p = await open({ success: true, value: 9000, rap: 8000 }, { id: ME, routes: { [`https://users.roblox.com/v1/users/${ME}`]: { id: ME, name: "me", description: "" }, [`https://avatar.roblox.com/v1/users/${ME}/avatar`]: { assets: [], bodyColors: {} } } });
-    check("on your own profile too", (await words(p)).startsWith("R$ 9,000")); check("your own: directly under the @username", directly(await place(p)), await place(p)); const blur = () => card(p).evaluate((e) => getComputedStyle(e).filter); check("readable", await blur() === "none");
+    check("on your own profile too", (await words(p)).startsWith("icon 9,000")); check("your own: directly under the @username", directly(await place(p)), await place(p)); const blur = () => line(p).evaluate((e) => getComputedStyle(e).filter); check("readable", await blur() === "none");
     await b.set({ "streamer.preset": "streaming" }); await until(p, "streamer mode hides it", async () => await blur() !== "none"); check("streamer mode: your amount is hidden", true); await b.set({ "streamer.preset": "off" });
-    await b.set({ "profile.rolimons": false }); await until(p, "switched off", async () => await card(p).count() === 0); check("off: gone", await p.locator(SLOT).count() === 0);
+    await b.set({ "profile.rolimons": false }); await until(p, "switched off", async () => await line(p).count() === 0); check("off: gone", await p.locator(SLOT).count() === 0);
   });
 });

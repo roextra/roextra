@@ -1,36 +1,35 @@
 import { h, type Feature, type Start } from "../../core";
-import { many, number, robux } from "../../core/format";
+import { number } from "../../core/format";
 import { viewer } from "../../core/net";
 import { mask } from "../../ui";
-import { iExternal } from "../../ui/icons";
-import { COUNTS, enter, icon } from "./page.shared";
+import { COUNTS, enter } from "./page.shared";
 
-export const feature: Feature = { on: "profile.rolimons", pages: ["profile"], when: { near: COUNTS }, slot: { at: ".user-profile-header-info :has(>*>.stylistic-alts-username)", where: "last", height: 36 } };
+export const feature: Feature = { on: "profile.rolimons", pages: ["profile"], when: { near: COUNTS }, slot: { at: ".user-profile-header-info :has(>*>.stylistic-alts-username)", where: "last", height: 19 } };
 
-const CSS = `[data-rx-slot='profile/rolimons']{position:relative;width:0}
-[data-rx=rolimons]{position:absolute;top:6px;left:0;box-sizing:border-box;max-width:min(240px,calc(100vw - 150px));height:40px;padding:1px 10px 3px;border-radius:var(--rx-r2);background:var(--rx-surface-3);color:var(--rx-text-muted);font:400 12px/16px var(--rx-font);text-decoration:none;white-space:nowrap;transition:background-color var(--rx-dur-1) var(--rx-ease)}
-[data-rx=rolimons]:hover{background:var(--rx-press)}[data-rx=rolimons]:focus-visible{outline:2px solid var(--rx-focus);outline-offset:2px}[data-rx=rolimons][hidden]{display:none}
-[data-rx=rolimons]>*{display:block;overflow:hidden;text-overflow:ellipsis}[data-rx=rolimons]>b{padding-inline-end:22px;color:var(--rx-text-strong);font:700 16px/20px var(--rx-font)}[data-rx=rolimons]>svg{position:absolute;top:6px;right:8px;width:14px;height:14px}`;
+const CSS = `[data-rx=rolimons]{display:block;box-sizing:border-box;width:fit-content;max-width:calc(100% + 6px);height:24px;margin:2px 0 0 -6px;padding:2px 6px;border-radius:var(--rx-r1);overflow:hidden;color:var(--rx-text-muted);font:400 max(12px,.875em)/20px var(--rx-font);text-decoration:none;text-overflow:ellipsis;white-space:nowrap;transition:background-color var(--rx-dur-1) var(--rx-ease)}
+[data-rx=rolimons]:hover{background:var(--rx-hover)}[data-rx=rolimons]:active{background:var(--rx-press)}[data-rx=rolimons]:focus-visible{outline:2px solid var(--rx-focus);outline-offset:0}[data-rx=rolimons][hidden]{display:none}
+[data-rx=rolimons]>*{color:var(--rx-text-strong);font-weight:600}[data-rx=rolimons]>.icon{width:1.15em;height:1.15em;vertical-align:-.2em}`;
 
 export const start: Start = async (ctx) => {
   const uid = ctx.page.id, box = ctx.slot;
   if (!uid || !box) return;
-  const big = h("b"), small = h("span"), card = h("a", { "data-rx": "rolimons", target: "_blank", rel: "noopener noreferrer", hidden: true }, big, icon(iExternal), small);
-  box.append(card); ctx.style(CSS);
+  const line = h("a", { "data-rx": "rolimons", target: "_blank", rel: "noopener noreferrer", hidden: true });
+  box.append(line); ctx.style(CSS);
   await ctx.again(async () => {
     const { limitedsOf, rolimonsPlayer, rolimonsPlayerLink } = await import("../trades-money/public"), p = await rolimonsPlayer(uid);
-    let says: [string, string];
-    if (p?.value) says = [robux(p.value), `Rolimons value${p.rap ? ` · RAP ${robux(p.rap)}` : ""}`];
-    else if (p) says = [robux(p.rap), "RAP, no Rolimons value"];
+    let amount = "", words = " RAP", source = "RAP from Rolimons. ";
+    if (p?.value) [amount, words, source] = [number(p.value), p.rap ? ` · RAP ${number(p.rap)}` : "", "Value and RAP from Rolimons. "];
+    else if (p) amount = number(p.rap);
     else {
       const l = await limitedsOf(ctx, uid, { ask: true }), rap = l.rows.reduce((s, r) => s + (r.rap ?? 0), 0);
       if (l.rows.length && !rap) return;
-      says = l.private ? ["Private", "Their Limiteds are hidden"] : l.rows.length ? [robux(rap), l.complete ? `RAP of ${many(l.rows.length, "Limited")}` : `RAP of their first ${number(l.rows.length)} Limiteds`] : ["R$ 0", "No Limiteds"];
+      if (rap) [amount, source] = [`${number(rap)}${l.complete ? "" : "+"}`, "RAP from Roblox. "];
+      else [words, source] = [l.private ? "Limiteds are private" : "No Limiteds", ""];
     }
     if (ctx.signal.aborted) return;
-    [big.textContent, small.textContent] = says;
-    card.href = rolimonsPlayerLink(uid); card.title = "Open on Rolimons";
-    if (viewer() === uid) mask(card, "robux");
-    void enter(card, { from: "fade" });
+    line.replaceChildren(...amount ? [h("span", { class: "icon icon-regular-robux" }), " ", h("b", {}, amount)] : [], words);
+    line.href = rolimonsPlayerLink(uid); line.title = `${source}Opens Rolimons.`;
+    if (viewer() === uid) mask(line, "robux");
+    void enter(line, { from: "fade" });
   });
 };

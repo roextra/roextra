@@ -46,7 +46,7 @@ export default {
   "profileExtras.extras": { title: "Extra details in About", short: "See available join dates, last activity, age group and games you played together." },
   "profile.socialLinks": { title: "Social links", short: "Show a player’s YouTube, Twitch, X, Discord and other links under their bio." },
   "profile.followsYou": { title: "Follows you", short: "Tag players who follow you next to their @username." },
-  "profile.rolimons": { title: "What a player is worth", short: "Show the Rolimons value of their Limiteds in a card under the name." },
+  "profile.rolimons": { title: "What a player is worth", short: "Show the Rolimons value of their Limiteds in a line under the name." },
   "profile.limiteds": { title: "Limited items on profiles", short: "Add a collection breakdown at the bottom of a profile, including item counts and value." },
   "profile.friendsRow": { title: "Restore missing friend lists", short: "Show a Friends section on profiles where Roblox leaves it out." },
   "profile.sectionTabs": { title: "Profile sections in tabs", short: "Pick Collections, Favorites, Store, Games or Badges instead of scrolling past them all." },
