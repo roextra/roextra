@@ -190,7 +190,7 @@ export default {
     async before(s) { this.log = [[2, 95, "Jailbreak"], [6, 60, null], [9, 41, "Tower of Hell"], [1, 22, "DOORS"]].map(([i, ago, g]) => event(i, ago, g)); await s.store({ [mine("rx.nt.log")]: this.log }); await extension(s, "activity.html"); await s.wait(1500); },
     async play(s) { await s.wait(900); for (const [i, g] of [[0, "Jailbreak"], [3, "Tower of Hell"]]) { this.log.push(event(i, 0, g)); await s.store({ [mine("rx.nt.log")]: this.log }); await s.wait(1300); } } },
   "notify.items": { page: "/catalog/1365767/Valkyrie-Helm", css: "#chat-container{display:none!important}", answers: { "https://itemconfiguration.roblox.com/v1/items/price-floor?*": { priceFloor: 60 } },
-    async before(s) { const w = s.page.getByText("Watch this item", { exact: true }).first(); await s.set({ "notify.items": true }); await w.waitFor({ timeout: 25_000 }); await s.wait(3000); await s.frame(w, { wide: 760, at: [0.12, 0.62] }); },
+    async before(s) { const w = s.page.getByText("Watch this item", { exact: true }).first(); await s.set({ "notify.items": true }); await w.waitFor({ timeout: 25_000 }); await s.wait(3000); await s.frame(w, { wide: 620, at: [0.7, 0.5] }); },
     async play(s) { await s.wait(1000); await s.on(); await s.wait(900); const w = s.page.getByRole("switch", { name: "Watch this item" }).or(s.page.getByLabel("Watch this item")).first(); await s.click(w, 700); await s.wait(2000); } },
   "notify.quiet": { page: "/home", see: { x: 270, y: 0, width: 900, height: 400 }, wide: 760, settings: { "notify.friends": true }, async before(s) { await extension(s, "activity.html"); await s.wait(1200); }, play: offOn },
 

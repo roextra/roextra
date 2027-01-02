@@ -1,10 +1,10 @@
 import { h, type Child, type Ctx, type SettingId } from "../../core";
 import { dateTime, many, robux } from "../../core/format";
 import { person } from "../../core/lookups";
-import { button, mask, type IconPath } from "../../ui";
+import { button, icon, mask, type IconPath } from "../../ui";
 import { collapse, reorder, rollingNumber, swap } from "../../ui/flow.shared";
 import { textField } from "../../ui/forms.shared";
-import { iChart, iCheck, iClock, iPeople } from "../../ui/icons";
+import { iChart, iCheck, iClock, iLayers, iPeople, iPlay } from "../../ui/icons";
 import { statusOf, type Ask } from "./ask";
 import { shopOnly } from "./attributes";
 import { fact, factWaiting, iTag } from "./bits";
@@ -19,7 +19,7 @@ import { afterFee, currentPrice, floorStatus, gameHref, isLimitedItem, itemHref,
 export const CELLS = ["items.fee", "items.priceFloor", "items.saleTimer", "items.ownedPrice", "items.rapAfter", "items.friendsOwn", "items.friendsOwnSince", "items.soldIn", "items.owned", "items.bundles", "items.bundleIds"] as const satisfies readonly SettingId[];
 export const SELL_CSS = `
 .facts>*,.more>*{min-width:0}.more{display:grid}.more>:not(.facts){padding:12px 0}
-.sell{display:flex;flex-wrap:wrap;align-items:end;gap:8px 24px}.sell>.k-fd{width:160px}.sell>p{min-height:32px;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}.sell b{color:var(--rx-text-strong)}`;
+.sell{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 14px}.sell>.k-ic{color:var(--rx-text-muted)}.sell>.k-fd{max-width:160px}.sell>p{grid-column:2;min-height:32px;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}.sell b{color:var(--rx-text-strong)}`;
 export type Need = { ctx: Ctx; ask: Ask; item: ItemRef; d: ItemDetails; me: number | null; signal: AbortSignal };
 const KEPT = 600_000;
 
@@ -34,7 +34,7 @@ async function gamesOf(ask: Ask, d: ItemDetails) {
   if (!ids.length && d.collectibleItemId) ids = await placesOf(ask, d.collectibleItemId);
   return ids.length ? ask(`https://games.roblox.com/v1/games?universeIds=${ids.join(",")}`, { parse: (x) => parseGames(x, ids), maxAge: KEPT }) : [];
 }
-const links = (title: string, all: HTMLElement[]): HTMLElement => h("div", null, h("div", { class: "small muted" }, title), h("div", { class: "links" }, all));
+const links = (path: IconPath, title: string, all: HTMLElement[]): HTMLElement => fact(path, title, null, h("div", { class: "links" }, all));
 const link = (label: string, href: string, title = label): HTMLElement => { const b = button({ label, href, size: "s" }).el; b.title = title; return b; };
 
 export function cells({ ctx, ask, item, d, me, signal }: Need, onEmpty: () => void): Child {
@@ -72,7 +72,7 @@ export function cells({ ctx, ask, item, d, me, signal }: Need, onEmpty: () => vo
   const query = me && ctx.get("items.priceFloor") ? priceFloorQuery(d, bundle) : null;
   if (query) lateFact(iTag, "Price floor", () => ask(`https://itemconfiguration.roblox.com/v1/items/price-floor?${query}`, { parse: parseFloor, private: true, maxAge: KEPT }), (floor) => {
     const price = currentPrice(d), s = price === null ? null : floorStatus(price, floor);
-    return fact(iTag, "Price floor", robux(floor), !s ? "the lowest price Roblox lets creators set" : s.status === "at" ? h("span", { class: "pos" }, "This costs exactly that") : `${robux(s.diff)} ${s.status} the floor`, "Roblox's lowest price for this kind of item");
+    return fact(iTag, "Price floor", robux(floor), !s ? "The lowest price Roblox lets creators set" : s.status === "at" ? h("span", { class: "pos" }, "This costs exactly that") : `${robux(s.diff)} ${s.status} the floor`, "Roblox's lowest price for this kind of item");
   });
   const timer = ctx.get("items.saleTimer") ? saleTimer(d) : null;
   if (timer) {
@@ -126,13 +126,13 @@ export function cells({ ctx, ask, item, d, me, signal }: Need, onEmpty: () => vo
       if (r) { roll.set({ value: r.receive }); if (!sum.contains(roll.el)) sum.replaceChildren(roll.el); } else sum.textContent = "?";
       fee.textContent = r ? `${after} of ${robux(r.fee)}` : after;
     };
-    const field = textField({ label: "Sell at", size: "s", type: "number", placeholder: resale ? "Lowest resale" : "Your price", onInput: draw }), el = h("div", { class: "sell" }, field.el, h("p", null, low, h("span", null, "You receive ", sum), fee));
+    const field = textField({ label: "Sell at", size: "s", type: "number", placeholder: resale ? "Lowest resale" : "Your price", onInput: draw }), el = h("div", { class: "sell" }, icon(iTag, 22), field.el, h("p", null, low, h("span", null, "You receive ", sum), fee));
     follow(() => { low.textContent = resale && !lowSaid() ? `Lowest resale: ${robux(resale)}` : ""; low.hidden = !low.textContent; });
     draw("");
     all.append(el); parts.add(el);
   }
-  if (ctx.get("items.soldIn")) lateList(() => gamesOf(ask, d), (games) => links("Also sold in these games", games.map((g) => link(g.name, gameHref(g.placeId, g.name)))));
-  if (!bundle && ctx.get("items.bundles")) lateList(() => bundlesOf(ask, item.id), (bundles) => links(`Comes in ${many(bundles.length, "bundle")}`, bundles.map((b) => {
+  if (ctx.get("items.soldIn")) lateList(() => gamesOf(ask, d), (games) => links(iPlay, "Also sold in these games", games.map((g) => link(g.name, gameHref(g.placeId, g.name)))));
+  if (!bundle && ctx.get("items.bundles")) lateList(() => bundlesOf(ask, item.id), (bundles) => links(iLayers, `Comes in ${many(bundles.length, "bundle")}`, bundles.map((b) => {
     const cost = b.price === null ? "" : ` · ${b.price ? robux(b.price) : "Free"}`;
     return link(b.name + cost, itemHref({ type: "Bundle", id: b.id }, b.name), `${b.name}: ${many(b.count, "item")}${cost}`);
   })));
