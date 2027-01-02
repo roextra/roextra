@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 import { load } from "../kit.mjs";
-const { SETTINGS } = await load("core/settings/registry.ts"), { SECTIONS, HIGHLIGHTS, addressOf } = await load("features/settings-ui/sections.ts"), { build } = await load("features/settings-ui/words.ts");
+const { SETTINGS } = await load("core/settings/registry.ts"), { SECTIONS, HIGHLIGHTS, addressOf } = await load("features/settings-ui/sections.ts"), { build, clipFiles } = await load("features/settings-ui/words.ts");
 const by = new Map(SETTINGS.map((s) => [s.id, s])), groups = SECTIONS.flatMap((section) => section.groups.map((group) => ({ section, group, ids: group.ids.split(" ").filter(Boolean) }))), placed = groups.flatMap((g) => g.ids);
-const src = new URL("../../src/features/", import.meta.url), clips = fs.readdirSync(new URL("settings-ui/clips/", src)).filter((f) => f.endsWith(".webm")).map((f) => f.replace(/\.webm$/, ""));
+const src = new URL("../../src/features/", import.meta.url), files = fs.readdirSync(new URL("settings-ui/clips/", src)), clips = [...clipFiles(files).keys()];
 
 test("every setting stands in one group; what hangs on another one comes with it", () => {
   assert.deepEqual(placed.filter((id, i) => placed.indexOf(id) !== i), [], "twice");
@@ -38,8 +38,13 @@ test("every clip belongs to a setting, and every setting shows one: its own, or 
   assert.deepEqual(clips.filter((id) => !by.has(id)), []);
   const shows = (s) => clips.includes(s.id) || (!!s.parent && shows(by.get(s.parent)));
   assert.deepEqual(SETTINGS.filter((s) => !shows(s)).map((s) => s.id).sort(), [...UNSEEN].sort());
-  const { settings } = build(clips);
+  const { settings } = build(files);
   assert.deepEqual(settings.filter((o) => o.clip).map((o) => o.id).sort(), [...clips].sort());
+});
+test("a setting has a film or both pictures, never half a pair and never both kinds", () => {
+  const ends = (end) => files.filter((f) => f.endsWith(end)).map((f) => f.slice(0, -end.length)), films = ends(".webm"), before = ends(".off.avif"), after = ends(".on.avif");
+  assert.deepEqual(before, after);
+  assert.deepEqual(films.filter((id) => after.includes(id)), []);
 });
 test("a section's or a group's name finds what stands there", () => {
   const { more } = build();

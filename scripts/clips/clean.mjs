@@ -1,6 +1,3 @@
-// Turns captured pages (one .har per page, saved while signed in) into pages the studio can use: node scripts/clips/clean.mjs <folder with .har files>
-// Kept: the html with every trace of the account replaced by Milo, Roblox's switches (which design a page gets), and its public files. Nothing else:
-// answers about people, money, chats or games played are never kept, answers.mjs makes them up. Both folders stay outside the repo.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -18,13 +15,13 @@ for (const f of fs.readdirSync(from).filter((x) => x.endsWith(".har"))) {
   let files = 0;
   for (const { request: q, response: r } of log.entries) {
     const u = new URL(q.url);
-    if (r.status !== 200) continue;
+    if (r.status !== 200 || !r.content.text) continue;
     if (/product-experimentation-platform/.test(u.pathname) && q.method !== "OPTIONS") {
       const d = JSON.parse(text(r.content));
       for (const [k, v] of Object.entries(d.layers ?? (u.pathname.match(/layers\/([^/]+)\//) ? { [u.pathname.match(/layers\/([^/]+)\//)[1]]: d } : {}))) switches.layers[k] = { ...v, ...(v && "primaryUnitValue" in v ? { primaryUnitValue: ME.id } : {}) };
     } else if (/\/guac-v2\/v1\/bundles\//.test(u.pathname) && q.method === "GET") switches.bundles[u.pathname.split("/").pop()] = JSON.parse(text(r.content));
     else if (PLAIN.test(q.url) && q.method === "GET") switches.plain[u.origin + u.pathname] = JSON.parse(text(r.content));
-    else if (/\/user-settings\/settings-and-options/.test(u.pathname) && q.method === "GET") // which choices Roblox's settings offer; what the account chose is not kept
+    else if (/\/user-settings\/settings-and-options/.test(u.pathname) && q.method === "GET")
       switches.plain[u.origin + u.pathname] = Object.fromEntries(Object.entries(JSON.parse(text(r.content))).map(([k, v]) => [k, { ...v, currentValue: v.options?.[0]?.option?.optionValue ?? null }]));
     else if (q.method === "GET" && /(^|\.)rbxcdn\.com$|^cdn\.foundation|foundation/.test(u.hostname) && r.content.text) {
       const file = at("net", sha(q.url));
@@ -34,13 +31,10 @@ for (const f of fs.readdirSync(from).filter((x) => x.endsWith(".har"))) {
   if (!docs[0]) { console.log(name, "has no page"); continue; }
   pages.push([name, text(docs[0].response.content).toString("utf8"), files]);
 }
-// who was signed in: most pages say it in a tag, the avatar page only inside its data
 const tag = pages.map(([, html]) => /<meta name="user-data"[^>]*>/.exec(html)?.[0]).find(Boolean) ?? "", was = (k) => (new RegExp(`data-${k}=("[^"]*"|'[^']*'|[^>\\s]*)`, "i").exec(tag)?.[1] ?? "").replace(/^["']|["']$/g, "");
 const id = was("userid"), user = was("name"), shown = was("displayName"), plain = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 if (!/^\d+$/.test(id) || !user || !shown) throw new Error("No page of a signed-in account");
 const word = (t) => new RegExp(`(?<![\\w])${plain(t)}(?![\\w])`, "gi");
-/** The display name is an everyday word: only where it stands alone between quotes or tags, or before Roblox's own page title. */
-/** The newer pages send the balance as a row of their own: `robuxStream` names it. */
 const poor = (t) => { const row = /robuxStream\\*":\\*"\$@([0-9a-f]+)/.exec(t)?.[1]; return row ? t.replace(new RegExp(`(["n]${row}:)\\d+`, "g"), (_, a) => `${a}12480`) : t; };
 const mask = (t) => t.replaceAll(id, String(ME.id)).replace(word(user), ME.name).replace(new RegExp(`(["'>]\\s*)${plain(shown)}(?=\\s*(?:\\\\?["']|<|- Roblox))`, "gi"), `$1${ME.display}`);
 for (const [name, was, files] of pages) {

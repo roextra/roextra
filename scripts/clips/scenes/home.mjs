@@ -98,7 +98,7 @@ export default fresh({
   }, async play(s) { await s.click(s.page.getByRole("button", { name: "Who can join me" }), 800); await s.wait(900); await s.click(s.page.getByRole("menuitemcheckbox", { name: "Friends", exact: true }), 600); await s.wait(1900); } },
   "home.customizeButton": { page: "/home", ...part(0, 0, 1080), off: false, before: loaded, async play(s) { await s.click("#rx-hl-btn", 900); await s.wait(2400); } },
   // a very wide screen (3440 x 2150), so the whole page is the clip and the label is drawn for it
-  "home.width": { page: "/home", see: { x: 0, y: 0, width: 1440, height: 900 }, wide: 1440, off: false, pointer: false, async before(s) {
+  "home.width": { page: "/home", see: { x: 0, y: 0, width: 1440, height: 900 }, wide: 1440, off: false, ownWindow: true, pointer: false, async before(s) {
     await (await s.ctx.newCDPSession(s.page)).send("Emulation.setDeviceMetricsOverride", { width: 3440, height: 2150, deviceScaleFactor: 1, mobile: false });
     await loaded(s); await s.page.evaluate(() => { document.querySelector('[popover="manual"] #l').style.zoom = 3.4; });
     await big(s, "Roblox's own", false);

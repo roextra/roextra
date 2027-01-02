@@ -1,16 +1,3 @@
-// Films the built extension on Roblox's real pages, signed in as a made-up player (people.mjs). The browser itself reaches nothing: every
-// request is answered here. Kept pages (clean.mjs) and downloads live outside the repo, in RX_CLIPS.
-// A scene (scenes/<name>.mjs exports { "setting.id": scene }):
-//   page      the address, "/home"                       settings  stored before the page opens, { "a.b": true }
-//   answers   { "https://host/path*": JSON or ({ url, method, body }) => JSON }, asked before answers.mjs
-//   store     other things in chrome.storage.local       css       extra styles for the page
-//   see       what the clip shows: a selector, or { x, y, width, height } in page pixels; widened to 16:10
-//   wide      how many page pixels wide (default: `see` and 28 around it). Small is good: 640 to 900 reads well
-//   at        where `see` sits in the picture: [0.5, 0.5] is the middle, [0, 0.5] left and in the middle
-//   spot      the part everybody should look at: a selector; the rest gets darker
-//   off       false: the setting is not switched during the clip (it has "Off" and "On" in it otherwise)
-//   before    async (s) => {}: open menus, scroll, wait for pictures. Not filmed
-//   play      async (s) => {}: filmed. 3 to 7 seconds
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -26,12 +13,10 @@ const at = (...p) => path.join(HOME, ...p), sha = (s) => createHash("sha1").upda
 const cors = { "access-control-allow-origin": "https://www.roblox.com", "access-control-allow-credentials": "true", "access-control-allow-headers": "*,content-type,x-csrf-token,authorization", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE", "access-control-expose-headers": "x-csrf-token" };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// ── downloads: what anybody can see without an account, each address once ──
 fs.mkdirSync(at("net"), { recursive: true });
 let busy = 0;
 const queue = [], turn = async () => { if (busy >= 6) await new Promise((r) => queue.push(r)); busy++; }, done = () => { busy--; queue.shift()?.(); };
 let csrf = "";
-/** { status, type, body } of a public address, from the folder or the network. Without cookies. */
 export async function download(url, body) {
   const file = at("net", sha(url + (body ?? "")));
   if (fs.existsSync(file)) { const [status, type] = fs.readFileSync(`${file}.txt`, "utf8").split("\n"); return { status: Number(status), type, body: fs.readFileSync(file) }; }
@@ -48,8 +33,7 @@ export async function download(url, body) {
   } finally { done(); }
 }
 
-// ── seats: at most this many browsers film on one computer at the same time, or every clip stutters ──
-const SEATS = Number(process.env.RX_SEATS ?? 3);
+const SEATS = Number(process.env.RX_SEATS ?? 2);
 async function seat() {
   for (;;) {
     for (let i = 0; i < SEATS; i++) {
@@ -62,7 +46,6 @@ async function seat() {
   }
 }
 
-// ── the pointer and the small "Off" / "On" label, on top of everything, never in the way ──
 const overlay = () => {
   if (window !== top) return;
   if (location.hostname === "www.roblox.com") localStorage.setItem("theme", JSON.stringify({ version: 0, data: [[90000000001, 1]] }));
@@ -76,10 +59,10 @@ const overlay = () => {
     const c = box.querySelector("#c"), l = box.querySelector("#l"), spot = box.querySelector("#s");
     const raise = () => { try { box.hidePopover(); } catch {} try { box.showPopover(); } catch {} };
     raise();
-    // a window that opens later would cover the pointer
     new MutationObserver((m) => { if (m.some((x) => x.target !== box && !box.contains(x.target))) raise(); }).observe(document, { subtree: true, attributes: true, attributeFilter: ["open"] });
     window.__clip = {
-      raise, at: (x, y) => { c.style.translate = `${x - 5}px ${y - 2}px`; }, down: (on) => { c.style.scale = on ? ".86" : "1"; },
+      raise, at: (x, y) => { c.style.translate = `${x - 5}px ${y - 2}px`; },
+      glide: (a, b, ms) => { const to = `${b.x - 5}px ${b.y - 2}px`; c.style.translate = to; c.animate([{ translate: `${a.x - 5}px ${a.y - 2}px` }, { translate: to }], { duration: ms, easing: "cubic-bezier(.65,0,.35,1)" }); }, down: (on) => { c.style.scale = on ? ".86" : "1"; },
       spot: (r) => { if (r) Object.assign(spot.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.width}px`, height: `${r.height}px` }); spot.style.opacity = r ? "1" : "0"; },
       label: (text, on, x, y) => { l.textContent = text || l.textContent; l.style.opacity = text ? "1" : "0"; l.style.background = on ? "#fff" : "#2b2d31"; l.style.color = on ? "#121215" : "#d5d7dd"; l.style.left = `${x}px`; l.style.top = `${y}px`; },
     };
@@ -87,18 +70,22 @@ const overlay = () => {
   make(); document.addEventListener("DOMContentLoaded", make);
 };
 
-/** "2160x1350" of a JPEG. */
 const sizeOf = (b) => { for (let i = 2; b[i] === 0xff; i += 2 + b.readUInt16BE(i + 2)) if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc2) return `${b.readUInt16BE(i + 7)}x${b.readUInt16BE(i + 5)}`; };
-/** One browser for many clips. `answers`: { "url glob": JSON or (q) => JSON } before all others. */
+const WIDTH = 1600;
+const keptPage = (name, url) => { const html = fs.readFileSync(at("pages", `${name}.html`), "utf8"), who = /\/users\/(\d+)\/profile/.exec(url)?.[1]; return who ? html.replace(/data-profile-id="\d+"/, `data-profile-id="${who}"`).replace(/\/users\/\d+\/profile/g, `/users/${who}/profile`) : html; };
+class NeedsFilm extends Error {}
+export class PageScrolled extends Error {}
+const WINDOW_GUARD_NOTE = ".k-ask[role=alert]{display:none!important}";
 export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars = false } = {}) {
-  os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); // what we start gets it too. Behind the programs in use, but not "idle": that starves on a busy computer, and pages stop loading
+  os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
   const leave = await seat(), ctx = await launchTempContext("rx-clips-", { channel: "chromium", headless: true, ...(bars && { ignoreDefaultArgs: ["--hide-scrollbars"] }), viewport: null, colorScheme: "dark", locale: "en-US", timezoneId: "America/New_York",
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, "--host-resolver-rules=MAP * ~NOTFOUND", `--window-size=${width + 16},${height + 95}`, `--force-device-scale-factor=${scale}`, ...(bars ? [] : ["--hide-scrollbars"]), "--font-render-hinting=none", "--force-color-profile=srgb"] });
   const worker = ctx.serviceWorkers()[0] ?? await ctx.waitForEvent("serviceworker", { timeout: 25_000 }), missing = new Map();
   await worker.evaluate(async () => { for (let i = 0; i < 100 && !(await chrome.storage.local.get("roxtra.settingsMigrated"))["roxtra.settingsMigrated"]; i++) await new Promise((r) => setTimeout(r, 50)); });
   const store = (patch) => worker.evaluate((p) => chrome.storage.local.set(p), patch);
   const set = (patch) => worker.evaluate(async (p) => { const k = "roxtra.settings", g = await chrome.storage.local.get(k); await chrome.storage.local.set({ [k]: { ...g[k], ...p } }); }, patch);
-  let own = [];
+  let own = [], filmingPair = false;
+  const sameGamePicture = (url, a) => filmingPair && /\/games\/\d+\/media/.test(url) && a?.data ? { ...a, data: a.data.filter((m, i, all) => m.assetType !== "Image" || i === all.findIndex((x) => x.assetType === "Image")) } : a;
   await ctx.addInitScript(overlay);
   await ctx.route(/^https?:/, async (route) => {
     const q = route.request(), url = q.url(), method = q.method(), body = q.postData() ?? undefined;
@@ -107,12 +94,12 @@ export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers: cors }).catch(() => {});
     try {
       const mine = own.find(([re]) => re.test(url));
-      if (mine) { const a = typeof mine[1] === "function" ? await mine[1]({ url, method, body }) : mine[1]; if (a !== undefined) return json(a); }
-      if (q.resourceType() === "document") { const name = pageOf(new URL(url)); if (!name) { missing.set(`page ${url}`, 1); return route.abort().catch(() => {}); } return route.fulfill({ contentType: "text/html; charset=utf-8", body: fs.readFileSync(at("pages", `${name}.html`), "utf8") }).catch(() => {}); }
+      if (mine) { const a = typeof mine[1] === "function" ? await mine[1]({ url, method, body }) : mine[1]; if (a !== undefined) return json(sameGamePicture(url, a)); }
+      if (q.resourceType() === "document") { const name = pageOf(new URL(url)); if (!name) { missing.set(`page ${url}`, 1); return route.abort().catch(() => {}); } return route.fulfill({ contentType: "text/html; charset=utf-8", body: keptPage(name, url) }).catch(() => {}); }
       const face = /^https:\/\/tr\.rbxcdn\.com\/clips\/(\d+)-(head|body)\.png/.exec(url);
       if (face) return file({ status: 200, type: "image/png", body: fs.readFileSync(at("people", `${face[1]}-${face[2]}.png`)) });
       const a = await answer({ url, method, body, download });
-      if (a !== undefined) return json(a);
+      if (a !== undefined) return json(sameGamePicture(url, a));
       if (/^https:\/\/[\w.-]+\.(rbxcdn|roblox)\.com\/.*\.(js|css|png|svg|webp|jpe?g|gif|woff2?|json)(\?|$)/.test(url) || /^https:\/\/([\w-]+\.)?rbxcdn\.com\//.test(url)) return file(await download(url));
     } catch (e) { missing.set(`${method} ${url} ${e}`, 1); return route.abort().catch(() => {}); }
     missing.set(`${method} ${url}${body ? ` ${body.slice(0, 160)}` : ""}`, 1);
@@ -120,9 +107,9 @@ export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars
   });
   const toRegex = (glob) => new RegExp("^" + glob.replace(/[.+^${}()|[\]\\?]/g, "\\$&").replace(/\*/g, ".*") + "$");
 
-  /** Opens the page of a scene, signed in as Milo. */
   async function open(scene) {
     own = Object.entries(scene.answers ?? {}).map(([g, a]) => [toRegex(g), a]);
+    await worker.evaluate(() => chrome.storage.local.remove("roxtra.settings"));
     if (scene.store) await store(scene.store);
     if (scene.settings) await set(scene.settings);
     const page = await ctx.newPage();
@@ -132,15 +119,31 @@ export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars
     return page;
   }
 
-  /** Films one scene into `out` (webm). Gives { file, seconds, size, box }. */
-  async function film(id, scene, out) {
-    const page = await open(scene), cdp = await ctx.newCDPSession(page), dir = fs.mkdtempSync(at("film-")), frames = [];
-    let pos = { x: width / 2, y: height * 0.75 }, box = null;
-    const loc = (t) => typeof t === "string" ? page.locator(t).first() : t;
-    const show = (text, on) => page.evaluate(([t, o, x, y]) => window.__clip?.label(t, o, x, y), [text, on, box.x + 14, box.y + box.height - 42]);
+  const overlayCalls = (page) => (name, ...args) => page.evaluate(([n, a]) => window.__clip?.[n](...a), [name, args]);
+
+  async function shoot(id, scene, out, mode) {
+    const asPair = mode === "pair", whole = mode === "whole";
+    filmingPair = asPair;
+    const page = await open(scene), cdp = await ctx.newCDPSession(page), dir = fs.mkdtempSync(at("film-")), frames = [], clip = overlayCalls(page);
+    let pos = { x: width / 2, y: height * 0.75 }, box = null, playing = false, before = null;
+    const loc = (t) => typeof t === "string" ? page.locator(t).first() : t, zoom = () => WIDTH / scale / box.width;
+    const scrolled = () => page.evaluate(() => ({ x: scrollX, y: scrollY }));
+    const inDocument = async () => { const by = await scrolled(); return { ...box, x: box.x + by.x, y: box.y + by.y }; };
+    const picture = async (name) => { const file = path.join(dir, `${name}.png`); fs.writeFileSync(file, Buffer.from((await cdp.send("Page.captureScreenshot", { format: "png", clip: { ...await inDocument(), scale: zoom() } })).data, "base64")); return file; };
+    const settled = async (name, from, longest) => {
+      let last = null;
+      for (const end = Date.now() + longest; Date.now() < end; await wait(400)) {
+        const file = await picture(name), now = fs.readFileSync(file);
+        if (last?.equals(now) && !(from && fs.readFileSync(from).equals(now))) break;
+        last = now;
+      }
+      return path.join(dir, `${name}.png`);
+    };
+    const show = async (text, on) => { if (!asPair) await clip("label", text, on, box.x + 14, box.y + box.height - 42); };
+    const pointerUsed = () => { if (asPair && playing) throw new NeedsFilm(); };
+    const change = async (patch) => { if (asPair && playing) before ??= await settled("off", null, 3000); await set(patch); };
     const s = {
-      page, ctx, worker, id, set, store, wait,
-      /** The part of the page the clip shows: an element or { x, y, width, height }, as 16:10. */
+      page, ctx, worker, id, set: change, store, wait,
       async frame(target, { pad = 28, wide = scene.wide, at: [ax, ay] = scene.at ?? [0.5, 0.5] } = {}) {
         const el = typeof target === "string" || target?.boundingBox ? loc(target) : null;
         if (el) await el.scrollIntoViewIfNeeded();
@@ -150,55 +153,75 @@ export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars
         const put = (from, size, all, part, k) => Math.max(0, Math.min(all - size, from - pad + (part + 2 * pad - size) * k));
         return box = { x: put(b.x, w, width, b.width, ax), y: put(b.y, h, height, b.height, ay), width: w, height: h };
       },
-      /** Everything but this gets darker. Nothing: light again. */
-      async spot(target, pad = 10) { const b = target && await loc(target).boundingBox(); await page.evaluate((r) => window.__clip?.spot(r), b ? { x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad } : null); },
+      async spot(target, pad = 10) { if (asPair && playing) return; const b = target && await loc(target).boundingBox(); await clip("spot", b ? { x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad } : null); },
       async move(target, ms = 550, dx = 0.5, dy = 0.5) {
+        pointerUsed();
         const b = target.x === undefined || target.boundingBox ? await loc(target).boundingBox() : null, to = b ? { x: b.x + b.width * dx, y: b.y + b.height * dy } : target, from = pos, t0 = performance.now();
-        for (let k = 0; k < 1;) { k = Math.min(1, (performance.now() - t0) / ms); const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; pos = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }; await Promise.all([page.mouse.move(pos.x, pos.y), page.evaluate(([x, y]) => window.__clip?.at(x, y), [pos.x, pos.y])]); }
+        await clip("glide", from, to, ms);
+        for (let k = 0; k < 1;) { k = Math.min(1, (performance.now() - t0) / ms); const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; pos = { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e }; await page.mouse.move(pos.x, pos.y); await wait(8); }
       },
-      async press(button = "left") { await page.evaluate(() => window.__clip?.down(true)); await page.mouse.down({ button }); await wait(90); await page.mouse.up({ button }); await page.evaluate(() => window.__clip?.down(false)); },
+      async press(button = "left") { pointerUsed(); await clip("down", true); await page.mouse.down({ button }); await wait(90); await page.mouse.up({ button }); await clip("down", false); },
       async click(target, ms) { await s.move(target, ms); await wait(120); await s.press(); },
-      async type(text, each = 70) { for (const c of text) { await page.keyboard.type(c); await wait(each); } },
-      async scroll(dy, ms = 700) { const t0 = performance.now(); let gone = 0; for (let k = 0; k < 1;) { k = Math.min(1, (performance.now() - t0) / ms); const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, to = Math.round(dy * e); if (to !== gone) await page.mouse.wheel(0, to - gone); gone = to; await wait(12); } },
-      /** The setting off, or on, with the label that says so. */
-      async off(patch = { [id]: false }) { await set(patch); await show("Off", false); },
-      async on(patch = { [id]: true }) { await set(patch); await show("On", true); },
+      async type(text, each = 70) { pointerUsed(); for (const c of text) { await page.keyboard.type(c); await wait(each); } },
+      async scroll(dy, ms = 700) { pointerUsed(); const t0 = performance.now(); let gone = 0; for (let k = 0; k < 1;) { k = Math.min(1, (performance.now() - t0) / ms); const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2, to = Math.round(dy * e); if (to !== gone) await page.mouse.wheel(0, to - gone); gone = to; await wait(8); } },
+      async off(patch = { [id]: false }) { await change(patch); await show("Off", false); },
+      async on(patch = { [id]: true }) { await change(patch); await show("On", true); },
       label: show,
     };
+    const everythingDrawn = () => page.evaluate(() => new Promise((go) => requestAnimationFrame(() => setTimeout(() => { window.__clip?.raise(); go(); }, 400)))).catch(() => {});
+    const quiet = setInterval(() => page.locator("dialog").evaluateAll((all, css) => { for (const d of all) { const root = d.getRootNode(); if (!root.querySelector("#clip-quiet")) (root.head ?? root).append(Object.assign(document.createElement("style"), { id: "clip-quiet", textContent: css })); } }, WINDOW_GUARD_NOTE).catch(() => {}), 60);
     try {
       if (scene.before) await scene.before(s);
       if (!box) await s.frame(scene.see ?? "body");
       if (scene.spot) await s.spot(scene.spot);
       if (scene.play.length && scene.off !== false) await s.off(scene.offPatch ?? { [id]: false });
       await wait(scene.settle ?? 700);
+      if (asPair) pos = { x: box.x > 8 ? 2 : box.x + 2, y: height - 2 };
       await page.mouse.move(pos.x, pos.y);
-      if (scene.pointer !== false) { pos = { x: box.x + box.width * 0.82, y: box.y + box.height * 0.86 }; await page.mouse.move(pos.x, pos.y); await page.evaluate(([x, y]) => { window.__clip.raise(); window.__clip.at(x, y); }, [pos.x, pos.y]); }
+      await settled("ready", null, 4000);
+      if (scene.pointer !== false && !asPair) { pos = { x: box.x + box.width * 0.82, y: box.y + box.height * 0.86 }; await page.mouse.move(pos.x, pos.y); await clip("raise"); await clip("at", pos.x, pos.y); }
+      const sharp = whole ? Math.min(2, Math.max(scale, 1280 / box.width)) : scale, started = await scrolled();
+      if (!asPair && !scene.ownWindow) { const { x, y } = await inDocument(); await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: sharp, mobile: false, ...(!whole && { viewport: { x: x * scale, y: y * scale, width: box.width, height: box.height, scale: zoom() } }) }); await wait(150); }
+      playing = true;
+      if (asPair) {
+        await scene.play(s);
+        await everythingDrawn();
+        await wait(scene.hold ?? 900);
+        if (!before) throw new NeedsFilm();
+        const after = await settled("on", before, 9000);
+        if (fs.readFileSync(before).equals(fs.readFileSync(after))) throw new Error(`${id}: before and after look the same`);
+        const files = [[before, "off"], [after, "on"]].map(([from, side]) => { const to = `${out}.${side}.png`; fs.copyFileSync(from, to); return to; });
+        return { files, box };
+      }
       cdp.on("Page.screencastFrame", (f) => { frames.push({ t: f.metadata.timestamp, data: Buffer.from(f.data, "base64") }); cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {}); });
-      // a frame comes only when something moves, and on a busy computer the last one can be missed: the clip would say "On" and show "Off"
       await page.evaluate(() => { const dot = document.createElement("i"); let n = 0; dot.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;z-index:2147483647;pointer-events:none"; document.documentElement.append(dot); setInterval(() => { dot.style.background = ++n % 2 ? "#0001" : "#0002"; }, 120); });
       const start = Date.now() / 1000;
-      await cdp.send("Page.startScreencast", { format: "jpeg", quality: 92, maxWidth: Math.ceil(width * scale), maxHeight: Math.ceil(height * scale), everyNthFrame: 1 });
+      await cdp.send("Page.startScreencast", { format: "jpeg", quality: 95, maxWidth: 4000, maxHeight: 3000, everyNthFrame: 1 });
       await scene.play(s);
-      await page.evaluate(() => new Promise((go) => requestAnimationFrame(() => setTimeout(() => { window.__clip?.raise(); go(); }, 400)))).catch(() => {}); // a busy computer is behind: the last change ends before the clip does
+      await everythingDrawn();
       await wait(scene.hold ?? 900);
       const end = Date.now() / 1000;
       await cdp.send("Page.stopScreencast").catch(() => {});
+      if (!whole && !scene.ownWindow && JSON.stringify(await scrolled()) !== JSON.stringify(started)) throw new PageScrolled();
       if (!frames.length) throw new Error(`${id}: no frames`);
-      // now and then one comes at half the size: the clip would jump
       const sizes = frames.map((f) => sizeOf(f.data)), usual = sizes[sizes.length >> 1]; for (let i = frames.length; i--;) if (sizes[i] !== usual) frames.splice(i, 1);
-      // the picture stands still between two frames: each stays until the next one
       const list = frames.map((f, i) => { const file = path.join(dir, `${String(i).padStart(5, "0")}.jpg`); fs.writeFileSync(file, f.data); const from = i ? f.t : Math.min(f.t, start), to = frames[i + 1]?.t ?? end; return `file '${file.replaceAll("\\", "/")}'\nduration ${Math.max(0.001, to - from).toFixed(4)}`; });
       fs.writeFileSync(path.join(dir, "list.txt"), `${list.join("\n")}\nfile '${path.join(dir, `${String(frames.length - 1).padStart(5, "0")}.jpg`).replaceAll("\\", "/")}'\n`);
-      const k = scale, even = (n) => Math.round(n / 2) * 2, crop = `crop=${even(box.width * k)}:${even(box.height * k)}:${Math.round(box.x * k)}:${Math.round(box.y * k)}`, W = scene.width ?? Math.min(1120, even(box.width * k));
-      fs.mkdirSync(path.dirname(out), { recursive: true });
-      await run("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", `fps=${scene.fps ?? 30},${crop},scale=${W}:${even(W / 1.6)}:flags=lanczos:out_range=tv:out_color_matrix=bt709,format=yuv420p`,
-        "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", // the pictures are full range, and graphics cards stop at a VP9 film like that
-        "-an", "-c:v", "libvpx-vp9", "-crf", String(scene.crf ?? 39), "-b:v", "0", "-row-mt", "1", "-cpu-used", "1", "-g", "240", out]);
-      return { file: out, seconds: +(end - start).toFixed(1), frames: frames.length, kb: Math.round(fs.statSync(out).size / 1024), box };
+      const file = `${out}.mkv`;
+      await run("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", `${whole && !scene.ownWindow ? `crop=${[box.width, box.height, box.x, box.y].map((n) => Math.round(n * sharp)).join(":")},` : ""}fps=60,scale=${WIDTH}:${WIDTH / 1.6}:flags=lanczos:out_range=tv:out_color_matrix=bt709,format=yuv444p`, "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", file]);
+      return { files: [file], seconds: +(end - start).toFixed(1), frames: frames.length, box };
     } finally {
+      clearInterval(quiet);
       fs.rmSync(dir, { recursive: true, force: true });
       await page.close().catch(() => {});
     }
+  }
+  async function film(id, scene, out, followsScrolling = false) {
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const filmed = () => shoot(id, scene, out, followsScrolling ? "whole" : "film");
+    if (scene.off === false || !scene.play.length) return filmed();
+    try { return await shoot(id, scene, out, "pair"); } catch (e) { if (!(e instanceof NeedsFilm)) throw e; }
+    return filmed();
   }
   return { ctx, worker, set, store, open, film, missing, people: EVERYBODY, me: ME, close: () => ctx.close().finally(leave) };
 }

@@ -1,9 +1,7 @@
-// The settings page: sections, groups, search, Your changes. The same code on RoExtra's own page and in the panel on Roblox's settings page.
-// Left the sections, in the middle the groups of the open one (cards.ts), right what the setting under the pointer does (stage.ts).
 import { many } from "../../../core/format";
 import { iHistory, iSearch } from "../../../ui/icons";
 import * as kit from "./kit";
-import { button, emptyState, enter, enterAll, failed, h, isStill, reorder, toast, undoable } from "./kit";
+import { button, emptyState, enter, failed, h, isStill, reorder, toast, undoable } from "./kit";
 import { hasOverride, pick, pickDestinations } from "./pick";
 import { marked, plain } from "./row";
 import { isChanged, type Opt, type Value, type Values } from "../model";
@@ -21,60 +19,48 @@ import { loadManage, loadMore, once, packPicture } from "./parts";
 import { makeStage } from "./stage";
 
 export type AppOptions = {
-  /** Inside a kit mount. */
   box: HTMLElement;
   signal: AbortSignal;
   inRoblox: boolean;
   all: readonly Opt[];
   store: SettingsStore;
   friends: FriendData;
-  /** The search box above the list. It belongs to the page around this. */
   search: { get(): string; set(q: string): void; focus(): void };
-  /** Goes above the sections: the page's name and search box. The panel has its own header. */
   rail?: HTMLElement;
   themes(): ReturnType<typeof themes>;
-  /** Open one of RoExtra's pages in a tab. null: this is one of them, so a link does it. */
   open: ((page: OwnPages) => void) | null;
-  /** Where to begin, and what to do when the user goes somewhere: "start", "changed", "manage", "about", a section, or "people/alerts". */
   start: string;
   went(key: string): void;
-  /** Matches among Roblox's own settings, drawn by the panel. */
   others?(q: string, ours: number): number;
-  /** The list of sections opened or closed. Narrow screens open it from a button above the page. */
   menu?(open: boolean): void;
 };
-export type App = { go(key: string, quiet?: boolean): void; search(): void; /** What it shows from outside has changed: draw it again, right here. */ redraw(): void; menu(open: boolean): boolean; destroy(): void };
+export type App = { go(key: string, quiet?: boolean): void; search(): void; redraw(): void; menu(open: boolean): boolean; destroy(): void };
 const NAMES: Readonly<Record<string, string>> = { start: "Highlights", changed: "Your changes", manage: "Presets & backup", ...Object.fromEntries(SECTIONS.map((s) => [s.key, s.title])) };
 
 export async function mountApp(o: AppOptions): Promise<App> {
   const { inRoblox, all, store, signal } = o;
   const map = new Map(all.map((x) => [x.id, x])), defaults: Values = Object.fromEntries(all.map((x) => [x.id, x.default]));
-  // a search in the address: its words come before the first drawing, or it would say that nothing matches
   const [first, searchWords] = await Promise.all([store.read(), tokens(o.search.get()).length ? loadMore().catch(() => null) : null]);
   signal.throwIfAborted();
 
-  // ── the frame ──
   const title = h("h1", null), status = h("p", { id: "status", class: "muted", role: "status" });
   const native = h("section", { id: "site-results", "aria-label": "Roblox settings", hidden: true }), gallery = h("div", { id: "start", hidden: true }), manage = h("section", { id: "manage", hidden: true });
   const list = h("div", { class: "list" }), pageResults = h("section", { id: "page-results", class: "grp", "aria-label": "RoExtra pages", hidden: true }), empty = h("div", { class: "empty", hidden: true }), stageBox = h("aside", { class: "stage", "aria-label": "What this setting does" }), panes = h("div", { class: "panes" }, h("div", null, pageResults, list, empty), stageBox);
   const root = h("main", { id: "root", tabindex: "-1" }, h("header", null, title, status), native, gallery, manage, panes);
 
-  // ── where we are ──
   let key = "start", q = "", view = "";
   const where = () => q ? "search" : key === "start" || key === "changed" || key === "manage" ? key : "section";
 
-  // ── saving ──
   const saves = createSaves(first, { write: store.write, read: store.read, show: (_, ids) => sync(ids) });
   const values = () => saves.values;
   let openUndo: (() => void) | null = null;
-  /** Say what happened and offer to take it back, until someone changes one of these again. */
   function offerUndo(text: string, u: Undo, focus?: { focus(): void }): void {
     openUndo?.();
     const drop = () => { t.close(); taken(); openUndo = null; };
     const taken = saves.offer(u, () => drop());
     const t = undoable(text, async () => {
       taken(); openUndo = null;
-      for (const id of Object.keys(u.undo)) rows.get(id)?.drop(); // a half-typed text is part of what is undone
+      for (const id of Object.keys(u.undo)) rows.get(id)?.drop();
       const back = saves.commit(u.undo, u.expected);
       focus?.focus();
       if (!await back) toast({ text: "Couldn't undo. Check the latest settings.", kind: "bad" });
@@ -92,13 +78,11 @@ export async function mountApp(o: AppOptions): Promise<App> {
     else if (inRoblox && !reset && !saves.busy) toast({ text: "Saved", kind: "good", ms: 1400 });
     return ok;
   }
-  /** Several at once: a preset, a reset. */
   async function apply(patch: Patch, text: string): Promise<boolean> {
     const u = undoOf(patch, values()), ok = await saves.commit(patch);
     if (ok) offerUndo(text, u); else toast({ text: "Couldn't save", kind: "bad" });
     return ok;
   }
-  /** What somebody typed goes only after a question: the seconds of "Undo" are short for a page of CSS. */
   async function resetIds(ids: readonly string[], ask: string, what: (n: number) => string): Promise<void> {
     const plan = () => resetPlan(ids, values(), defaults), typed = Object.entries(plan()?.undo ?? {}).flatMap(([id, v]) => { const o = map.get(id); return o?.type === "textarea" && String(v).trim() ? [o.title] : []; });
     if (typed.length && !await kit.confirm({ signal, title: `Reset ${ask}?`, body: `What you typed goes too: ${typed.join(", ")}. You can undo this right after.`, confirm: "Reset", danger: true })) return;
@@ -106,7 +90,6 @@ export async function mountApp(o: AppOptions): Promise<App> {
     if (p) await apply(p.expected, what(Object.keys(p.undo).length));
   }
 
-  // ── the parts ──
   const { cards, rows, paint, jump } = makeCards(all, map, {
     set, inRoblox, values, open: o.open,
     go: (to) => api.go(to),
@@ -117,10 +100,10 @@ export async function mountApp(o: AppOptions): Promise<App> {
   });
   list.append(...cards.map((c) => c.el));
   const nav = makeNav(cards, (to) => api.go(to), signal), shell = h("div", { id: "shell" }, h("aside", { class: "rail" }, o.rail, nav.el), root);
+  root.insertBefore(nav.groups, native);
   const stage = makeStage({ box: stageBox, root: shell, list, signal, map, row: (id) => rows.get(id)?.el ?? null });
   let best: Gallery | null = null;
 
-  // ── drawing a view ──
   let more: Awaited<ReturnType<typeof loadMore>> = searchWords ?? {}, found = 0, hits = 0, destCount = 0;
   function counts(): void {
     const n = all.filter((x) => isChanged(x, values())).length, now = where();
@@ -128,11 +111,10 @@ export async function mountApp(o: AppOptions): Promise<App> {
     for (const c of cards) c.reset.set({ disabled: !c.ids.some((id) => isChanged(map.get(id)!, values())) });
     status.textContent = now === "search" ? many(hits + found + destCount, "match", "matches") : now === "changed" ? `${n} of ${all.length} settings changed` : "";
   }
-  /** Only these settings changed: their rows, the rows that hang on them, and the counters. */
   function sync(ids: readonly string[]): void {
     const hit = new Set(ids);
     for (const r of rows.values()) if (hit.has(r.o.id) || r.o.parent || r.o.requires || hasOverride(r.o.id)) paint(r);
-    if (where() === "changed") draw(); else counts(); // a setting changed in another tab gets its row here; one being edited keeps its own
+    if (where() === "changed") draw(); else counts();
     best?.sync(); managed?.sync();
   }
   function draw(): void {
@@ -149,7 +131,7 @@ export async function mountApp(o: AppOptions): Promise<App> {
     };
     root.className = now;
     if (view === was) void reorder(list, change);
-    else { change(); if (was) void enterAll(cards.flatMap((c) => c.el.hidden ? [] : [c.el])); }
+    else { change(); if (was) void enter(list, { from: "fade" }); }
 
     const dests = now === "search" ? pickDestinations(q) : [];
     destCount = dests.length;
@@ -184,15 +166,13 @@ export async function mountApp(o: AppOptions): Promise<App> {
     if (now === "start") best ??= makeGallery(gallery, map, { set, inRoblox, values, jump, signal, done: () => {} });
     else best?.stop();
     if (panes.hidden) stage.stop();
-    else stage.show(shown); // what was found, not the grey rows it hangs on
+    else stage.show(shown);
     const packs = cards.find((c) => c.group.packs)!;
     if (!packs.el.hidden) openThemes(packs).catch(() => toast({ text: "Couldn't load theme packs. Open this page again to retry.", kind: "bad" }));
-    // drawn once: its presets count what is set now, not what was when it was left
     if (now === "manage") openManage().then(() => managed?.sync()).catch(() => { if (where() === "manage") manage.replaceChildren(failed("Couldn't load this page. Nothing was changed.", null, draw)); });
     counts();
   }
 
-  // ── the parts that load when opened ──
   let managed: { sync(): void; about(): void } | null = null;
   const openManage = once(async () => {
     const m = await loadManage();
@@ -231,7 +211,7 @@ export async function mountApp(o: AppOptions): Promise<App> {
     destroy() { openUndo?.(); best?.stop(); stage.stop(); },
   };
   o.box.append(shell);
-  const asked = o.search.get().trim(); // typed before this was here, or in the address: go() empties the box
+  const asked = o.search.get().trim();
   if (searchWords && asked) {
     const card = cards.find((c) => c.key === o.start), name = o.start === "about" ? "manage" : card?.section.key ?? o.start;
     key = name in NAMES ? name : "start";
