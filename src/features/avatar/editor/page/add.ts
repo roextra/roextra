@@ -8,7 +8,7 @@ import { isObj, type Look, type WAsset } from "../../look/types";
 import { read, type Life } from "../../net";
 import type { Editor } from "./app";
 import type { Play } from "./engine";
-import { lookUrl, OUTFIT_KIND, readLookRow, type Card } from "./lists";
+import { isWhole, lookUrl, OUTFIT_KIND, readLookRow, type Card } from "./lists";
 import { readBackground } from "./now";
 import { EMOTE, isOn, onto, type Doc } from "./state";
 import { animationFor, keepOn, press, pressSet, setOn, wearAll, type SetKind } from "./wear";
@@ -72,7 +72,7 @@ export async function wearCard(e: Editor, c: Card): Promise<unknown> {
     if (next) { e.store.set(next); if (c.type >= 48 && c.type <= 56) e.stage.act({ move: animationFor(c.type) }, type); }
     return;
   }
-  return wearLater(e, c.kind === "Look" || c.kind === "Outfit" && (OUTFIT_KIND[c.type] ?? "own") === "own", async () => {
+  return wearLater(e, isWhole(c), async () => {
     const s = await setOf(e.ctx, c);
     if (c.kind !== "Look" || !s.look.assets.every((a) => a.assetType.id === EMOTE)) return s;
     e.say("There is nothing to wear in this look"); return null;

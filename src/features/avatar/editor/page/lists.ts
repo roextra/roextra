@@ -240,3 +240,4 @@ export async function nextFilled(life: Life, next: Next, token: string): Promise
 }
 /** Roblox's numbers of what an outfit can be. "own": one the user made. */
 export const OUTFIT_KIND: Readonly<Record<number, SetKind | "own">> = { 1: "character", 2: "head", 3: "own", 4: "shoes", 5: "moves", 7: "makeup" };
+export const isWhole = (c: Pick<Card, "kind" | "type">): boolean => c.kind === "Look" || (c.kind === "Outfit" && (OUTFIT_KIND[c.type] ?? "own") === "own");

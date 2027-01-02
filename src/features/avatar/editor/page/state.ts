@@ -141,6 +141,7 @@ export const takeOff = (l: Look, ids: readonly number[]): Look => ({ ...l, asset
 export const isOn = (d: Doc, id: number): boolean => d.bg?.id === id || d.look.assets.some((a) => a.id === id);
 /** An empty list is never on, or its card would look pressed. */
 export const allOn = (d: Doc, ids: readonly number[]): boolean => ids.length > 0 && ids.every((id) => isOn(d, id));
+export const onlyOn = (d: Doc, ids: readonly number[]): boolean => allOn(d, ids) && putsOn(d.look.assets, (a) => a.assetType.id).every((a) => ids.includes(a.id));
 
 /** How many things differ, for "You had 3 unsaved changes". */
 export const changeCount = (a: Doc, b: Doc): number => { const x = byId(a), y = byId(b); return [...new Set([...x.keys(), ...y.keys()])].filter((id) => !sameItem(x.get(id), y.get(id))).length + changedParts(a, b).filter((p) => p !== "UpdateAssets").length; };
