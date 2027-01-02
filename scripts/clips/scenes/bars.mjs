@@ -173,7 +173,7 @@ const scenes = {
     await s.page.evaluate(([pic, packs]) => { document.querySelector("#content").innerHTML = `<div id="robux-redesign-page" style="width:800px;margin:0 auto;color:var(--color-content-emphasis,#fff)"><h1 style="margin:8px 0 14px">Buy Robux</h1><div data-section-type="PAYMENTS_PRODUCT_SECTION_TYPE_PERSONALIZED_BONUS"><div class="dark-theme" style="position:relative;height:210px;margin-bottom:14px;border-radius:12px;overflow:hidden;background:url('${pic}') center 40%/cover"><div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;background:linear-gradient(0deg,#000c,#0000);color:#fff;font-size:24px;line-height:30px;font-weight:700">Get bonus items in Jailbreak<span style="font-size:15px;line-height:22px;font-weight:500">With every package below</span></div></div><div style="display:grid;gap:10px">${packs}</div></div></div>`; }, [pic, [["500", "$4.99"], ["1,000", "$9.99"], ["2,000", "$19.99"], ["5,250", "$49.99"]].map(pack).join("")]);
     await s.wait(800);
   }, play: switchOn() },
-  "ui.noVideoAutoplay": { page: "/games/6516141723/DOORS", see: { x: 350, y: 45, width: 680, height: 425 }, wide: 680, crf: 46, fps: 20, answers: PLAYABLE, async before(s) {
+  "ui.noVideoAutoplay": { page: "/games/6516141723/DOORS", see: { x: 350, y: 45, width: 680, height: 425 }, wide: 680, fps: 20, answers: PLAYABLE, async before(s) {
     const body = await trailer();
     await s.page.route("https://www.roblox.com/clip-trailer.webm", (r) => r.fulfill({ contentType: "video/webm", body }));
     await pictures(s, "#game-details-carousel-container .carousel-item-active img");
@@ -195,13 +195,13 @@ const scenes = {
     await s.page.keyboard.press("Control+k"); await s.wait(900); } }),
   "search.local": power("tra"),
   "search.history": power("", { async play(s) { await s.wait(1200); await s.click(s.page.getByText("pizza worker hat").first(), 700); await s.wait(2400); }, store: { [`roxtra.searchHistory@${ME.id}`]: ["tower of hell", "pizza worker hat", "beekeepertess", "bee swarm simulator"].map((q, i) => ({ q, at: Date.now() - (i + 1) * 5_400_000 })) } }),
-  "search.navPower": { page: "/home", answers: FIND, off: false, see: { x: 270, y: 0, width: 900, height: 562 }, wide: 900, crf: 45, before: noCards, async play(s) { await s.click(SEARCH, 500); await s.type("bee", 110); await s.wait(1500); const b = await s.page.locator(".navbar-search > div").last().boundingBox(); await s.click({ x: b.x + 90, y: b.y + b.height - 24 }, 700); await s.wait(2200); } },
+  "search.navPower": { page: "/home", answers: FIND, off: false, see: { x: 270, y: 0, width: 900, height: 562 }, wide: 900, before: noCards, async play(s) { await s.click(SEARCH, 500); await s.type("bee", 110); await s.wait(1500); const b = await s.page.locator(".navbar-search > div").last().boundingBox(); await s.click({ x: b.x + 90, y: b.y + b.height - 24 }, 700); await s.wait(2200); } },
   "search.bannedUsers": { page: "/search/users?keyword=robbyfalcon_x81", see: "#react-player-search-web-app", wide: 760, at: [0, 0], answers: {
     "https://apis.roblox.com/search-api/omni-search*": found("User", [{ username: TESS.name, displayName: TESS.display, isPreviousUsernameMatch: false, hasVerifiedBadge: false, contentType: "User", contentId: TESS.id }]),
     "https://users.roblox.com/v1/usernames/users": { data: [{ requestedUsername: "robbyfalcon_x81", hasVerifiedBadge: false, id: 90_000_000_777, name: "robbyfalcon_x81", displayName: "Robby" }] },
     "https://users.roblox.com/v1/users/90000000777": { id: 90_000_000_777, name: "robbyfalcon_x81", displayName: "Robby", description: "", created: "2016-05-04T10:00:00Z", isBanned: true, externalAppDisplayName: null, hasVerifiedBadge: false }, "https://avatar.roblox.com/v*/avatar/users/90000000777/avatar": () => ask(`https://avatar.roblox.com/v2/avatar/users/${OTHERS[0].id}/avatar`) }, play: switchOn(1100, 2200) },
   "search.button": { page: "/home", see: { x: 640, y: 0, width: 560, height: 350 }, wide: 560, spot: area(872, 0, 40, 40), async play(s) { await s.wait(900); await s.on(); await s.wait(1700); } },
-  "ui.contextMenu": { page: "/home", off: false, see: { x: 430, y: 450, width: 720, height: 450 }, wide: 720, crf: 43, async play(s) {
+  "ui.contextMenu": { page: "/home", off: false, see: { x: 430, y: 450, width: 720, height: 450 }, wide: 720, async play(s) {
     await s.move({ x: 560, y: 475 }, 700); await s.press("right"); await put(s, "body", "beforeend", chromeMenu(564, 479)); await s.wait(350);
     await s.move("#cm-rx", 500); await s.page.evaluate(() => { document.querySelector("#cm-sub").hidden = false; }); await s.wait(300); await s.click("#cm-id", 600);
     await s.page.evaluate(() => document.querySelectorAll(".cm").forEach((x) => x.remove()));

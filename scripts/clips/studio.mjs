@@ -153,7 +153,7 @@ export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars
         const put = (from, size, all, part, k) => Math.max(0, Math.min(all - size, from - pad + (part + 2 * pad - size) * k));
         return box = { x: put(b.x, w, width, b.width, ax), y: put(b.y, h, height, b.height, ay), width: w, height: h };
       },
-      async spot(target, pad = 10) { if (asPair && playing) return; const b = target && await loc(target).boundingBox(); await clip("spot", b ? { x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad } : null); },
+      async spot(target, pad = 10) { if (asPair) return; const b = target && await loc(target).boundingBox(); await clip("spot", b ? { x: b.x - pad, y: b.y - pad, width: b.width + 2 * pad, height: b.height + 2 * pad } : null); },
       async move(target, ms = 550, dx = 0.5, dy = 0.5) {
         pointerUsed();
         const b = target.x === undefined || target.boundingBox ? await loc(target).boundingBox() : null, to = b ? { x: b.x + b.width * dx, y: b.y + b.height * dy } : target, from = pos, t0 = performance.now();
@@ -190,6 +190,7 @@ export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars
         if (!before) throw new NeedsFilm();
         const after = await settled("on", before, 9000);
         if (fs.readFileSync(before).equals(fs.readFileSync(after))) throw new Error(`${id}: before and after look the same`);
+        fs.rmSync(`${out}.mkv`, { force: true });
         const files = [[before, "off"], [after, "on"]].map(([from, side]) => { const to = `${out}.${side}.png`; fs.copyFileSync(from, to); return to; });
         return { files, box };
       }
@@ -208,7 +209,8 @@ export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars
       const list = frames.map((f, i) => { const file = path.join(dir, `${String(i).padStart(5, "0")}.jpg`); fs.writeFileSync(file, f.data); const from = i ? f.t : Math.min(f.t, start), to = frames[i + 1]?.t ?? end; return `file '${file.replaceAll("\\", "/")}'\nduration ${Math.max(0.001, to - from).toFixed(4)}`; });
       fs.writeFileSync(path.join(dir, "list.txt"), `${list.join("\n")}\nfile '${path.join(dir, `${String(frames.length - 1).padStart(5, "0")}.jpg`).replaceAll("\\", "/")}'\n`);
       const file = `${out}.mkv`;
-      await run("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", `${whole && !scene.ownWindow ? `crop=${[box.width, box.height, box.x, box.y].map((n) => Math.round(n * sharp)).join(":")},` : ""}fps=60,scale=${WIDTH}:${WIDTH / 1.6}:flags=lanczos:out_range=tv:out_color_matrix=bt709,format=yuv444p`, "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", file]);
+      await run("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(dir, "list.txt"), "-vf", `${whole && !scene.ownWindow ? `crop=${[box.width, box.height, box.x, box.y].map((n) => Math.round(n * parseInt(usual, 10) / width)).join(":")},` : ""}fps=60,scale=${WIDTH}:${WIDTH / 1.6}:flags=lanczos:out_range=tv:out_color_matrix=bt709,format=yuv444p`, "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", file]);
+      for (const side of ["off", "on"]) fs.rmSync(`${out}.${side}.png`, { force: true });
       return { files: [file], seconds: +(end - start).toFixed(1), frames: frames.length, box };
     } finally {
       clearInterval(quiet);
@@ -218,8 +220,8 @@ export async function openStudio({ width = 1440, height = 900, scale = 1.5, bars
   }
   async function film(id, scene, out, followsScrolling = false) {
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const filmed = () => shoot(id, scene, out, followsScrolling ? "whole" : "film");
-    if (scene.off === false || !scene.play.length) return filmed();
+    const showsScrollbar = scene.screen?.bars, filmed = () => shoot(id, scene, out, followsScrolling || showsScrollbar ? "whole" : "film");
+    if (scene.off === false || !scene.play.length || showsScrollbar) return filmed();
     try { return await shoot(id, scene, out, "pair"); } catch (e) { if (!(e instanceof NeedsFilm)) throw e; }
     return filmed();
   }
