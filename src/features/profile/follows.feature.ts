@@ -13,7 +13,7 @@ export const start: Start = async (ctx) => {
   if (!uid || !me || me === uid) return;
   const yes = await read(ctx, followsUrl, { body: followsBody(uid), private: true, retry: false, parse: (v) => parseFollows(v, uid) });
   if (!yes || !await ctx.find(USERNAME)) return;
-  pageCss(".rx-follows{display:inline-block;margin-inline-start:8px;white-space:nowrap;font-size:12px;line-height:16px;color:var(--rx-text-muted)}");
+  pageCss(".rx-follows{display:inline-block;margin-inline-start:8px;white-space:nowrap;font-size:12px;line-height:1;color:var(--rx-text-muted)}");
   const el = tip(mask(h("span", { class: "rx-follows", "data-rx": "follows" }, "Follows you"), "friends"), "friends", "This player follows you");
   ctx.place(el, { at: USERNAME, where: "after" });
   void enter(el, { from: "fade" });
