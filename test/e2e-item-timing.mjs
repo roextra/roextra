@@ -7,6 +7,7 @@ import { makeAvatarFixture } from "./fixtures/avatar3d/fixture.mjs";
 import { asset, avatarPage, colors, SHOP, world } from "./avatar/mocks.mjs";
 import { browser, doc, gate, hasFocus, held, inExtension, ME, roblox, soon, words } from "./items/old.mjs";
 import { profilePage, profileRoutes } from "./profile/mocks.mjs";
+import { choose } from "./trades-money/steps.mjs";
 
 const only = process.env.ONLY, b = await browser({ width: 360, height: 700 }), failed = [];
 const check = (ok, name, more = "") => { console.log(ok ? "PASS" : "FAIL", name, ok ? "" : more); if (!ok) failed.push(name); };
@@ -136,9 +137,8 @@ await section("avatar", async () => {
     check(await box.evaluate((e) => e.getBoundingClientRect().left >= 0), "avatar panel fits 360px");
   });
   await step("a late category", async () => {
-    // a kit select: the button says "Kind: Hat", an option says "Hat" and its group, and the list needs a moment to go away
-    const kind = box.getByRole("button", { name: /^Kind/ }), lists = page.getByRole("listbox");
-    const pick = async (name) => { await kind.click(); await lists.last().getByRole("option").filter({ has: page.getByText(name, { exact: true }) }).click(); await soon(async () => await lists.count() === 0, 3000); };
+    const kind = box.getByRole("button", { name: /^Kind/ }), lists = page.getByRole("tree");
+    const pick = async (name) => { await choose(page, box, /^Kind/, name); await soon(async () => await lists.count() === 0, 3000); };
     await go("Owned items"); await pick("Hat"); await pick("Shirt"); await box.locator('[data-item="50"]').waitFor(); g.open(); await pause(500);
     await capture(page, "owned");
     check(/Shirt/.test(await kind.innerText()) && await box.locator('[data-item="13"]').count() === 0 && await box.locator('[data-item="50"]').isVisible(), "late category cannot change selection");

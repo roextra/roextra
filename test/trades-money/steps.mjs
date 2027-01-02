@@ -15,10 +15,17 @@ export async function whole(loc, ms = 8000) { await loc.waitFor({ timeout: ms })
 /** A real press, by a person who can see it. Waits out the half second in which a confirm button sleeps. */
 export async function press(loc, ms = 8000) { await whole(loc, ms); await loc.click({ timeout: ms }); }
 
-/** The kit's select: its button inside `scope`, then the choice. The choices open in a layer of their own. */
+export async function unfold(page, row) {
+  await row.waitFor({ state: "attached" });
+  if (await row.isVisible()) return;
+  const group = await row.evaluate((e) => { let head = e; while (head.ariaLevel !== "1") head = head.previousElementSibling; return head.querySelector(".k-tx").textContent; });
+  await press(page.getByRole("treeitem", { name: new RegExp(`^${group}`) }));
+}
 export async function choose(page, scope, label, option) {
-  await press(scope.getByRole("button", { name: label }).first());
-  const it = page.getByRole("option", { name: option, exact: true });
+  const button = scope.getByRole("button", { name: label }).first();
+  await press(button);
+  const grouped = await button.getAttribute("aria-haspopup") === "tree", it = page.getByRole(grouped ? "treeitem" : "option", { name: option, exact: true, includeHidden: grouped }).last();
+  if (grouped) await unfold(page, it);
   await press(it);
   await it.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
 }
