@@ -92,5 +92,6 @@
   {"id":"trades.check","default":true,"type":"toggle","group":"Trading","parent":"trades.native"},
   {"id":"profile.links","default":true,"type":"toggle","group":"Profiles"},
   {"id":"profile.sectionTabs","default":true,"type":"toggle","group":"Profiles"},
+  {"id":"groups.storeTabs","default":true,"type":"toggle","group":"Groups"},
   {"id":"limiteds.usd","default":"buy","type":"select","group":"Profiles","choices":["off","buy","devex"]}
 ]

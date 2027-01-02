@@ -109,6 +109,13 @@ const ready = async (s) => {
   for (const w of [".group-profile-header-info", ".groups-list-sidebar", ".group-cover-photo-fullwidth"]) await pictures(s, w);
   await s.wait(1500);
 };
+const UPLIFT_STORE = "https://www.roblox.com/communities/295182/Uplift-Games";
+const storePage = async (s) => {
+  await other(s, UPLIFT_STORE, fs.readFileSync(path.join(HOME, "pages", "store.html"), "utf8"));
+  await s.page.getByRole("toolbar", { name: "Item types" }).waitFor();
+  await s.page.evaluate(() => { document.querySelector(".group-store").scrollIntoView(); scrollBy(0, -70); });
+  await pictures(s, ".group-store"); await s.wait(800);
+};
 const list = (n) => ({ ...COMMUNITY, [`${G}/users/*/groups/roles*`]: { data: COMMUNITY[`${G}/users/*/groups/roles*`].data.slice(0, n) } });
 const offOn = async (s) => { await s.wait(1100); await s.on(); await s.wait(1700); };
 const pictures = (s, where) => s.page.waitForFunction((w) => { const l = [...document.querySelectorAll(`${w} img`)]; return l.length > 0 && l.every((i) => i.complete && i.naturalWidth); }, where).catch(() => {});
@@ -151,6 +158,8 @@ export default {
   "groups.fundsPill": { page: OURS, answers: COMMUNITY, before: ready, see: { x: 616, y: 130, width: 560, height: 350 }, wide: 560, settings: { ...onlyCommunity }, play: offOn },
   "groups.hiddenGames": { page: COMMUNITY_PAGE, answers: COMMUNITY, before: ready, crf: 42, see: { x: 290, y: 60, width: 860, height: 560 }, wide: 900, settings: { ...onlyCommunity, "groups.hiddenGames": true }, off: false,
     async play(s) { await s.wait(500); await s.click(".rx-gx-hidden", 700); await s.wait(3000); } },
+  "groups.storeTabs": { page: COMMUNITY_PAGE, answers: { ...COMMUNITY, "https://catalog.roblox.com/v2/search/items/details*": async (q) => JSON.parse((await download(q.url)).body) }, before: storePage, crf: 42, see: ".group-store>.container-header", at: [0, 0], wide: 1000, settings: { ...onlyCommunity, "groups.storeTabs": true }, off: false,
+    async play(s) { for (const type of ["Accessories", "Shirts", "Pants"]) { await s.wait(500); await s.click(s.page.getByRole("button", { name: type }), 600); await s.wait(900); } } },
   "groups.memberCheck": { page: OURS, answers: COMMUNITY, before: ready, css: ".group-details .tab-content{visibility:hidden}", crf: 42, see: { x: 290, y: 130, width: 860, height: 640 }, wide: 1000, settings: { ...onlyCommunity, "groups.memberCheck": true }, off: false,
     async play(s) { await s.wait(400); await s.click(s.page.getByText("Check members").first(), 600); await s.wait(700); await s.click(s.page.getByRole("button", { name: "Scan" }), 600); await s.wait(2500); } },
   "groups.layout": { page: COMMUNITY_PAGE, answers: COMMUNITY, before: ready, see: { x: 600, y: 90, width: 824, height: 515 }, wide: 824, settings: { ...onlyCommunity, "groups.layout": true }, off: false,

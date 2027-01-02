@@ -53,7 +53,7 @@ export const SECTIONS: readonly Section[] = [
   ] },
   { key: "people", title: "Friends & communities", icon: "people", groups: [
     { title: "Friends", hint: "Sort your friends, answer requests and see who left.", ids: "friends.categorize friends.tools friends.confirmUnfriend friends.revealBanned friends.cancelRequest friends.trusted account.bulkUnblock" },
-    { title: "Communities", hint: "A calmer community page, folders and funds.", ids: "groups.layout groups.folders groups.listTools groups.fundsPill groups.placeVisits groups.createdDate groups.hiddenGames groups.configTools groups.memberCheck groups.pendingRequests groups.bulkLeave" },
+    { title: "Communities", hint: "A calmer community page, folders and funds.", ids: "groups.layout groups.folders groups.listTools groups.fundsPill groups.placeVisits groups.createdDate groups.hiddenGames groups.storeTabs groups.configTools groups.memberCheck groups.pendingRequests groups.bulkLeave" },
     { title: "Chat", hint: "Less noise from chat.", ids: "chat.readAll chat.noBadges ui.hideChat" },
     { title: "Alerts", hint: "Messages from your computer while Roblox is closed.", ids: "notify.friends notify.trades notify.messages notify.items notify.quiet" },
   ] },
