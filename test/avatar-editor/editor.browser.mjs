@@ -192,3 +192,61 @@ try { await checks("full editor", b, async (check) => {
   await h.getByRole("button", { name: "Settings", exact: true }).click(); await until("a tool that opens further down is brought to the screen, with Save", async () => (await stacked()).seen, 5000); await p3.screenshot({ path: path.join(SHOTS, "editor-stacked-tool.png") });
   await p3.close();
 }); } finally { await b.close(); }
+
+const apartIn = (f) => f.locator(".stage").evaluate((stage) => {
+  const at = (e) => e.getBoundingClientRect(), room = at(stage), pick = stage.querySelector("[role=radiogroup]"), beside = stage.querySelector(".corner>:last-child");
+  const all = [pick, ...stage.querySelectorAll(".tools:not([role=radiogroup])"), stage.querySelector(".status:not(:empty)"), stage.querySelector(".centre:not([hidden])")].filter(Boolean), boxes = all.map(at), a = at(pick), b = at(beside);
+  const apart = boxes.every((r, i) => r.left >= room.left && r.right <= room.right && r.top >= room.top && r.bottom <= room.bottom && boxes.slice(i + 1).every((o) => r.right <= o.left || o.right <= r.left || r.bottom <= o.top || o.bottom <= r.top));
+  return { apart, parts: all.length, left: a.right < b.left && a.top === b.top && a.height === b.height, under: a.top > b.bottom && Math.abs(a.right - b.right) < 1, room: room.width };
+});
+const r = await openEditorPage({ outfits: [{ id: 2001, name: "Beach look" }] });
+try { await checks("R6 and R15 on the picture", r, async (check) => {
+  let arrive; const held = new Promise((ok) => { arrive = ok; });
+  await r.ctx.route("https://avatar.roblox.com/v2/avatar/avatar*", async (q) => { await held; await q.fallback(); });
+  const page = await r.open(); await page.waitForSelector("#rx-avapp[data-state=ready]", { state: "attached" }); let f; await until("the editor's frame", () => f = frameOf(page));
+  const pick = f.locator(".stage").getByRole("radiogroup", { name: "Body type" }), r6 = pick.getByRole("radio", { name: "R6", exact: true }), r15 = pick.getByRole("radio", { name: "R15", exact: true }), on = (x) => x.getAttribute("aria-checked").then((v) => v === "true");
+  const says = (text) => f.getByText(text, { exact: true }).waitFor(), press = (name) => f.getByRole("button", { name, exact: true }).click(), free = f.getByRole("button", { name: "Reset view" });
+  await pick.waitFor({ timeout: 5000 }); const early = await pick.boundingBox();
+  check("before the avatar is there the switch is seen, off, and says nothing", await r6.isDisabled() && await r15.isDisabled() && !await on(r6) && !await on(r15));
+  arrive(); await says("Everything is saved");
+  check("then it shows what is worn, at the same place", await on(r15) && await r6.isEnabled() && JSON.stringify(await pick.boundingBox()) === JSON.stringify(early), { early, now: await pick.boundingBox() });
+  await until("the avatar is drawn", () => f.evaluate(() => performance.getEntriesByName("rx-avatar-shown").length > 0), 45_000);
+  const hint = f.locator(".status", { hasText: "Drag to turn" }); await hint.waitFor();
+  const sizes = async (what) => { for (const width of [1440, 1100, 900, 700, 400]) {
+    await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(300); const s = await apartIn(f);
+    check(`${width} wide, with ${what}: left of Tools and Settings, over nothing, cut nowhere`, s.apart && s.left && s.parts === 4, s);
+  } };
+  await sizes("a hint"); await page.screenshot({ path: path.join(SHOTS, "editor-rig-400.png") });
+  await page.setViewportSize({ width: 250, height: 900 }); await page.waitForTimeout(300); const tight = await apartIn(f); check("with no room for one row: under them, at the right", tight.apart && tight.under, tight);
+  await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForTimeout(300);
+
+  await f.evaluate(() => { const real = Worker.prototype.postMessage; globalThis.made = []; Worker.prototype.postMessage = function (m, ...a) { if (m?.do === "make") globalThis.made.push(m.look.type); return real.call(this, m, ...a); }; });
+  for (const name of ["Animations", "Clothing"]) { await f.getByRole("tab", { name }).click(); check(`on the picture with ${name} open`, await pick.isVisible()); }
+  const at = await r6.boundingBox(), x = at.x + at.width / 2, y = at.y + at.height / 2;
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 5, y + 5); await page.mouse.up(); await says("1 change not saved");
+  check("one press is one change", await on(r6) && !await on(r15)); await until("the picture is an R6 body", () => f.evaluate(() => globalThis.made.includes("R6")), 5000);
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 120, y + 60, { steps: 6 }); await page.mouse.up(); check("a press on it does not turn the avatar", await hint.isVisible() && await free.isHidden());
+  await press("Undo (Ctrl+Z)"); await says("Everything is saved"); check("Undo moves the switch", await on(r15));
+  await press("Redo (Ctrl+Y)"); await says("1 change not saved"); check("Redo too", await on(r6));
+  await page.keyboard.press("Control+z"); await says("Everything is saved"); check("and the keyboard", await on(r15));
+  await f.getByRole("button", { name: "Play an animation" }).focus(); await page.keyboard.press("Tab");
+  const ring = await r15.evaluate((e) => { const s = getComputedStyle(e), out = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset), a = e.getBoundingClientRect(), b = e.closest(".stage").getBoundingClientRect(); return { focused: e.matches(":focus-visible"), shown: s.outlineStyle === "solid", inside: a.top - out >= b.top && a.right + out <= b.right }; });
+  check("Tab reaches it, and its ring is whole", ring.focused && ring.shown && ring.inside, ring);
+  await page.keyboard.press("ArrowLeft"); await says("1 change not saved"); check("an arrow key picks the other one", await on(r6));
+  await press("Discard"); await says("Everything is saved"); check("Discard moves it back", await on(r15));
+  await r6.click(); await says("1 change not saved"); await f.getByRole("tab", { name: "Avatars" }).click(); await press("Creations"); await f.locator(".it", { hasText: "Beach look" }).locator(".main").click(); await until("an R15 outfit moves it", () => on(r15));
+  await press("Discard"); await says("Everything is saved");
+
+  const right = f.locator(".right"), note = right.getByText("R6 bodies have one size."), sliders = right.getByRole("slider");
+  await r6.click(); await f.getByRole("tab", { name: "Body" }).click(); await press("Size"); await note.waitFor();
+  const off = await sliders.evaluateAll((all) => all.map((e) => e.disabled));
+  check("Size has no switch of its own, and its sliders are off on R6", await right.getByRole("radio", { name: /^R(6|15)/ }).count() === 0 && off.length === 5 && off.every(Boolean), off);
+  await r15.click(); await note.waitFor({ state: "hidden" }); check("on R15 they count", (await sliders.evaluateAll((all) => all.map((e) => e.disabled))).every((d) => !d));
+
+  const bar = await f.locator(".stage .corner>:last-child").boundingBox(); await page.mouse.move(bar.x - 4, bar.y + 20); await page.mouse.down(); await page.mouse.move(bar.x - 124, bar.y + 40, { steps: 6 }); await page.mouse.up();
+  await free.waitFor(); check("a drag right beside it turns the avatar", await hint.isHidden()); await sizes("Reset view");
+  await page.setViewportSize({ width: 1280, height: 900 }); await r6.click(); await says("1 change not saved"); await page.waitForTimeout(1200); await press("Save"); await until("Save", () => r.w.sent.length > 0); await says("Everything is saved");
+  const [sent] = r.w.sent; check("Save sends the type and nothing else", r.w.sent.length === 1 && sent.body.updateTypes.join() === "UpdateAvatarType" && sent.body.avatarDefinition.updateAvatarModel.playerAvatarType === "R6" && await on(r6), r.w.sent);
+  r.w.light = true; await page.reload(); const lit = await ready(page); check("an R6 avatar opens as R6, in the light theme too", await lit.locator(".stage [role=radio][aria-checked=true]").textContent() === "R6" && (await apartIn(lit)).left); await page.screenshot({ path: path.join(SHOTS, "editor-rig-light.png") });
+  check("nothing went wrong on the page", r.errors.length === 0, r.errors);
+}); } finally { await r.close(); }

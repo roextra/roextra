@@ -102,7 +102,7 @@ To storage on this computer:
 
 ## The 21 tools
 
-1 `page/engine.ts`, `stage.ts`; 2 `worn.ts`; 3 `tools/adjust.ts`; 4 `tools/layers.ts`; 5 `tools/colors.ts`; 6 `tools/scale.ts`; 7 `tools/head.ts`; 8 lists in
+1 `page/engine.ts`, `stage.ts`, and the R6 / R15 switch on the picture (`page/app.ts`); 2 `worn.ts`; 3 `tools/adjust.ts`; 4 `tools/layers.ts`; 5 `tools/colors.ts`; 6 `tools/scale.ts`; 7 `tools/head.ts`; 8 lists in
 `lists.ts`; 9 `tools/emotes.ts`; 10 `browse.ts`, `lists.ts`; 11 `tools/outfits.ts`, `contents.ts`; 12 `tools/device.ts`; 13 `tools/looks.ts`; 14 `tools/others.ts`;
 15 `tools/picture.ts`; 16 `tools/shot.ts`; 17 `tools/render.ts`; 18 `state.ts`, `save.ts`; 19 `recovery.ts`; 20 `tools/cart.ts`; 21 `tools/settings.ts`.
 Tools menu (`tools/more.ts`): rotator, outfits per game, roller, look code, UGC Tester, wear by id. Each shows only while its own setting is on.
@@ -122,7 +122,7 @@ Different from 0.8.0:
 
 ## Not known yet
 
-- Measured with `size.test.mjs`: first screen 156 KB (limit 160), 845 KB before the avatar shows with our own engine (1,264 KB with the old package, 2,860 KB in 0.8.0), 1,604 KB with every tool.
+- Measured with `size.test.mjs`: first screen 165.4 KB (limit 165.5), 845 KB before the avatar shows with our own engine (1,264 KB with the old package, 2,860 KB in 0.8.0), 1,604 KB with every tool.
 - Whether Roblox takes a rename that carries the outfit's real look (0.8.0 sent an empty one).
 - Reading `meta` of a published look, and the pictures of the head shapes, follow the package's code, not a real answer.
 - The browser's list of loaded resources may show the frame's address to the page. It is of no use without the code.
