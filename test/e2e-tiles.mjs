@@ -115,13 +115,12 @@ try {
       qp: document.querySelectorAll(".rx-qp").length, legacy: [...li.querySelectorAll(".rx-dc-tb")].filter((b) => getComputedStyle(b).display !== "none").length };
   });
   check("overlay: a child of the tile, exactly over the picture, clear of the title and the stats row", lay.parent && lay.onThumb && lay.clear, JSON.stringify(lay));
-  // discover.quickPlayPrivate (on by default since 2026-12-21) puts a lock at the free end of the bottom row; on a small picture the pill then says "Servers"
-  check("top row: playlist, hide, random server, Play; bottom: info + Servers + private servers", lay.top.join() === "playlist,hide,random,play" && lay.bottom.join() === "info,servers,private" && lay.pillText === "Servers", `${lay.top} / ${lay.bottom} / ${lay.pillText}`);
+  check("top row: playlist, hide, random server, Play; bottom: info + Servers + Play in Browser + private servers", lay.top.join() === "playlist,hide,random,play" && lay.bottom.join() === "info,servers,browser,private" && lay.pillText === "Servers", `${lay.top} / ${lay.bottom} / ${lay.pillText}`);
   const bottom = () => t0.evaluate((li) => `${[...li.querySelectorAll(".rx-tb-bot [data-act]")].map((b) => b.dataset.act)} / ${li.querySelector(".rx-tb-pill")?.innerText.trim()}`);
-  await setSettings({ "discover.quickPlayPrivate": false });
+  await setSettings({ "discover.quickPlayPrivate": false, "hide.playInBrowser": true });
   let without = ""; for (let i = 0; i < 40 && without !== "info,servers / View servers"; i++) { await page.waitForTimeout(100); without = await bottom(); }
-  check("without the private servers' lock the pill has room for View servers", without === "info,servers / View servers", without);
-  await setSettings({ "discover.quickPlayPrivate": true });
+  check("without the lock and Play in Browser the pill has room for View servers", without === "info,servers / View servers", without);
+  await setSettings({ "discover.quickPlayPrivate": true, "hide.playInBrowser": false });
   await page.mouse.move(2, 2); await page.waitForTimeout(400); await on(t0, "private"); // the lock comes with the next tile that is pointed at
   check("buttons round, big enough to press, icons centred, all inside the picture", lay.round && lay.size >= 24 && lay.centred && lay.inside, JSON.stringify({ r: lay.round, s: lay.size, c: lay.centred, i: lay.inside }));
   check("fade 120-180 ms, fully shown on hover", lay.opacity === "1" && lay.fade.length > 0 && lay.fade.every((ms) => ms >= 120 && ms <= 180), JSON.stringify(lay.fade));
