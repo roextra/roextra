@@ -4,12 +4,12 @@ import { many } from "../../../../core/format";
 import { readFor, scoped, update, updateFor } from "../../../../core/store";
 import { toast } from "../../../../ui/toast.shared";
 import { openSaved, savedForm, type LocalJson } from "../engine/pack";
+import { asRecord, BEFORE as BASE, RECOVERY as KEY } from "../local";
 import type { Editor } from "./app";
 import { ApiError } from "./net";
 import { changeCount, onto, type Doc } from "./state";
 
-const KEY = "rxav.recovery-outfit", BASE = "rxav.recovery-base", WAIT = 150; // no longer: a tab that closes or goes to another page gives no time to write
-const asRecord = (v: unknown): LocalJson | null => { try { const j = (typeof v === "string" ? JSON.parse(v) : v) as LocalJson | null; return j && typeof j === "object" && typeof j.buffer === "string" ? j : null; } catch { return null; } };
+const WAIT = 150;
 let mine = 0, write = (): Promise<void> => Promise.resolve();
 /** Writes changes that still wait, before the user goes to Roblox's editor. Rejects when they couldn't be kept. */
 export const keepNow = (): Promise<void> => write();

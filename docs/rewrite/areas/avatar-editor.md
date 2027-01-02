@@ -94,7 +94,9 @@ To storage on this computer:
 - `page/recovery.ts`: `rxav.recovery-outfit@<user id>`, and beside it `rxav.recovery-base@<user id>`: what Roblox had then, in the same shape. So "Bring back" puts
   only the changes on what is worn now. 0.8.0's one copy for everybody (no user id) moves to its owner once; someone else's is left alone.
 - `page/tools/device.ts`: `localOutfits`, shape unchanged. `id` is now different for each avatar; old ones get theirs when the list opens.
-  All of these read and write in one step with `update` of `core/lock.ts`.
+  All of these read and write in one step with `update` of `core/lock.ts`. The framed page gets no lock with third-party cookies blocked, so there
+  `update` sends `rx-editor-keep` and the worker writes, only if nothing changed since the page read it. `local.ts` lists the keys it may write:
+  these, and those of the outfit rotator and the outfits per game.
 - `page/app.ts` (`setPref`): the editor's five switches, one key each, a plain write.
 - `worker.ts`: `rx.editor.open.<tab>` in session storage. `seat.ts`, `host.feature.ts`: one mark in the page's `sessionStorage`.
 
@@ -115,7 +117,7 @@ Different from 0.8.0:
 
 - `node --test test/avatar-editor/*.test.mjs`: Save, taking turns (`lock`), what the review found (`review`, `review-tools`), the worker's gate, the look and its table, device avatars, tools and lists, the host, sizes.
   `size.test.mjs` bundles only this page and prints what the first screen is made of.
-- After `node build.mjs --test`, with `RX_OUT=dist-test`: `node test/avatar-editor/editor.browser.mjs`, `turn.browser.mjs`, `lost3d.browser.mjs` and `gate.browser.mjs`.
+- After `node build.mjs --test`, with `RX_OUT=dist-test`: `node test/avatar-editor/editor.browser.mjs`, `turn.browser.mjs`, `lost3d.browser.mjs`, `local-saves.browser.mjs` and `gate.browser.mjs`.
 - `test/unit/avapp*` and `test/unit/gpose*`, named in the task, do not exist. `test/e2e-accadjust.mjs` is covered by the two browser scripts.
 
 ## Not known yet

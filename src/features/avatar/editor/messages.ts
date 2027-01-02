@@ -1,5 +1,5 @@
 // Between the framed editor and the worker. (What our script on the page sends is in open.ts.)
-import { message } from "../../../core/messages";
+import { message, type Swap } from "../../../core/messages";
 import type { Method } from "./allow"; // only the type: the table of changes stays out of the first screen
 import { isObj, isTurnId, token } from "./open";
 export type { Method };
@@ -29,3 +29,5 @@ export const put = /* @__PURE__ */ message<Put, PutResult>("rx-editor-put", { fr
   try { if ((JSON.stringify(v.body) ?? "").length > MAX_BODY) return null; } catch { return null; }
   return { token: v.token, as: v.as as number, method: v.method as Put["method"], url: v.url, body: v.body, ...(typeof v.turnId === "string" ? { turnId: v.turnId } : {}) };
 } });
+
+export const keepLocal = /* @__PURE__ */ message<Swap, boolean>("rx-editor-keep", { from: "frame", limit: [100, 50], input: (v) => isObj(v) && isObj(v.next) ? v as Swap : null });
