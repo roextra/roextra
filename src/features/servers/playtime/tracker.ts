@@ -2,9 +2,11 @@
 // memory. Without a known account nothing is written.
 import { account, ApiError, forget, known, login, read, remember, type Snapshot } from "../../../core/worker";
 import { update } from "../../../core/store";
+import type { Erase, Erased } from "./messages";
 import { dayKey, K_META, monthOf, parsePresence, type Meta } from "./model";
 import type { Rider } from "./riders";
-import { addMinute, adoptPlaytime, prune, readTracker } from "./store";
+import { addMinute, adoptPlaytime, deletePlaytime, prune, readTracker } from "./store";
+export { addNames } from "./store";
 
 const PRESENCE = "https://presence.roblox.com/v1/presence/users", MIN = 60_000, TOO_SOON = 45_000, WAITS = [2, 4, 8, 16, 30], SIGNED_OUT = 10, LONGEST = 60;
 const PAUSED_LOGIN = "rx.pt.signedOut";
@@ -24,6 +26,20 @@ export async function needed(d: Deps): Promise<boolean> {
   if (!d.riders.some((r) => { try { return r.wants(d.get); } catch { return false; } })) return false;
   const uid = await known();
   return !uid || (await groups(uid, d))?.length !== 0;
+}
+
+export async function signedInAccount(ms = 20_000): Promise<number | null> {
+  const uid = await account({ signal: AbortSignal.timeout(ms) }).catch((e) => { if (e instanceof ApiError && e.status === 401) return null; throw e; });
+  if (uid) await adoptPlaytime(uid, Date.now()).catch(() => {});
+  return uid;
+}
+export async function eraseAccount({ uid, login: expected }: Erase): Promise<Erased> {
+  if (expected !== undefined) {
+    const now = await signedInAccount(5_000).catch(() => undefined);
+    if (now !== expected) return now === undefined ? "unchecked" : "changed";
+  }
+  await deletePlaytime(uid);
+  return "deleted";
 }
 
 let running = false;

@@ -1,7 +1,9 @@
 // The worker's side of the full editor: it sends what the framed page may ask, and nothing for anyone else.
 import { answer, ApiError, raw, readSettings, write, type WorkerModule } from "../../../core/worker";
+import { swapIn } from "../../../core/lock";
+import { readKeys } from "../../../core/store";
 import { ownsTurn } from "../turns";
-import { ask, put } from "./messages";
+import { ask, keepLocal, put } from "./messages";
 import { closed, opened, PAGE } from "./open";
 
 type Sender = chrome.runtime.MessageSender;
@@ -40,8 +42,13 @@ const inTurn = <T>(run: () => Promise<T>): Promise<T> => { going++; const p = la
 export const idle = (): Promise<unknown> => last;
 
 export const editorWorker: WorkerModule = {
-  busy: () => going > 0, // an update of the extension waits
+  busy: () => going > 0,
   on: [
+    answer(keepLocal, async (s) => {
+      const { addsOnlyAvatars, LIST, mayKeep } = await import("./local");
+      if (!mayKeep(s)) throw new Error("Not on the editor's list");
+      return addsOnlyAvatars(s.next, LIST in s.next ? (await readKeys([LIST]))[LIST] : null) && swapIn(s);
+    }),
     answer(opened, async ({ token }, from) => {
       const tab = from.tab?.id;
       if (tab === undefined || (await readSettings()).get("avatar.studio") !== true) return false;
@@ -63,7 +70,7 @@ export const editorWorker: WorkerModule = {
         if ("state" in r) throw new Error("No answer");
         return { status: r.status, text: r.text, headers: Object.fromEntries(GIVEN.flatMap((k) => { const v = r.headers.get(k); return v ? [[k, v]] : []; })) };
       } catch (e) {
-        if (e instanceof ApiError && e.status === 429) return { status: 429, text: "", headers: e.retryAfter ? { "retry-after": String(e.retryAfter) } : {} }; // still waiting from an earlier one
+        if (e instanceof ApiError && e.status === 429) return { status: 429, text: "", headers: e.retryAfter ? { "retry-after": String(e.retryAfter) } : {} };
         throw e;
       }
     }),

@@ -87,8 +87,9 @@ await section("a late history, then the whole card", async () => {
   check(await soon(async () => await market.count() === 1 && await market.isVisible(), 3000), "Roblox removes the card: it comes back, once");
   await page.setViewportSize({ width: 320, height: 1100 }); await pause(500);
   await capture(page, "narrow");
-  now = await text(); without(now, /\bFriends\b/, "friends: the button says it, no label repeats it");
-  check(await card.evaluate((e) => { const all = [...e.shadowRoot.querySelectorAll("section > div b")].filter((x) => x.checkVisibility()); return all.length > 0 && all.every((x) => x.offsetHeight < 40); }), "row labels stay on one line");
+  now = await text(); check(times(now, "Friends") === 1, "friends are named once", now);
+  const labels = await card.locator(".fact > b").evaluateAll((all) => all.map((x) => [x.textContent, x.offsetHeight, x.offsetWidth])), wrapped = labels.filter((l) => l[1] > 48);
+  check(labels.length > 0 && !wrapped.length, "row labels take two lines at most", JSON.stringify(wrapped));
   check(await card.evaluate((e) => e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().right <= innerWidth), "it fits 320px");
 });
 await section("how old the Rolimons values are", async () => {
@@ -132,7 +133,7 @@ await section("Roblox's two answers disagree", async () => {
 await section("only the estimate", async () => {
   const t = await open({ "items.fee": false, "items.friendsOwn": false, "items.recent": false, "item.assetTools": false });
   check(await has(t, "Estimated RAP if you buy"), "the estimate"); await t.market.waitFor(); await pause(500);
-  check(await t.input.count() === 0, "no calculator"); check((await rows(t.page)).join() === "Market,Details" && await t.card.locator(".facts > *").count() === 1, "no other row, no other fact", await rows(t.page));
+  check(await t.input.count() === 0, "no calculator"); check((await rows(t.page)).join() === "market,details" && await t.card.locator(".facts > *").count() === 1, "no other row, no other fact", await rows(t.page));
 });
 await section("an ordinary item", async () => {
   const t = await open({ "items.friendsOwn": false, "items.recent": false, "item.assetTools": false, "items.rapAfter": false }, { noChart: true, details: { lowestResalePrice: null, price: 100, itemRestrictions: [], owned: true } });

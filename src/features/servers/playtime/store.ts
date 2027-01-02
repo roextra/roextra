@@ -1,10 +1,11 @@
 // Where playtime is kept. Every change is one step with its read, so a delete and a running check can't bring each other's data back.
 import { adopt, readKeys, scoped, update, type Items } from "../../../core/store";
 import { SETTINGS_KEY as KEY, valueIn, type Stored } from "../../../core";
-import { addTick, dayKey, expiredMonthKeys, K_GAMES, K_META, K_MONTH, K_RECENT, mergeMonths, monthKeysBack, monthOf, playtimeKeys, playtimeKeysOfUser, pruneDays, type DayMap, type GameInfo, type Meta, type Session, type Tick } from "./model";
+import { addTick, dayKey, expiredMonthKeys, K_GAMES, K_META, K_MONTH, K_NAMES, K_RECENT, mergeMonths, monthKeysBack, monthOf, playtimeKeys, playtimeKeysOfUser, pruneDays, type DayMap, type GameInfo, type Meta, type Session, type Tick } from "./model";
+import type { Name } from "./messages";
 
 /** GONE: accounts deleted while nobody knew yet whose the playtime without an account is. */
-const MOVED = "rx.us.mig.pt", GONE = "rx.pt.gone";
+const MOVED = "rx.us.mig.pt", GONE = "rx.pt.gone", NAMES_CAP = 1000;
 const unsorted = (now: number): string[] => [K_RECENT, K_GAMES, ...monthKeysBack(dayKey(now))];
 const none = (keys: readonly string[]): Items => Object.fromEntries(keys.map((k) => [k, null]));
 /** Playtime from before accounts were told apart goes to the first account seen, once, or away if that account was deleted. Not from a
@@ -61,6 +62,9 @@ export async function deletePlaytime(uid: number): Promise<void> {
     return Array.isArray(meta.cleared) ? { ...gone, [K_META]: { ...meta, cleared: [...meta.cleared, uid] } } : gone;
   });
 }
+
+export const addNames = (found: Record<string, Name>): Promise<unknown> =>
+  update([K_NAMES], (have) => ({ [K_NAMES]: Object.fromEntries(Object.entries({ ...obj<Record<string, Name>>(have[K_NAMES]), ...found }).slice(-NAMES_CAP)) }));
 
 /** Once a day, for every account: months past the limit go, the oldest one left is trimmed. `known`: month keys from last time, else their
  *  names are looked up. Gives the month keys still there. */

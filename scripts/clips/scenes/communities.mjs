@@ -118,6 +118,11 @@ const storePage = async (s) => {
 };
 const list = (n) => ({ ...COMMUNITY, [`${G}/users/*/groups/roles*`]: { data: COMMUNITY[`${G}/users/*/groups/roles*`].data.slice(0, n) } });
 const offOn = async (s) => { await s.wait(1100); await s.on(); await s.wait(1700); };
+const accountInfoStaysPut = async (s) => {
+  const top = () => s.page.locator("#rx-account-info").evaluate((el) => el.getBoundingClientRect().top + scrollY);
+  let last = await top();
+  for (let same = 0; same < 4;) { await s.wait(300); const now = await top(); same = now === last ? same + 1 : 0; last = now; }
+};
 const pictures = (s, where) => s.page.waitForFunction((w) => { const l = [...document.querySelectorAll(`${w} img`)]; return l.length > 0 && l.every((i) => i.complete && i.naturalWidth); }, where).catch(() => {});
 /** A page nobody kept, drawn in the open tab. */
 const other = async (s, address, html, css = "") => {
@@ -156,11 +161,11 @@ export default {
   "groups.createdDate": { page: COMMUNITY_PAGE, answers: COMMUNITY, before: ready, see: { x: 616, y: 130, width: 560, height: 350 }, wide: 560, settings: { ...onlyCommunity }, play: offOn },
   "groups.placeVisits": { page: COMMUNITY_PAGE, answers: COMMUNITY, before: ready, see: { x: 616, y: 130, width: 560, height: 350 }, wide: 560, settings: { ...onlyCommunity }, play: offOn },
   "groups.fundsPill": { page: OURS, answers: COMMUNITY, before: ready, see: { x: 616, y: 130, width: 560, height: 350 }, wide: 560, settings: { ...onlyCommunity }, play: offOn },
-  "groups.hiddenGames": { page: COMMUNITY_PAGE, answers: COMMUNITY, before: ready, crf: 42, see: { x: 290, y: 60, width: 860, height: 560 }, wide: 900, settings: { ...onlyCommunity, "groups.hiddenGames": true }, off: false,
+  "groups.hiddenGames": { page: COMMUNITY_PAGE, answers: COMMUNITY, before: ready, see: { x: 290, y: 60, width: 860, height: 560 }, wide: 900, settings: { ...onlyCommunity, "groups.hiddenGames": true }, off: false,
     async play(s) { await s.wait(500); await s.click(".rx-gx-hidden", 700); await s.wait(3000); } },
-  "groups.storeTabs": { page: COMMUNITY_PAGE, answers: { ...COMMUNITY, "https://catalog.roblox.com/v2/search/items/details*": async (q) => JSON.parse((await download(q.url)).body) }, before: storePage, crf: 42, see: ".group-store>.container-header", at: [0, 0], wide: 1000, settings: { ...onlyCommunity, "groups.storeTabs": true }, off: false,
+  "groups.storeTabs": { page: COMMUNITY_PAGE, answers: { ...COMMUNITY, "https://catalog.roblox.com/v2/search/items/details*": async (q) => JSON.parse((await download(q.url)).body) }, before: storePage, see: ".group-store>.container-header", at: [0, 0], wide: 1000, settings: { ...onlyCommunity, "groups.storeTabs": true }, off: false,
     async play(s) { for (const type of ["Accessories", "Shirts", "Pants"]) { await s.wait(500); await s.click(s.page.getByRole("button", { name: type }), 600); await s.wait(900); } } },
-  "groups.memberCheck": { page: OURS, answers: COMMUNITY, before: ready, css: ".group-details .tab-content{visibility:hidden}", crf: 42, see: { x: 290, y: 130, width: 860, height: 640 }, wide: 1000, settings: { ...onlyCommunity, "groups.memberCheck": true }, off: false,
+  "groups.memberCheck": { page: OURS, answers: COMMUNITY, before: ready, css: ".group-details .tab-content{visibility:hidden}", see: { x: 290, y: 130, width: 860, height: 640 }, wide: 1000, settings: { ...onlyCommunity, "groups.memberCheck": true }, off: false,
     async play(s) { await s.wait(400); await s.click(s.page.getByText("Check members").first(), 600); await s.wait(700); await s.click(s.page.getByRole("button", { name: "Scan" }), 600); await s.wait(2500); } },
   "groups.layout": { page: COMMUNITY_PAGE, answers: COMMUNITY, before: ready, see: { x: 600, y: 90, width: 824, height: 515 }, wide: 824, settings: { ...onlyCommunity, "groups.layout": true }, off: false,
     async play(s) { await s.wait(300); await s.click(s.page.locator("#rx-cl-btn").getByRole("button"), 600); await s.wait(600); const pop = s.page.locator("#rx-cl-lay");
@@ -180,8 +185,8 @@ export default {
     async before(s) { await configure(s); await s.page.locator("#rx-gc").waitFor({ timeout: 9000 }); await s.wait(1500); },
     async play(s) { const box = s.page.locator("#rx-gc"); await s.wait(700); await s.on(); await s.wait(900); await s.click(box.getByRole("switch", { name: "Enable bulk actions" }), 500); await s.click(box.getByRole("checkbox", { name: "Select shown" }), 500); await s.wait(900); } },
 
-  "chat.readAll": { page: "/home", answers: CHAT, see: inbox, wide: 560, settings: { "chat.readAll": true }, off: false, async before(s) { read = false; await chat(s); },
-    async play(s) { await s.wait(500); await s.click(s.page.getByRole("button", { name: "Mark all as read" }), 700); await s.wait(2300); } },
+  "chat.readAll": { page: "/home", answers: CHAT, see: inbox, wide: 560, async before(s) { read = false; await chat(s); },
+    async play(s) { await s.on(); read = true; await s.page.reload(); await chat(s); } },
   "chat.noBadges": { page: "/home", answers: CHAT, see: inbox, wide: 560, settings: { "chat.readAll": false }, async before(s) { read = false; await chat(s); }, play: offOn },
   "ui.hideChat": { page: "/home", answers: CHAT, see: corner, wide: 900, at: [1, 1], settings: { "chat.readAll": false }, async before(s) { read = false; await chat(s); }, play: offOn },
 
@@ -190,15 +195,15 @@ export default {
     async before(s) { this.log = [[2, 95, "Jailbreak"], [6, 60, null], [9, 41, "Tower of Hell"], [1, 22, "DOORS"]].map(([i, ago, g]) => event(i, ago, g)); await s.store({ [mine("rx.nt.log")]: this.log }); await extension(s, "activity.html"); await s.wait(1500); },
     async play(s) { await s.wait(900); for (const [i, g] of [[0, "Jailbreak"], [3, "Tower of Hell"]]) { this.log.push(event(i, 0, g)); await s.store({ [mine("rx.nt.log")]: this.log }); await s.wait(1300); } } },
   "notify.items": { page: "/catalog/1365767/Valkyrie-Helm", css: "#chat-container{display:none!important}", answers: { "https://itemconfiguration.roblox.com/v1/items/price-floor?*": { priceFloor: 60 } },
-    async before(s) { const w = s.page.getByText("Watch this item", { exact: true }).first(); await s.set({ "notify.items": true }); await w.waitFor({ timeout: 25_000 }); await s.wait(3000); await s.frame(w, { wide: 760, at: [0.12, 0.62] }); },
+    async before(s) { const w = s.page.getByText("Watch this item", { exact: true }).first(); await s.set({ "notify.items": true }); await w.waitFor({ timeout: 25_000 }); await s.wait(3000); await s.frame(w, { wide: 620, at: [0.7, 0.5] }); },
     async play(s) { await s.wait(1000); await s.on(); await s.wait(900); const w = s.page.getByRole("switch", { name: "Watch this item" }).or(s.page.getByLabel("Watch this item")).first(); await s.click(w, 700); await s.wait(2000); } },
   "notify.quiet": { page: "/home", see: { x: 270, y: 0, width: 900, height: 400 }, wide: 760, settings: { "notify.friends": true }, async before(s) { await extension(s, "activity.html"); await s.wait(1200); }, play: offOn },
 
-  "accounts.enabled": { page: "/home", see: { x: 900, y: 0, width: 540, height: 560 }, wide: 900, off: false, settings: { "accounts.enabled": true }, async before(s) { await signedIn(s); await vault(s); await s.frame({ x: 520, y: 0, width: 920, height: 575 }, { pad: 0 }); },
+  "accounts.enabled": { page: "/home", see: { x: 900, y: 0, width: 540, height: 560 }, wide: 900, off: false, settings: { "accounts.enabled": true }, async before(s) { await signedIn(s); await vault(s); await s.frame({ x: 290, y: 0, width: 1150, height: 719 }, { pad: 0, wide: 1150 }); },
     async play(s) { await s.click("#navbar-settings button", 600); await s.wait(700); await s.click(s.page.getByText("Switch Accounts").first(), 500); await s.wait(1500); await s.move({ x: 720, y: 430 }, 600); await s.wait(900); } },
-  "account.firstAccount": { page: "/my/account", answers: ACCOUNT, see: "#rx-account-info", wide: 760, settings: { "account.trustedCreator": true }, play: offOn },
-  "account.trustedCreator": { page: "/my/account", answers: ACCOUNT, see: "#rx-account-info", wide: 760, settings: { "account.firstAccount": true }, play: offOn },
-  "account.themeSwitcher": { page: "/my/account", answers: ACCOUNT, see: "#rx-account-info", wide: 860, settings: { "account.firstAccount": false, "account.trustedCreator": false, "account.themeSwitcher": true }, off: false, async before(s) { await signedIn(s); },
+  "account.firstAccount": { page: "/my/account", answers: ACCOUNT, before: accountInfoStaysPut, css: "body{padding-bottom:600px!important}", see: "#rx-account-info", wide: 1010, settings: { "account.trustedCreator": true }, play: offOn },
+  "account.trustedCreator": { page: "/my/account", answers: ACCOUNT, before: accountInfoStaysPut, css: "body{padding-bottom:600px!important}", see: "#rx-account-info", wide: 1010, settings: { "account.firstAccount": true }, play: offOn },
+  "account.themeSwitcher": { page: "/my/account", answers: ACCOUNT, css: "body{padding-bottom:600px!important}", see: "#rx-account-info", wide: 1010, settings: { "account.firstAccount": false, "account.trustedCreator": false, "account.themeSwitcher": true }, off: false, async before(s) { await signedIn(s); await accountInfoStaysPut(s); },
     async play(s) { await s.wait(500); await s.click(s.page.getByText("Light", { exact: true }).last(), 600); await s.wait(600); await s.click(s.page.getByRole("button", { name: "Use Light" }), 600); await s.wait(1300); } },
   "ui.loginNotice": { page: "/home", see: "#login-base h1", wide: 640, async before(s) { await other(s, "https://www.roblox.com/login", (await download("https://www.roblox.com/login")).body.toString("utf8")); await s.page.locator("#login-base").waitFor({ timeout: 9000 }); await s.wait(1500); }, play: offOn },
 

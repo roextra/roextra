@@ -5,26 +5,27 @@ import { h, hides, setting, settingsReady, watchSettings } from "../../../core";
 import { again, back, wait } from "../../../core/again";
 import { date, dateTime, download, many } from "../../../core/format";
 import { experience, person, thumb } from "../../../core/lookups";
-import { freshViewer } from "../../../core/net";
-import { readKeys, update, unscoped, watchKeys } from "../../../core/store";
-import { saveSettings } from "../../../core/settings/save";
+import { readKeys, unscoped, watchKeys } from "../../../core/store";
+import { send } from "../../../core/messages";
 import { button, iconButton, mask, mount } from "../../../ui";
 import { openMenu, select } from "../../../ui/float.shared";
 import { badge, emptyState, failed, reorder, rollingNumber, segments, skeleton, swap, tabs } from "../../../ui/flow.shared";
 import { toggle } from "../../../ui/forms.shared";
 import { iClock, iDownload, iMore, iTrash } from "../../../ui/icons";
+import { frameToken, LONGEST_HOLD_MS } from "../../../ui/frame-token";
 import { ownPage } from "../../../ui/own-page";
 import { toast } from "../../../ui/toast.shared";
 import { confirm } from "../../../ui/window.shared";
 import { maskOwnPage } from "../../look/public";
 import { accountBar, pageHead, personLabel, type Person } from "../../settings-ui/public";
+import { erase, keepNames, record, whoIsSignedIn, windowKey, type Name } from "../playtime/messages";
 import { buildGrid, dayKey, dayTotals, formatDuration, K_META, K_NAMES, K_PREFIX, namesIn, OTHER, playedDays, playtimeKeys, topGames, totalInWindow, UNKNOWN, type Session } from "../playtime/model";
-import { adoptPlaytime, allKeys, deletePlaytime, readMeta, readPlaytime, type Kept } from "../playtime/store";
+import { allKeys, readMeta, readPlaytime, type Kept } from "../playtime/store";
 
-type Name = { n: string; rp: number };
 const CSS = `
 .rx{min-height:100vh;background:var(--rx-surface-0)}
 .pg{display:grid;gap:32px;max-width:900px;margin:0 auto;padding:32px 24px 64px}.pg>:empty{display:none}
+.framed{height:100vh;min-height:0;background:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.framed .pg{gap:24px;padding-block:0 24px}.framed header{align-items:center}
 .who{display:grid;gap:16px}.pg[aria-busy] :is(.who,.stats b,#pt-heat [role=status]){visibility:hidden}[data-old] :is(.stats b,.pt-grid,.rows,.k-em,#pt-heat [role=status]){visibility:hidden}
 .state{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:16px;border-radius:var(--rx-r3);background:var(--rx-surface-1);box-shadow:inset 0 0 0 1px var(--rx-line)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.stats b{display:block;font-size:24px;line-height:32px;color:var(--rx-text-strong)}
@@ -43,12 +44,15 @@ const CSS = `
 .bar{height:4px;margin-top:8px;border-radius:var(--rx-pill);background:var(--rx-surface-3);overflow:hidden}.bar>i{display:block;height:100%;border-radius:inherit;background:var(--rx-emph);transform-origin:0 50%;transition:scale var(--rx-dur-3) var(--rx-ease)}
 @container rx (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}.pg{padding:24px 16px 48px}}`;
 const STATE: Record<string, string> = { loggedout: "The last check found no Roblox login.", ratelimited: "Roblox is limiting requests. Waiting.", error: "The last check failed. Waiting before the next one." };
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], NAMES_CAP = 1000, SESSIONS = 15;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], SESSIONS = 15;
 
-ownPage();
+const framed = parent !== window;
+if (framed) document.documentElement.classList.add("framed");
+ownPage(!framed ? undefined : new URLSearchParams(location.search).get("t") === "light" ? "light" : "dark");
 const host = h("div");
 document.body.append(host);
 const root = mount(host, { css: CSS }), life = { signal: root.signal }, noon = (day: string) => new Date(`${day}T12:00:00`);
+if (framed) root.box.classList.add("framed");
 
 const broken = h("div"); // me: the last login known. said: what the newest check says, undefined while it has no answer
 let kept: Kept = { days: {}, recent: [], games: {} }, keptOf: number | null = null, me: number | null | undefined, said: typeof me, viewing: number | null = null, picked = false, users: number[] = [], people: Record<string, Person> = {};
@@ -57,7 +61,7 @@ const icons = new Map<string, string | null>(), asked = new Set<string>(); // ea
 
 // ── the parts that stay ──
 const who = h("div", { class: "who" });
-const track = toggle({ label: "Record what I play", checked: false, onChange: (on) => saveSettings({ "playtime.track": on }).catch((e) => { toast({ text: "Couldn't save the setting. Nothing was changed.", kind: "bad" }); throw e; }) });
+const track = toggle({ label: "Record what I play", checked: false, onChange: (on) => send(record, { on }).catch((e) => { toast({ text: "Couldn't save the setting. Nothing was changed.", kind: "bad" }); throw e; }) });
 track.el.id = "pt-toggle";
 const stateTitle = h("b"), stateText = h("div", { class: "muted small", role: "status" });
 const STATS = [["Today", 1], ["7 days", 7], ["30 days", 30], ["1 year", 365]] as const;
@@ -210,13 +214,13 @@ async function lookup(ids: readonly string[], pictures = false): Promise<void> {
     const got = await Promise.allSettled(fresh.map((u) => names[u] ? null : experience(life, Number(u)).then((g) => { const n = g?.["name"], rp = Number(g?.["rootPlaceId"]); if (typeof n === "string" && n) found[u] = { n: n.slice(0, 100), rp: Number.isSafeInteger(rp) ? rp : 0 }; })));
     names = { ...names, ...found };
     for (const r of [...topRows.values(), ...recentRows.values()]) r.draw();
-    if (Object.keys(found).length) await update([K_NAMES], (have) => ({ [K_NAMES]: Object.fromEntries(Object.entries({ ...(have[K_NAMES] as object | undefined), ...found }).slice(-NAMES_CAP)) })).catch(() => {});
+    if (Object.keys(found).length) await send(keepNames, found).catch(() => {});
     for (const g of got) if (g.status === "rejected") throw g.reason;
   });
 }
 let tries = 0, newest = 0;
 async function loadPeople(ms = 1200): Promise<number | null | undefined> {
-  const mine = ++newest, identity = freshViewer(life, true).catch(() => undefined);
+  const mine = ++newest, identity = send(whoIsSignedIn).catch(() => undefined);
   const now = await Promise.race([identity, wait(ms).then(() => undefined)]);
   await showPeople(mine, now);
   if (now === undefined && mine === newest) {
@@ -230,11 +234,10 @@ async function loadPeople(ms = 1200): Promise<number | null | undefined> {
 }
 async function showPeople(mine: number, now: number | null | undefined): Promise<void> {
   if (mine !== newest) return;
-  if (now) await adoptPlaytime(now, Date.now()).catch(() => {});
   const all = (await allKeys().catch(() => [])).flatMap((k) => { const s = unscoped(k); return s && s.key.startsWith(K_PREFIX) ? [s.uid] : []; });
   if (mine !== newest) return;
   said = now;
-  if (now !== undefined) { me = now; tries = 0; } // no answer: the account on screen stays
+  if (now !== undefined) { me = now; tries = 0; }
   users = [...new Set([me, picked ? viewing : null, ...all].filter((id) => !!id) as number[])].sort((a, b) => Number(b === me) - Number(a === me) || a - b);
   if (!picked) viewing = me === undefined ? null : me ?? users[0] ?? null;
   drawWho();
@@ -248,44 +251,59 @@ function exportAll(): void {
   download("roextra-playtime.json", JSON.stringify({ format: "roxtra-playtime", version: 1, exportedAt: new Date().toISOString(), userId: keptOf, days: kept.days, recent: kept.recent, games: kept.games, names: namesIn(kept, names) }, null, 2), "application/json");
   toast({ text: "Exported", kind: "good" });
 }
+const ERASED = {
+  deleted: "Deleted", failed: "Couldn't delete it. Your playtime is still here.",
+  changed: "Nothing was deleted: the logged-in account changed.", unchecked: "Nothing was deleted: couldn't check who is logged in.",
+};
+let heldUntil = 0;
+function holdWindow(on: boolean): void {
+  heldUntil = on ? performance.now() + LONGEST_HOLD_MS : 0;
+  if (framed) parent.postMessage({ rxFrame: 1, hold: on }, "*");
+}
 async function remove(): Promise<void> {
   const uid = viewing;
   if (uid === null) return;
-  const { signal } = question = new AbortController(); // another account comes on screen: the question about this one goes
+  const { signal } = question = new AbortController();
   if (!await confirm({ signal, title: "Delete playtime?", confirm: "Delete", danger: true, body: h("p", null, "All recorded playtime of ", hides("ownName") ? "this account" : mask(h("span", null, personLabel(uid, people)), "ownName"), " on this device. Other accounts are not touched. This can't be undone.") })) return;
-  if (!picked) { // on screen only because it was logged in at the last look
-    const as = me, now = await loadPeople(5_000); // another account comes on screen by this. me: a newer check may have answered first
-    if (now !== as || me !== as) { toast({ text: `Nothing was deleted: ${now === undefined ? "couldn't check who is logged in" : "the logged-in account changed"}.`, kind: "bad" }); return; }
-  }
-  try { await deletePlaytime(uid); toast({ text: "Deleted", kind: "good" }); } catch { toast({ text: "Couldn't delete it. Your playtime is still here.", kind: "bad" }); }
-  await load();
+  const working = toast({ text: "Deleting…", ms: 0 }), login = picked ? undefined : me;
+  holdWindow(true); more.set({ busy: true });
+  const result = await send(erase, { uid, login }).catch(() => "failed" as const);
+  holdWindow(false); more.set({ busy: false }); working.close();
+  toast({ text: ERASED[result], kind: result === "deleted" ? "good" : "bad" });
+  await (result === "changed" || result === "unchecked" ? loadPeople() : load());
 }
 
+async function openedByUs(): Promise<boolean> {
+  const token = await new Promise<string>((got, lost) => {
+    setTimeout(lost, 5_000);
+    if (!frameToken({ parent, top: window.top, self: window, ancestors: location.ancestorOrigins, listen: (run) => addEventListener("message", run) }, got)) lost();
+  });
+  const key = windowKey(token), known = (await chrome.storage.session.get(key))[key];
+  await chrome.storage.session.remove(key);
+  return known === true;
+}
 async function start(): Promise<void> {
+  if (framed && !await openedByUs()) throw new Error("Not our window");
   await settingsReady();
   maskOwnPage();
-  const { box } = root, shell = h("main", { class: "pg", "aria-busy": "true" });
-  shell.append(pageHead("Playtime", "Recorded on this device only. Nothing is uploaded.", button({ label: "Settings", href: "options.html#games/playtime-and-spending", kind: "quiet" }).el, more.el),
+  const { box } = root, shell = h("main", { class: "pg", "aria-busy": "true" }), local = "Recorded on this device only. Nothing is uploaded.";
+  shell.append(framed ? h("header", { class: "head" }, h("p", { class: "muted" }, local), more.el) : pageHead("Playtime", local, button({ label: "Settings", href: "options.html#games/playtime-and-spending", kind: "quiet" }).el, more.el),
     who, broken, h("section", { class: "state", id: "pt-status" }, h("div", null, stateTitle, stateText), track.el),
     h("section", { class: "stats", id: "pt-stats", "aria-label": "Totals" }, stats.map((s) => s.el)),
     h("section", { class: "part", id: "pt-heat" }, h("div", { class: "head" }, h("h2", null, "Last year"), readout), mask(h("div", { class: "wrap" }, year), "roxtra"),
       h("div", { class: "leg muted small", "aria-hidden": "true" }, h("span", null, "Less"), [0, 1, 2, 3, 4].map((l) => h("div", { class: `pt-c l${l}` })), h("span", null, "More"))),
     h("section", null, lists.el));
-  // a blurred game link would still show its address in the corner of the browser
   const links = () => { shell.toggleAttribute("data-hide", hides("roxtra")); };
   links();
-  // before the first read: streamer mode may be switched on while the page loads
   watchSettings((changed) => { links(); if (changed("playtime.track") || changed("ui.dateFormat")) void drawState(); if (changed("ui.dateFormat")) draw();
-    // the names are words in the picker, not blurred
     if (changed("streamer.preset") || changed("streamer.p.ownName")) drawWho(); });
-  // the page stands before Roblox says who is signed in: what is not known yet keeps its place, unseen
   await drawState(); drawWho(); drawYear();
   void swap(box, shell, { from: "fade" });
-  const wrap = year.parentElement!; wrap.scrollLeft = wrap.scrollWidth; // today is at the right
+  const wrap = year.parentElement!; wrap.scrollLeft = wrap.scrollWidth;
   await loadPeople();
   topWait.remove(); shell.removeAttribute("aria-busy");
   watchKeys([K_META], () => void drawState());
-  // another account may have been switched to in another tab
   back(() => { void loadPeople(); return true; }, undefined, 5_000);
 }
-void start().catch(() => { root.box.append(emptyState({ icon: iClock, title: "The Playtime page couldn't start", text: "Reload the page to try again." })); });
+if (framed) document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented && performance.now() >= heldUntil) parent.postMessage({ rxFrame: 1, close: true }, "*"); });
+void start().catch(() => { root.box.append(emptyState({ icon: iClock, title: "Playtime couldn't start", text: framed ? "Close this window and open it again." : "Reload the page to try again." })); });

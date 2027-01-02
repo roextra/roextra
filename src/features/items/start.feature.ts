@@ -1,5 +1,3 @@
-// The only part of the RoExtra card that is on the page from the start: an empty Details row with its height kept free. The rest (block.feature.ts)
-// loads when this row is almost on screen.
 import type { Feature, Start } from "../../core";
 import { itemRow } from "./card.shared";
 
@@ -7,5 +5,5 @@ export const feature: Feature = { on: "items.extras", pages: ["item", "bundle"],
 export const start: Start = (ctx) => {
   if (!ctx.page.id) return;
   const row = itemRow(ctx, "details");
-  row.style.minHeight = "92px";
+  row.style.minHeight = "112px";
 };

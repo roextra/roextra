@@ -13,16 +13,16 @@ import { failed } from "../../../view.shared";
 import type { Editor, Screen } from "../app";
 import { cardEl, drawnPicture } from "../cards";
 import { openSaved, savedForm, type LocalJson } from "../../engine/pack";
+import { isAvatar as ok, LIST as KEY, MAX_LIST, readList, size } from "../../local";
 import { showLook } from "./contents";
 import { wearLater } from "../add";
 import { saveFile } from "../file";
 import { askName } from "./outfits";
 
-export const KEY = "localOutfits", MAX = 1000, NAME = 100;
+export { KEY, readList };
+export const MAX = 1000;
+const NAME = 100;
 const bytes = (s: string) => new Blob([s]).size;
-const ok = (v: unknown): v is LocalJson => { const j = v as Partial<LocalJson> | null; return !!j && typeof j === "object" && typeof j.name === "string" && typeof j.buffer === "string" && j.buffer.length > 0 && typeof j.date === "number"; };
-/** null: something is stored that is not a list. Then nothing is ever written over it. */
-export const readList = (v: unknown): unknown[] | null => v === undefined || v === null ? [] : Array.isArray(v) ? v : null;
 /** The same avatar in the stored list, and still as it was shown. */
 export const sameAvatar = (a: LocalJson, b: unknown): boolean => ok(b) && a.id === b.id && a.name === b.name && a.date === b.date && a.buffer === b.buffer && (a.bg ?? 0) === (b.bg ?? 0);
 const newId = (): number => { const [a, b] = crypto.getRandomValues(new Uint32Array(2)); return (a! % 0x10_0000) * 0x1_0000_0000 + b! + 1; };
@@ -51,10 +51,9 @@ export function merge(have: readonly unknown[], file: unknown): { list: unknown[
   }
   return { list, added, known, bad, full };
 }
-/** Throws when it could not be written: the reason is shown. */
 async function change(run: (list: unknown[]) => unknown[] | null): Promise<void> {
   let why = "";
-  await update([KEY], (have) => { const l = readList(have[KEY]); if (!l) { why = "The stored avatars couldn't be read, so nothing was changed"; return null; } const next = run([...l]); if (!next) { why ||= "This avatar was changed in another tab. Look again."; return null; } return { [KEY]: numbered(next) ?? next }; });
+  await update([KEY], (have) => { const l = readList(have[KEY]); if (!l) { why = "The stored avatars couldn't be read, so nothing was changed"; return null; } const next = run([...l]); if (!next) { why ||= "This avatar was changed in another tab. Look again."; return null; } const kept = numbered(next) ?? next; if (size(kept) > MAX_LIST) throw new Error("There is no space for this many avatars"); return { [KEY]: kept }; });
   if (why) throw new Error(why);
 }
 /** -1 also when two fit: then nobody can say which one is meant. */

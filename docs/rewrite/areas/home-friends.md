@@ -118,7 +118,7 @@ Per account means the key ends in `@<userId>`. Shapes stay exactly as they are.
 
 ### Messages
 
-- To the worker: `rx-open-page` `{page:"options",q}`, `rx-open-playtime`, and the `rx-changed` ping. The ping on the pins key matters: friend notifications watch pinned friends.
+- To the worker: `rx-open-page` `{page:"options",q}`, `rx-playtime-window`, and the `rx-changed` ping. The ping on the pins key matters: friend notifications watch pinned friends.
 - In the tab: a layout event with detail `"home"`; the shared presence answer `{at,uid,map,names}` that tile buttons and `homePlus` read.
 
 ### Roblox endpoints
@@ -409,7 +409,7 @@ New:
 - **Friends order and pinned row:** pins come first, then the chosen status order. The status is asked once the row is near the screen. The separate pinned row uses Roblox's own cards. CSS places them above the other friends in the same scroll area so Join, status and pin actions stay with each card.
 - **Games you develop:** a closed line with a "Show" button. Opening slides it down over grey blocks. A card per game: icon, name, visits, quiet "Edit in Studio" button. "Show more" past 50. An unknown count shows a dash (P26).
 - **Hide title and width:** plain CSS from `early.ts`, so the page does not jump.
-- **Playtime strip:** one line of plain text under the friends row: "Today 55 min, 7 days 2 h 25 min, top game". Numbers roll when they change. Opens the playtime page.
+- **Playtime strip:** one line of plain text under the friends row: "Today 55 min, 7 days 2 h 25 min, top game". Numbers roll when they change. Opens the playtime window.
 - **Privacy:** two quiet buttons with the current value. Each opens a menu; a choice opens the confirm box with each change listed.
 - **Greeting:** headshot, a large "Hello, name!", one line of message. Headshot fades in over a grey circle of the same size. Only picture hosts of Roblox are accepted (P24).
 - **Player counts:** Roblox's own footer style. If Roblox adds its own, ours goes.

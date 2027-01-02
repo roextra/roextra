@@ -6,11 +6,11 @@ import { button, h, icon, mask, mount, real } from "../../../ui";
 import { avatar, badge, enterAll, progress, reorder, skeleton, swap } from "../../../ui/flow.shared";
 import { textField } from "../../../ui/forms.shared";
 import { iCheck, iLock, iPlus, iWarn } from "../../../ui/icons";
+import { frameToken } from "../../../ui/frame-token";
 import { ownPage } from "../../../ui/own-page";
 import { maskOwnPage } from "../../look/public";
 import { ask, openAccounts } from "../link";
 import { type Action, type Row, switcher, type View } from "../window/model";
-import { frameToken } from "../window/token";
 
 const asks = new URLSearchParams(location.search), picker = asks.get("v") === "rows";
 ownPage(asks.get("t") === "light" ? "light" : "dark");
@@ -39,10 +39,10 @@ ul{transition:opacity var(--rx-dur-2) var(--rx-ease)}.v[data-busy] li:not([data-
 .row{gap:6px;min-height:40px;padding:8px 10px 8px 28px;border-radius:8px;font-size:14px;line-height:20px}.row .k-ic{color:var(--rx-text)}.who{color:var(--rx-text)}
 ` : ""}` });
 const box = root.box, wait = () => h("li", { class: "wait", "aria-hidden": "true" }, skeleton("circle", { width: 48 }), skeleton("text"));
-if (picker) new ResizeObserver(() => parent.postMessage({ rxAcct: 1, height: Math.ceil(box.getBoundingClientRect().height) }, "*")).observe(box); // only a number
+if (picker) new ResizeObserver(() => parent.postMessage({ rxFrame: 1, height: Math.ceil(box.getBoundingClientRect().height) }, "*")).observe(box);
 else box.append(h("div", { class: "v" }, h("div", { class: "scroll" }, h("ul", { "aria-label": "Saved accounts", "aria-busy": "true" }, wait(), wait(), wait())))); // until the worker answers
 
-const tell = (what: "close" | "again") => parent.postMessage({ rxAcct: 1, [what]: true }, "*"), close = () => tell("close"); // says nothing about accounts, so any parent may hear it
+const tell = (what: "close" | "again") => parent.postMessage({ rxFrame: 1, [what]: true }, "*"), close = () => tell("close");
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.defaultPrevented) close(); });
 document.addEventListener("keydown", (e) => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }, true); // the key that opened the window may still be down
 addEventListener("click", (e) => { if (e.detail > 1) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); // the second half of a double click on a row could land on "Switch without saving"

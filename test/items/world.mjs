@@ -55,8 +55,7 @@ export async function run(name, settings, checks) {
   if (failed.length) process.exitCode = 1;
 }
 export const stored = (b, key) => b.worker.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);
-/** The labels of the card's visible rows, top to bottom. */
-export const rows = (page) => page.evaluate(() => [...(document.querySelector("#rx-item")?.shadowRoot.querySelectorAll("section>div") ?? [])].filter((d) => d.checkVisibility()).map((d) => d.querySelector("b")?.textContent ?? "Market"));
+export const rows = (page) => page.evaluate(() => [...(document.querySelector("#rx-item")?.shadowRoot.querySelectorAll("section>div") ?? [])].filter((d) => d.checkVisibility()).map((d) => d.querySelector("slot").name));
 /** The words someone sees in a part of the card: innerText of the part itself leaves out what is in its shadow root. */
 export const seen = async (part) => (await part.evaluate((e) => [...(e.shadowRoot?.children ?? [])].map((x) => x.innerText ?? "").join(" "))).replace(/\s+/g, " ");
 /** Fails when the wait ends without it. */

@@ -2,11 +2,9 @@
 // Neither: nothing is shown. Only for the account that is signed in. Asked again when the user comes back: mostly from playing.
 import { h, type Feature, type Start } from "../../../core";
 import { read, viewer } from "../../../core/net";
-import { send } from "../../../core/messages";
 import { mask, mount, oops, real, tip } from "../../../ui";
 import { gameMeta, PLAYTIME_SPOT } from "../../games/public";
 import type { Local } from "./local";
-import { openPlaytime } from "./messages";
 import { formatDuration, WEEKLY_SCREENTIME_URL, weeklyMinutesFor } from "./model";
 
 export const feature: Feature = { on: "playtime.chip", pages: ["game"], when: "idle" };
@@ -48,18 +46,16 @@ export const start: Start = async (ctx) => {
 
   function make(): () => void {
     const host = h("span", { id: "rx-playtime-chip" }), root = mount(host, { signal: ctx.signal, css: CSS }), words = h("span"), chip = h("button", { type: "button" }, h("i"), words);
-    ctx.on(chip, "click", (e) => { if (real(e)) void send(openPlaytime).catch(oops); });
-    // plain hover text: the kit's tooltip would cost every game page 10 KB
+    ctx.on(chip, "click", (e) => { if (real(e)) void import("./playtimeWindow").then((m) => m.open()).catch(oops); });
     const say = (more = "") => {
-      tip(chip, "roxtra", [weekly !== null ? "Roblox's own count for the last 7 days." : "", more, "Opens your Playtime page."].filter(Boolean).join(" "));
-      if (chip.matches(":hover")) chip.dispatchEvent(new PointerEvent("pointerenter")); // the pointer was faster than the numbers
+      tip(chip, "roxtra", [weekly !== null ? "Roblox's own count for the last 7 days." : "", more, "Opens your playtime."].filter(Boolean).join(" "));
+      if (chip.matches(":hover")) chip.dispatchEvent(new PointerEvent("pointerenter"));
     };
     let asked = false;
     const hover = () => { if (mine || asked) return; asked = true; const before = turn; void recorded().then((r) => { if (r && before === turn && !ctx.signal.aborted) say(r.more); }).catch(() => {}); };
     ctx.on(chip, "pointerenter", hover); ctx.on(chip, "focus", hover);
     root.box.append(mask(chip, "roxtra"));
 
-    // in the overview strip while that is on, else under the title
     const target = () => weekly === null && !mine ? null : (ctx.get("games.overview") && document.querySelector(PLAYTIME_SPOT)) || document.querySelector(".game-title-container .game-title-row, .game-title-container");
     const move = () => { const at = target(); if (at && host.parentElement !== at) at.append(host); };
     ctx.place(host, { at: target, where: "last" });

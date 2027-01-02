@@ -314,7 +314,7 @@ test("app.ts: empty search & empty Your changes collapse stage column; Clear sea
         export const loadManage = async () => ({ mountManage: () => ({ sync() {}, about() {} }) });
         export const once = (fn) => { let p; return () => (p ??= fn()); };
         export const packPicture = () => "";
-        export const clip = () => "";
+        export const clip = () => "", beforePicture = clip, afterPicture = clip;
       `,
     },
   });

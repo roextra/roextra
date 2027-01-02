@@ -196,7 +196,6 @@ try {
   const text = chip ? (await chip.textContent()).trim() : null;
   check("chip appears on the game page with the tracked total", text === expectText, `${text} vs ${expectText}`);
   if (chip) await step("the label on a game page", async () => {
-    // it stands in the overview strip under the title; without the strip it is right under the title row
     const inStrip = await gp.evaluate(() => { const c = document.querySelector("#rx-playtime-chip"), t = document.querySelector(".game-title-row"), strip = document.querySelector("#rx-ov"); return { spot: c.parentElement?.id, inside: !!strip?.contains(c), below: !!strip && strip.getBoundingClientRect().top >= t.getBoundingClientRect().bottom, title: c.shadowRoot.querySelector("button").title }; });
     check("chip sits in the overview strip under the title row", inStrip.spot === "rx-ov-pt" && inStrip.inside && inStrip.below, JSON.stringify(inStrip));
     await sw.evaluate(() => chrome.storage.local.set({ "roxtra.settings": { "playtime.chip": true, "games.overview": false } }));
@@ -204,17 +203,15 @@ try {
     check("overview strip off: the chip sits right under the title row", await soon(under, (x) => x === "rx-playtime-chip") === "rx-playtime-chip" && await soon(() => chip.isVisible(), Boolean, 3000), await under());
     await sw.evaluate(() => chrome.storage.local.set({ "roxtra.settings": { "playtime.chip": true } }));
     const back = await soon(() => gp.evaluate(() => document.querySelector("#rx-playtime-chip")?.parentElement?.id), (x) => x === "rx-ov-pt");
-    // breaks if the label keeps the hidden mark it got when it left its old place
     check("strip on again: the chip is back in it, and you can see it", back === "rx-ov-pt" && await soon(() => chip.isVisible(), Boolean, 3000), back);
-    // The invalid font shorthand of an old version left the size at 16px.
     const fnt = await gp.evaluate(() => { const c = document.querySelector("#rx-playtime-chip").shadowRoot.querySelector("button"), pick = (e) => { const cs = getComputedStyle(e); return { weight: cs.fontWeight, line: cs.lineHeight, family: cs.fontFamily }; }; return { size: getComputedStyle(c).fontSize, chip: pick(c), kit: pick(c.closest(".rx")) }; });
     check("chip uses 12px text, and the weight, line height and font every RoExtra panel has", fnt.size === "12px" && JSON.stringify(fnt.chip) === JSON.stringify(fnt.kit) && /Builder Sans/.test(fnt.chip.family), JSON.stringify(fnt));
     await gp.screenshot({ path: path.join(OUT, "playtime-chip.png"), clip: { x: 0, y: 0, width: 1280, height: 500 } });
-    const [np] = await Promise.all([ctx.waitForEvent("page", { timeout: 15_000 }), press(chip)]);
-    await np.waitForLoadState("domcontentloaded");
+    const tabs = ctx.pages().length, win = gp.locator('iframe[src*="options/playtime.html"]');
+    await press(chip); await win.contentFrame().getByText("Last year").waitFor({ timeout: 15_000 });
     check("chip has the mark that streamer mode blurs", (await gp.locator("#rx-playtime-chip button[data-rx-private=roxtra]").count()) === 1);
-    check("clicking the chip opens the Playtime page", np.url().endsWith("/options/playtime.html"), np.url());
-    await np.close();
+    check("clicking the chip opens the Playtime window, and no tab", ctx.pages().length === tabs, String(ctx.pages().length - tabs));
+    await gp.getByRole("button", { name: "Close", exact: true }).click(); await win.waitFor({ state: "detached" });
     });
     await step("the label goes", async () => {
     await sw.evaluate(async () => { const g = await chrome.storage.local.get("roxtra.settings"); await chrome.storage.local.set({ "roxtra.settings": { ...g["roxtra.settings"], "playtime.chip": false } }); });

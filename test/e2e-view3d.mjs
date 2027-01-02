@@ -18,8 +18,8 @@ const noRbx = (errs) => errs.filter((e) => !/rbxcdn\.com/.test(e));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const FX = makeAvatarFixture();
 // ── the item page's 3D view: RoExtra's box on the picture, the open view in it, its canvas and its buttons ──
-const HOST = "#rx-item-3d", OV = `${HOST} .view`, CV = `${OV} canvas`, DRAWN = `${CV}[data-frames]`, PILL = `${HOST} .open3d`, TWO_D = `${HOST} .bar button:has-text('2D')`, STOP = `${OV} .stop`, WAIT = `${OV} .rx-3d-msg`;
-const choice = (label) => `${HOST} .bar [role=radio]:has-text('${label}')`, CHOSEN = `${HOST} .bar [role=radio][aria-checked=true]`;
+const HOST = "#rx-item-3d", OV = `${HOST} .view`, CV = `${OV} canvas`, DRAWN = `${CV}[data-frames]`, STOP = `${OV} .stop`, WAIT = `${OV} .rx-3d-msg`;
+const choice = (label) => `${HOST} .pick [role=radio]:has-text('${label}')`, CHOSEN = `${HOST} .pick [role=radio][aria-checked=true]`, PILL = choice("On me"), TWO_D = choice("Item"), PICTURE_CHOSEN = `${CHOSEN}:has-text('Item')`;
 const count = (page, sel) => page.locator(sel).count();
 /** The switch shows `label`, its model is drawn, and nothing is still being built behind it. */
 const switched = async (page, label) => { for (const end = Date.now() + 20000; Date.now() < end; await sleep(100)) if (await count(page, `${CHOSEN}:has-text('${label}')`) === 1 && await count(page, DRAWN) === 1 && await count(page, `${OV} .stage.behind`) === 0) return; };
@@ -101,7 +101,7 @@ const htmlFor = (u) => /^\/catalog\/(\d+)/.test(u.pathname) ? itemHtml(Number(/^
 // ── pixel analysis: model mask = screenshot with the canvas minus screenshot without it ──
 async function analyze(page, sel, name) {
   const box = page.locator(sel), show = (what, on) => page.locator(what).evaluateAll((all, v) => { for (const e of all) e.style.visibility = v; }, on ? "" : "hidden");
-  const ui = `${HOST} .bar, ${HOST} .under, .rx-v3d .rx-3d-bar`;
+  const ui = `${HOST} .bar, ${HOST} .under, ${HOST} .try, ${HOST} .pick, .rx-v3d .rx-3d-bar`;
   await show(ui, false);
   const withModel = await box.screenshot({ path: path.join(OUT, name + ".png") });
   await show(`${sel} canvas`, false);
@@ -200,7 +200,7 @@ try {
     check("A viewer: idle = zero frames (no GPU use while nothing moves)", fB.frames === fA.frames && fB.yaw === fA.yaw, `${fA.frames} -> ${fB.frames}`);
     await page.locator(OV).screenshot({ path: path.join(OUT, "view3d-turned.png") });
     // wheel zoom, then double-click resets view
-    await page.mouse.wheel(0, -500); await sleep(250);
+    await page.mouse.move(x, y); await page.mouse.wheel(0, -500); await sleep(250);
     const z1 = await counters(page, CV);
     check("A viewer: wheel zooms in", z1.zoom < 0.8, `zoom ${z1.zoom}`);
     await cv.dblclick({ position: { x: 100, y: 100 } }); await sleep(700);
@@ -299,7 +299,7 @@ try {
       await p.waitForSelector(PILL, { timeout: 15000 });
       if (name === "nogl") await inExtension(p, "HTMLCanvasElement.prototype.getContext = () => null; 1");
       await p.click(PILL);
-      if (name !== "nogl") { await p.waitForSelector(DRAWN, { timeout: 20000 }); await p.click(choice("Item only")); }
+      if (name !== "nogl") { await p.waitForSelector(DRAWN, { timeout: 20000 }); await p.click(choice("3D")); }
       kinds[name] = await p.locator(STOP).textContent({ timeout: 15000 }).catch(() => "nothing was said");
       await p.close();
     }
@@ -311,8 +311,8 @@ try {
   await part("D", async () => {
     const st = {}; const { page, errs } = await openPage(`${HOME}/catalog/1028606/Red-Baseball-Cap`, st);
     await page.waitForSelector(PILL, { timeout: 15000 });
-    const placed = await page.evaluate(() => { const host = document.querySelector("#rx-item-3d"), p = host.shadowRoot.querySelector(".open3d"); const t = document.querySelector(".item-details-thumbnail-container"); const r = p.getBoundingClientRect(), tr = t.getBoundingClientRect(); return { inside: t.contains(host), right: tr.right - r.right, bottom: tr.bottom - r.bottom, text: p.textContent }; });
-    check("D item: '3D' pill sits on the thumbnail, bottom-right like Roblox's own", placed.inside && placed.text === "3D" && placed.right >= 0 && placed.right < 20 && placed.bottom >= 0 && placed.bottom < 20, JSON.stringify(placed));
+    const placed = await page.evaluate(() => { const host = document.querySelector("#rx-item-3d"), p = host.shadowRoot.querySelector(".pick"); const t = document.querySelector(".item-details-thumbnail-container"); const r = p.getBoundingClientRect(), tr = t.getBoundingClientRect(); return { inside: t.contains(host), offCentre: Math.abs(tr.left + tr.right - r.left - r.right) / 2, bottom: tr.bottom - r.bottom, text: [...p.querySelectorAll("button")].map((b) => b.textContent).join() }; });
+    check("D item: one switch on the picture, in the middle at the bottom", placed.inside && placed.text === "Item,3D,On me" && placed.offCentre < 1 && placed.bottom >= 0 && placed.bottom < 24, JSON.stringify(placed));
     await page.screenshot({ path: path.join(OUT, "item3d-page-closed.png"), clip: { x: 0, y: 0, width: 1100, height: 520 } });
     await sleep(1500);
     check("D item: no render / avatar / CDN request of any kind before the click", st.renderPosts.length === 0 && st.csrfHandshakes === 0 && st.v2.length === 0 && st.cdn.length === 0);
@@ -321,20 +321,20 @@ try {
     await page.waitForSelector(DRAWN, { timeout: 20000 }).catch(() => {}); await sleep(900);
     // default: on my avatar. Item replaces nothing (hats stack), shirt/hair kept; authenticated id then v2 avatar of 5000
     const bodyMe = st.renderPosts.map((b) => JSON.parse(b)).find((b) => b.avatarDefinition.assets.some((x) => x.id === 710));
-    check("D item: 'On my avatar' (default) = my worn items (shirt, hat, hair) + this item (hats stack), my body colours, own v2 avatar fetched, type read from the page (no catalog call)", st.v2.join() === "5000" && st.catalog === cat0 && bodyMe?.avatarDefinition.assets.map((x) => x.id).sort((a, b) => a - b).join() === "710,712,713,1028606" && bodyMe.avatarDefinition.bodyColors.headColor === "#FFCC99", `v2=${st.v2} assets=${bodyMe?.avatarDefinition.assets.map((x) => x.id)}`);
+    check("D item: 'On me' (default) = my worn items (shirt, hat, hair) + this item (hats stack), my body colours, own v2 avatar fetched, type read from the page (no catalog call)", st.v2.join() === "5000" && st.catalog === cat0 && bodyMe?.avatarDefinition.assets.map((x) => x.id).sort((a, b) => a - b).join() === "710,712,713,1028606" && bodyMe.avatarDefinition.bodyColors.headColor === "#FFCC99", `v2=${st.v2} assets=${bodyMe?.avatarDefinition.assets.map((x) => x.id)}`);
     const aMe = await analyze(page, OV, "item3d-my-avatar"); goodShot("D item on me", aMe);
     await page.screenshot({ path: path.join(OUT, "item3d-page-open.png"), clip: { x: 0, y: 0, width: 1100, height: 520 } });
     // item only: Roblox has no 3D model of it here (mock) -> this item alone on a grey R15 mannequin
-    await page.click(choice("Item only"));
-    await switched(page, "Item only"); await sleep(600);
+    await page.click(choice("3D"));
+    await switched(page, "3D"); await sleep(600);
     const bodyM = st.renderPosts.map((b) => JSON.parse(b)).find((b) => b.avatarDefinition.assets.length === 1);
-    check("D item: 'Item only' = only this item (id 1028606, type Hat) on a grey R15", bodyM && bodyM.avatarDefinition.assets[0].id === 1028606 && bodyM.avatarDefinition.assets[0].assetType.id === 8 && bodyM.avatarDefinition.bodyColors.headColor === "#A3A2A5" && bodyM.avatarDefinition.playerAvatarType.playerAvatarType === "R15", JSON.stringify(bodyM?.avatarDefinition.assets));
+    check("D item: '3D' = only this item (id 1028606, type Hat) on a grey R15", bodyM && bodyM.avatarDefinition.assets[0].id === 1028606 && bodyM.avatarDefinition.assets[0].assetType.id === 8 && bodyM.avatarDefinition.bodyColors.headColor === "#A3A2A5" && bodyM.avatarDefinition.playerAvatarType.playerAvatarType === "R15", JSON.stringify(bodyM?.avatarDefinition.assets));
     const a = await analyze(page, OV, "item3d-mannequin"); console.log("   item:", fmt(a)); goodShot("D item mannequin", a);
     const nPosts = st.renderPosts.length;
-    await page.click(choice("On my avatar")); await sleep(1200);
+    await page.click(choice("On me")); await sleep(1200);
     check("D item: back to my avatar comes from the session cache (no new render POST)", st.renderPosts.length === nPosts && (await page.locator(DRAWN).count()) === 1, `posts ${nPosts}->${st.renderPosts.length}`);
     await page.click(TWO_D); await sleep(400);
-    check("D item: 2D removes the viewer, pill returns", (await page.locator(CV).count()) === 0 && (await page.locator(PILL).isVisible()));
+    check("D item: 2D removes the viewer, pill returns", (await page.locator(CV).count()) === 0 && (await count(page, PICTURE_CHOSEN)) === 1);
     await page.click(PILL); await page.waitForSelector(DRAWN, { timeout: 10000 }).catch(() => {}); await sleep(500);
     check("D item: reopening re-uses the cached model (still no new render POST)", st.renderPosts.length === nPosts, `posts=${st.renderPosts.length}`);
     check("D item: no page errors", noRbx(errs).length === 0, noRbx(errs).join("|"));
@@ -351,10 +351,10 @@ try {
     check("D2 item: no page data -> at most one catalog details call at click time (type 11)", st.catalog - cat0 <= 1 && st.catalog >= 1, `catalog calls after click=${st.catalog - cat0}`);
     const meBody = st.renderPosts.map((b) => JSON.parse(b)).find((b) => b.avatarDefinition.assets.some((x) => x.id === 712));
     check("D2 item: my shirt (710) is REPLACED by this shirt (5555); hat and hair stay", meBody?.avatarDefinition.assets.map((x) => x.id).sort((a, b) => a - b).join() === "712,713,5555", meBody?.avatarDefinition.assets.map((x) => x.id).join());
-    await page.click(choice("Item only"));
-    await switched(page, "Item only"); await sleep(800);
+    await page.click(choice("3D"));
+    await switched(page, "3D"); await sleep(800);
     const manBody = st.renderPosts.map((b) => JSON.parse(b)).find((b) => b.avatarDefinition.assets.length === 1);
-    check("D2 item: 'Item only' for a classic shirt = the shirt on the mannequin (no 3D item model asked for clothing)", manBody?.avatarDefinition.assets[0].assetType.id === 11 && manBody.avatarDefinition.bodyColors.headColor === "#A3A2A5", JSON.stringify(manBody?.avatarDefinition.assets));
+    check("D2 item: '3D' for a classic shirt = the shirt on the mannequin (no 3D item model asked for clothing)", manBody?.avatarDefinition.assets[0].assetType.id === 11 && manBody.avatarDefinition.bodyColors.headColor === "#A3A2A5", JSON.stringify(manBody?.avatarDefinition.assets));
     await page.close();
     const st2 = {}; const p2 = await openPage(`${HOME}/catalog/6666/Mock-Animation`, st2);
     await p2.page.waitForSelector(PILL); await p2.page.click(PILL); await sleep(1500);
@@ -401,39 +401,38 @@ try {
     const box = () => page.evaluate(() => { const r = document.querySelector(".item-details-thumbnail-container").getBoundingClientRect(), i = document.querySelector(".info").getBoundingClientRect(); return [r.x, r.y, r.width, r.height, i.x, i.y, document.documentElement.scrollHeight].map(Math.round).join(); });
     const first = (await box()).split(",").slice(0, 6).join();
     await page.waitForSelector(`${OV}.behind`, { state: "attached", timeout: 15000 });
-    const early = await page.locator(OV).evaluate((o) => ({ wait: o.classList.contains("behind"), op: getComputedStyle(o).opacity, chip: o.getRootNode().querySelector(".wait").checkVisibility(), frames: !!o.querySelector("canvas[data-frames]") }));
+    const early = await page.locator(OV).evaluate((o) => ({ wait: o.classList.contains("behind"), op: getComputedStyle(o).opacity, chip: !o.getRootNode().querySelector(".busy").classList.contains("off"), frames: !!o.querySelector("canvas[data-frames]") }));
     check("E1 auto: while the model builds the 2D picture stays visible (overlay transparent, small 'Loading 3D' chip)", !early.frames && early.wait && Number(early.op) < 0.05 && early.chip && await page.getByText("2D picture of the item").isVisible(), JSON.stringify(early));
     await sleep(1500); const before = await box(); // the item card, further down, is in by now: what still moves is the 3D view's
     release();
     await page.waitForSelector(DRAWN, { timeout: 20000 }).catch(() => {}); await sleep(700);
-    const after = await page.locator(OV).evaluate((o) => { const root = o.getRootNode(), look = (s) => getComputedStyle(root.querySelector(s)).display; return { hidden: o.hidden, wait: o.classList.contains("behind"), op: getComputedStyle(o).opacity, chip: look(".wait") !== "none", pill: look(".open3d"), pressed: root.querySelector("[role=radio][aria-checked=true]")?.textContent }; });
-    check("E1 auto: opens in 3D with no click, 'On my avatar' selected, chip gone, pill hidden", !after.hidden && !after.wait && after.op === "1" && !after.chip && after.pill === "none" && after.pressed === "On my avatar", JSON.stringify(after));
+    const after = await page.locator(OV).evaluate((o) => { const root = o.getRootNode(); return { hidden: o.hidden, wait: o.classList.contains("behind"), op: getComputedStyle(o).opacity, chip: !root.querySelector(".busy").classList.contains("off"), pressed: root.querySelector("[role=radio][aria-checked=true]")?.textContent }; });
+    check("E1 auto: opens in 3D with no click, 'On me' selected, chip gone", !after.hidden && !after.wait && after.op === "1" && !after.chip && after.pressed === "On me", JSON.stringify(after));
     const body = st.renderPosts.map((b) => JSON.parse(b)).at(-1);
     check("E1 auto: the render is my avatar + this hat (read-only render route; no avatar write route exists in the mock)", body?.avatarDefinition.assets.map((x) => x.id).sort((a, b) => a - b).join() === "710,712,713,1028606", JSON.stringify(body?.avatarDefinition.assets.map((x) => x.id)));
     check("E1 auto: no layout shift (thumbnail box, info column and page height unchanged)", (await box()) === before && before.startsWith(`${first},`), `${first} -> ${before} -> ${await box()}`);
-    const ui = await page.locator(OV).evaluate((o) => { const t = document.querySelector(".item-details-thumbnail-container").getBoundingClientRect(), rects = (s) => [...o.querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
-      const els = rects(".bar button, .bar [role=radiogroup], .under button"), btns = rects(".bar > button, .bar > [role=radiogroup], .under > button");
+    const ui = await page.locator(OV).evaluate((o) => { const t = document.querySelector(".item-details-thumbnail-container").getBoundingClientRect(), rects = (s) => [...o.getRootNode().querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect());
+      const els = rects(".pick, .pick button, .try"), btns = rects(".pick, .try");
       const inside = els.length >= 5 && els.every((r) => r.left >= t.left && r.right <= t.right && r.top >= t.top && r.bottom <= t.bottom);
       const overlap = btns.some((a, i) => btns.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
       return { inside, overlap, n: els.length, els: els.map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom })) }; });
     ui.barHit = await page.locator(`${OV} .rx-3d-bar`).evaluate((e, els) => { const bar = e.getBoundingClientRect(); return els.some((r) => r.left < bar.right && bar.left < r.right && r.top < bar.bottom && bar.top < r.bottom); }, ui.els); delete ui.els;
-    check("E1 layout: 2D button and the avatar/item switch sit inside the picture, overlap nothing (each other or the viewer's own bar)", ui.inside && !ui.overlap && !ui.barHit, JSON.stringify(ui));
+    check("E1 layout: the switch and Test on avatar sit inside the picture, overlap nothing (each other or the viewer's own bar)", ui.inside && !ui.overlap && !ui.barHit, JSON.stringify(ui));
     await page.screenshot({ path: path.join(OUT, "item3d-auto-light.png"), clip: { x: 0, y: 0, width: 1100, height: 520 } });
     await page.click(TWO_D); await sleep(500);
-    check("E1: 2D is one click away (viewer gone, picture back, pill shown)", (await page.locator(CV).count()) === 0 && (await page.locator(PILL).isVisible()));
+    check("E1: 2D is one click away (viewer gone, picture back, pill shown)", (await page.locator(CV).count()) === 0 && (await count(page, PICTURE_CHOSEN)) === 1);
     check("E1 no page errors", noRbx(errs).length === 0, noRbx(errs).join("|"));
     await page.close();
   });
   await part("E2", async () => {
-    // E2: dark theme + Roblox's own 3D button (logged-in pages have it): ours hides, Roblox's opens RoExtra's view (on my avatar), Roblox's handler does not run
     const st = {}; const { page, errs } = await openPage(`${HOME}/catalog/1028606/Red-Baseball-Cap?dark`, st, { html: (u) => htmlFor(u).replace('<div class="thumbnail-holder">', '<button class="enable-three-dee" onclick="window.__native=(window.__native||0)+1" style="position:absolute;right:8px;bottom:8px;z-index:5">3D</button><div class="thumbnail-holder">').replace('class="rbx-body light-theme"', 'class="rbx-body dark-theme"') });
     await page.waitForSelector(DRAWN, { timeout: 20000 }).catch(() => {}); await sleep(600);
     await page.screenshot({ path: path.join(OUT, "item3d-auto-dark.png"), clip: { x: 0, y: 0, width: 1100, height: 520 } });
     await page.click(TWO_D); await sleep(400);
-    check("E2 native: with Roblox's 3D button present our pill stays hidden", !(await page.locator(PILL).isVisible()) && (await page.locator(".enable-three-dee").isVisible()));
+    check("E2 native: our switch replaces Roblox's 3D button", await page.locator(PILL).isVisible() && await page.locator(".enable-three-dee").isHidden());
     const n0 = st.renderPosts.length;
-    await page.click(".enable-three-dee"); await page.waitForSelector(DRAWN, { timeout: 15000 }).catch(() => {}); await sleep(400);
-    check("E2 native: Roblox's 3D button opens RoExtra's 3D view on my avatar, from the cache (Roblox's own handler not run, no new render)", (await page.locator(DRAWN).count()) === 1 && !(await page.evaluate(() => window.__native)) && st.renderPosts.length === n0, `native=${await page.evaluate(() => window.__native)} posts ${n0}->${st.renderPosts.length}`);
+    await page.click(PILL); await page.waitForSelector(DRAWN, { timeout: 15000 }).catch(() => {}); await sleep(400);
+    check("E2 native: the view opens again from the cache (no new render)", (await page.locator(DRAWN).count()) === 1 && st.renderPosts.length === n0, `posts ${n0}->${st.renderPosts.length}`);
     check("E2 no page errors", noRbx(errs).length === 0, noRbx(errs).join("|"));
     await page.close();
   });
@@ -441,7 +440,7 @@ try {
     // E3: logged out: nothing opens by itself, nothing is rendered or read; the pill is there
     const st = { loggedOut: true }; const { page } = await openPage(`${HOME}/catalog/1028606/Red-Baseball-Cap`, st);
     await page.waitForSelector(PILL, { timeout: 15000 }); await sleep(2500);
-    check("E3 logged out: stays 2D, no render, no avatar read, pill shown", (await page.locator(CV).count()) === 0 && st.renderPosts.length === 0 && st.v2.length === 0 && (await page.locator(PILL).isVisible()), `posts=${st.renderPosts.length} v2=${st.v2.length}`);
+    check("E3 logged out: stays 2D, no render, no avatar read, pill shown", (await page.locator(CV).count()) === 0 && st.renderPosts.length === 0 && st.v2.length === 0 && (await count(page, PICTURE_CHOSEN)) === 1, `posts=${st.renderPosts.length} v2=${st.v2.length}`);
     await page.close();
   });
   await part("E4", async () => {
@@ -465,10 +464,10 @@ try {
     await page.waitForSelector(DRAWN, { timeout: 20000 }).catch(() => {}); await sleep(600);
     const me = st.renderPosts.map((b) => JSON.parse(b)).find((b) => b.avatarDefinition.assets.some((x) => x.id === 710));
     check("E5 bundle on my avatar: my shirt/hat/hair + the bundle's head, torso and arm (animation left out), my colours", me?.avatarDefinition.assets.map((x) => x.id).sort((a, b) => a - b).join() === "710,712,713,901,902,903" && me.avatarDefinition.bodyColors.headColor === "#FFCC99", JSON.stringify(me?.avatarDefinition.assets.map((x) => x.id)));
-    await page.click(choice("Item only"));
-    await switched(page, "Item only"); await sleep(400);
+    await page.click(choice("3D"));
+    await switched(page, "3D"); await sleep(400);
     const own = st.renderPosts.map((b) => JSON.parse(b)).find((b) => b.avatarDefinition.bodyColors.headColor === "#111111");
-    check("E5 bundle 'Item only' = the bundle's own outfit (its colours and scale)", !!own && own.avatarDefinition.assets.some((x) => x.id === 901) && own.avatarDefinition.scales.height === 1.05, JSON.stringify(own?.avatarDefinition.assets.map((x) => x.id)));
+    check("E5 bundle '3D' = the bundle's own outfit (its colours and scale)", !!own && own.avatarDefinition.assets.some((x) => x.id === 901) && own.avatarDefinition.scales.height === 1.05, JSON.stringify(own?.avatarDefinition.assets.map((x) => x.id)));
     check("E5 no page errors", noRbx(errs).length === 0, noRbx(errs).join("|"));
     await page.close();
   });

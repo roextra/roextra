@@ -3,6 +3,7 @@
 import { send } from "../../../core/messages";
 import { openPage } from "../../foundation/public";
 import { themes } from "../../look/public";
+import { openPlaytime } from "../../servers/public";
 import { matches, norm, ROBLOX_WORDS, tokens } from "../search";
 import * as friends from "../friends";
 import { settingsStore } from "../store";
@@ -12,10 +13,9 @@ import { button, enter, h, mount, toast } from "../view/kit";
 import { loadSettings } from "../view/parts";
 import type { Site } from "./link";
 
-// Beside Roblox's side of the switch: the columns, title and menu rows of account-css.ts, so only the content changes.
-const PANEL = `${KEYS}#shell{gap:clamp(24px,2.4vw,44px);grid-template-columns:clamp(204px,17.2vw,245px) minmax(0,1fr)}
+const PANEL = `${KEYS}.rx{--top:var(--rx-top)}#shell{gap:clamp(24px,2.4vw,44px);grid-template-columns:clamp(204px,17.2vw,245px) minmax(0,1fr)}
 .rail{top:calc(var(--rx-top) + 25px);height:auto;max-height:calc(100dvh - var(--rx-top) - 38px);padding:0;background:none}
-main{width:100%;padding:0 0 64px}main>header{padding:0 0 6px}h1{padding:5px 0;font-size:20px;line-height:28px;letter-spacing:0}.staged .stage{top:calc(var(--rx-top) + 24px)}
+main{width:100%;min-height:100dvh;padding:0 0 64px}main>header{padding:0 0 6px}h1{padding:5px 0;font-size:20px;line-height:28px;letter-spacing:0}#groups{margin-inline:0;padding-inline:0}
 @container rx (max-width:900px){#shell{gap:24px;grid-template-columns:212px minmax(0,1fr)}}
 @container rx (max-width:740px){.rail{padding:0;margin-bottom:16px}main{padding:0 0 48px}}`;
 
@@ -26,7 +26,7 @@ export async function mountPanel(view: HTMLElement, site: Site): Promise<App> {
     const app = await mountApp({
       box, signal, inRoblox: true, all, friends, themes, search: site.search, start: "start",
       store: settingsStore(all.map((o) => o.id)),
-      open: (page) => { void send(openPage, { page }).catch(() => toast({ text: "Couldn't open that page. Try again in a moment.", kind: "bad" })); },
+      open: (page) => { void (page === "playtime" ? openPlaytime() : send(openPage, { page })).catch(() => toast({ text: "Couldn't open that page. Try again in a moment.", kind: "bad" })); },
       went: () => site.chosen(),
       menu: (open) => site.topics(open),
       others: (q, ours) => results(q, ours),
@@ -36,7 +36,6 @@ export async function mountPanel(view: HTMLElement, site: Site): Promise<App> {
       const found = !tokens(q).length ? [] : site.menu().flatMap(({ link, group }) => {
         const route = /^#!\/([\w-]+)$/.exec(link.getAttribute("href") ?? "")?.[1], name = link.textContent?.trim() ?? "";
         if (!route || !matches(` ${norm([name, group, route, ROBLOX_WORDS[route] ?? ""].join(" "))}`, q)) return [];
-        // the menu may be another one by the time it is pressed
         const b = button({ label: name, kind: "quiet", wide: true, onPress: () => { const now = site.menu().find((m) => m.link.getAttribute("href") === `#!/${route}`); if (now) site.open(now.link); } }).el;
         b.dataset["route"] = route;
         return [b];

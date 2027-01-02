@@ -32,11 +32,11 @@ let aside: (() => void) | null = null;
 function open(o: DialogOptions & { sealed?: boolean }): Dialog {
   const host = h("div"), back = deepActive(), id = uid(), side = o.at === "side";
   if (side) aside?.();
-  host.style.cssText = "display:block!important;visibility:visible!important;content-visibility:visible!important"; // no page or theme pack rule can hide it
+  host.style.cssText = "display:block!important;visibility:visible!important;content-visibility:visible!important";
   use(CSS);
   document.body.append(host);
   const root = mount(host, { closed: o.closed, css: o.css, sealed: o.sealed });
-  const body = h("div", { class: "k-bd" }, o.body), x = iconButton({ icon: iClose, label: "Close", onPress: () => close() });
+  const body = h("div", { class: "k-bd" }, o.body), x = iconButton({ icon: iClose, label: "Close", onPress: () => leave() });
   const win = h("div", { class: `k-wn k-${o.size ?? "m"}`, tabindex: -1 }, h("div", { class: "k-sheet" }), o.at === "top" ? h("h2", { class: "sr", id }, o.title) : h("header", null, h("h2", { id }, o.title), x.el), body, o.actions?.length ? h("footer", null, ...o.actions) : null);
   const scrim = h("div", { class: "k-sc", hidden: side }), el = h("dialog", { class: `k-md k-${o.at ?? "middle"}${framed.seen ? " k-fr" : ""}`, "aria-labelledby": id }, scrim, win);
   let done = () => {}, up = true;
@@ -47,22 +47,21 @@ function open(o: DialogOptions & { sealed?: boolean }): Dialog {
     up = false;
     away.disconnect(); o.signal?.removeEventListener("abort", close);
     if (side) aside = null; else { windows.splice(windows.indexOf(me), 1); navigation.removeEventListener("currententrychange", moved); }
-    // no longer modal, so the page works again at once; as a popover it stays on top while it fades
     if (!side) { el.close(); el.popover = "manual"; }
     el.inert = true; el.style.pointerEvents = "none";
     const here = host.parentNode === document.body;
     if (here && !side) el.showPopover();
-    for (const f of me.closing) f(); // after it, or the scrim that fades would cover the messages that stay
+    for (const f of me.closing) f();
     if (back instanceof HTMLElement && back.isConnected) back.focus({ preventScroll: true });
     if (here) { void run([{ el: scrim, to: { o: 0 }, ms: MS.base }]); void unmorph(win, o.from, root.destroy); } else root.destroy();
     o.onClose?.(); done();
   };
+  const leave = () => { if (!o.staysOpen?.()) close(); };
   const moved = (e: NavigationCurrentEntryChangeEvent) => { if (elsewhere(e)) close(); };
-  el.addEventListener("cancel", (e) => { e.preventDefault(); if (e.target === el) close(); });
-  el.addEventListener("close", () => { if (!el.open) close(); }); // closed by the browser itself
-  // not only through `cancel`: a window of Roblox's that is still open under ours takes the key first and calls it off
-  el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); close(); } });
-  el.addEventListener("keydown", (e) => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }, true); // the key that opened it is still down
+  el.addEventListener("cancel", (e) => { e.preventDefault(); if (e.target === el) leave(); });
+  el.addEventListener("close", () => { if (!el.open) close(); });
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.isComposing) { e.preventDefault(); leave(); } });
+  el.addEventListener("keydown", (e) => { if (e.repeat && (e.key === "Enter" || e.key === " ")) e.preventDefault(); }, true);
   if (side) {
     const fit = () => {
       const top = Math.max(0, document.getElementById("header")?.getBoundingClientRect().bottom ?? 0);
@@ -71,15 +70,14 @@ function open(o: DialogOptions & { sealed?: boolean }): Dialog {
     fit(); addEventListener("resize", fit, { signal: root.signal });
   } else scrim.addEventListener("wheel", (e) => { if (!e.ctrlKey) e.preventDefault(); }, { passive: false });
   root.box.append(el);
-  // taken away or moved elsewhere by the page, or ended by the signal of whoever opened it: whoever waits for an answer gets one
   const away = new MutationObserver(() => { if (host.parentNode !== document.body) close(); });
   for (const n of [document.body, document.documentElement, document]) away.observe(n, { childList: true });
-  if (o.signal?.aborted) queueMicrotask(close); else o.signal?.addEventListener("abort", close); // over before it began: not inside this call, confirm() is not ready for it yet
-  if (side) aside = close; else { windows.push(me); navigation.addEventListener("currententrychange", moved); } // a panel at the side may stay while the user walks through pages
-  attr(el.querySelector("[autofocus],[data-rx-first]") ?? win, "autofocus", ""); // the window itself, not its Close button: no tip pops up
+  if (o.signal?.aborted) queueMicrotask(close); else o.signal?.addEventListener("abort", close);
+  if (side) aside = close; else { windows.push(me); navigation.addEventListener("currententrychange", moved); }
+  attr(el.querySelector("[autofocus],[data-rx-first]") ?? win, "autofocus", "");
   if (side) { el.popover = "manual"; el.showPopover(); } else el.showModal();
-  const born = performance.now(); // whoever pressed twice, because nothing had happened yet, would close the window that just came
-  scrim.addEventListener("pointerdown", (e) => { if (e.isTrusted && e.button === 0 && e.timeStamp - born > 400) close(); });
+  const born = performance.now();
+  scrim.addEventListener("pointerdown", (e) => { if (e.isTrusted && e.button === 0 && e.timeStamp - born > 400) { e.preventDefault(); leave(); } });
   void run([{ el: scrim, from: { o: 0 }, ms: MS.slow }]);
   if (o.from) void morph(win, o.from); else void run([{ el: win, from: side ? { x: -24, o: 0 } : { sx: 0.96, sy: 0.96, o: 0 }, ms: MS.slow, ease: EASE.enter }]);
   return { el, root, body, closed, close };

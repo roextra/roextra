@@ -7,14 +7,13 @@ export const early: Early = { pages: "*", create: true };
 const MAX = 700, QUIET = 100; // ms: the longest wait for the new page, and how long nothing may change before it counts as drawn
 export function run(): void {
   let y = 0;
-  // Left by a step to the same address (again.feature.ts, accounts/window/frame.ts): the "#" is back before Roblox reads it. A step that was cancelled leaves it for another page: not used there
   try {
     const [at, hash, top] = (sessionStorage["rx.at"] ?? "").split("\n");
     delete sessionStorage["rx.at"];
     if (at === location.pathname + location.search) { if (hash && !location.hash) history.replaceState(0, "", hash); y = +top; }
-  } catch { /* storage is blocked */ }
+  } catch {}
   if (!("onpagereveal" in window)) return;
-  const back = () => { if (y) scrollTo({ top: y, behavior: "instant" }); y = 0; }; // once: the Back button shows this page again
+  const back = () => { if (y) scrollTo({ top: y, behavior: "instant" }); y = 0; };
   const el = document.createElement("style");
   el.textContent = "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.15s}";
   document.documentElement.append(el);
@@ -29,6 +28,6 @@ export function run(): void {
       for (const a of fades) a.pause();
       seen.observe(document, { childList: true, subtree: true });
       calm();
-    }).catch(back); // skipped: the new page is simply there
+    }).catch(back);
   });
 }

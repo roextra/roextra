@@ -13,8 +13,11 @@ const cdn = async (page, body, origin = "https://www.roblox.com") => { const got
 
 await run("files", { "item.attributes": false }, async (b, check) => {
   const page = await b.page("/catalog/5/Blue-hat", itemPage(), routes(undefined, place)), got = await cdn(page, XML), row = page.locator("#rx-item > [slot=file]");
-  await row.getByRole("button", { name: "Explorer" }).waitFor(); await row.getByRole("button", { name: "Versions" }).waitFor();
-  check("the buttons of a hat", (await row.getByRole("button").allInnerTexts()).map((t) => t.trim()).join() === "Download,Texture,Mesh,Content,Explorer,Versions", await row.getByRole("button").allInnerTexts());
+  await row.getByRole("button", { name: "More files" }).waitFor(); await row.getByRole("button", { name: "Versions" }).waitFor();
+  check("a hat shows its download first", (await row.getByRole("button").allInnerTexts()).map((t) => t.trim()).join() === "Versions,Download,", await row.getByRole("button").allInnerTexts());
+  await row.getByRole("button", { name: "More files" }).click();
+  check("the menu has the other files of a hat", (await page.getByRole("menuitem").allInnerTexts()).map((t) => t.trim()).join() === "Texture,Mesh,Content,Explorer", await page.getByRole("menuitem").allInnerTexts());
+  await page.keyboard.press("Escape");
   check("nothing is fetched before a press", got.length === 0);
   const [file] = await Promise.all([page.waitForEvent("download"), row.getByRole("button", { name: "Download" }).click()]);
   check("saved under its name, as what it is", file.suggestedFilename() === "Blue hat.rbxmx", file.suggestedFilename());
@@ -39,7 +42,7 @@ await run("files", { "item.attributes": false }, async (b, check) => {
 
   const theirs = { "https://economy.roblox.com/v2/assets/*/details": { Name: "Blue hat", AssetTypeId: 8, Creator: { CreatorType: "User", CreatorTargetId: ME + 1 } } };
   const p2 = await b.page("/catalog/5/Blue-hat", itemPage(), routes(undefined, { ...theirs, ...place })); await cdn(p2, "<a ".repeat(100_000));
-  const r2 = p2.locator("#rx-item > [slot=file]"); await r2.getByRole("button", { name: "Explorer" }).click();
+  const r2 = p2.locator("#rx-item > [slot=file]"); await r2.getByRole("button", { name: "More files" }).click(); await p2.getByRole("menuitem", { name: "Explorer" }).click();
   await p2.getByRole("dialog").getByText("RoExtra couldn't read this file.").waitFor(); check("a hostile file: said so, and the page goes on", true);
   check("someone else's item: no Versions", await r2.getByRole("button", { name: "Versions" }).count() === 0);
   await p2.close();

@@ -1,6 +1,8 @@
 // The start of the framed editor. It waits for our own script on /my/avatar to say who it is for; without the right one-time code the worker answers nothing.
+import { ourFrame, send } from "../../../../core/messages";
 import { ownPage } from "../../../../ui/own-page";
 import { readHello, readSeen, type Say } from "../link";
+import { keepLocal } from "../messages";
 import { life, loadSettings } from "./life";
 import { setMe } from "./net";
 import { setCode } from "./wire";
@@ -9,6 +11,7 @@ import { connect, seenAt } from "./visible";
 
 const TOP = "https://www.roblox.com", stop = new AbortController(), theme = new URLSearchParams(location.search).get("t") === "light" ? "light" : "dark";
 const paint = ownPage(theme);
+ourFrame.swap = (s) => send(keepLocal, s);
 const host = (s: Say): void => { if (parent !== window) parent.postMessage(s, TOP); };
 let code = "";
 addEventListener("message", (e) => {

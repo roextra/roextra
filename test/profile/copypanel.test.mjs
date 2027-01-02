@@ -29,11 +29,9 @@ const ended = (o) => ({ bought: [], skipped: [], failed: null, unknown: null, no
 
 async function world(over = {}) {
   const page = fakePage(), El = page.body.constructor, P = El.prototype;
-  // what the window uses and the small page of the kit does not have
-  if (!P.replaceChildren) {
+  if (!P.insertBefore) {
     Object.defineProperty(P, "dataset", { get() { return new Proxy({}, { get: (_, k) => this.getAttribute(`data-${k}`) ?? undefined, set: (_, k, v) => { this.setAttribute(`data-${k}`, v); return true; } }); } });
     Object.defineProperty(P, "classList", { get() { return { toggle: (c, on) => { this[`is-${c}`] = on; } }; } });
-    P.replaceChildren = function (...k) { this.textContent = ""; this.append(...k); };
     P.insertBefore = function (k, at) { if (at) at.insertAdjacentElement("beforebegin", k); else this.append(k); };
   }
   const T = globalThis.T = { me: 5, controls: [], toasts: [], asked: [], runs: [], worn: [], reads: 0, cash: 100, look: { assets: [] }, items: [{}], yes: () => true, open: async () => null, lines: async () => [line(1), line(2)], run: async (l) => ended({ bought: l.map((x) => x.key), text: "Bought." }), ...over };

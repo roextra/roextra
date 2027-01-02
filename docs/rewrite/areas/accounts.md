@@ -126,7 +126,7 @@ Other messages:
 - `rx-acct-window {open, token?}`: content script, top frame of www.roblox.com only.
 - `rx-acct-open`: opens our Accounts page, nothing else.
 - `rx-acct-recovery`: worker to an open Accounts page.
-- `postMessage {rxAcct: 1, token}` page script to frame, addressed to the extension origin; `{rxAcct: 1, close | h}` frame to page script, addressed to www.roblox.com.
+- `postMessage {rxFrame: 1, token}` page script to frame, addressed to the extension origin; `{rxFrame: 1, close | again | height}` frame to page script. The Playtime window uses the same code (`src/ui/frame.ts`, `frame-token.ts`, `frame.shared.ts`).
 - New: `rx-acct-shut`, worker to a tab: another tab opened the window, close yours (4.7).
 
 **MCP exports** (called inside the worker, signatures unchanged): `mcpAccounts.{savedUserIds, resolve, list, unlock, switchTo, saveCurrent, saveCurrentQueued, exportAll, recovery}` and `serialAccountOp`. `list` answers `enabled: false` when off. `resolve` and `switchTo` pick by id, then user id, then name or label.
@@ -288,7 +288,7 @@ Data loss first.
 | `window/switcher.feature.ts`, `window/gate.ts` | the two Roblox entries, the press, the dialog and its frame | with the page |
 | `window/banned.ts` | "Switch accounts" in the menu of Roblox's ban dialog, or "Switch account" under a notice without the gear menu | on `/not-approved`, with saved accounts |
 | `gear/gear.feature.ts` | the gear items, arrow keys | same moment |
-| `pages/switcher.*` with `window/model.ts`, `window/token.ts` | the window's content, what it shows, its secret | when the window opens |
+| `pages/switcher.*` with `window/model.ts`, `ui/frame-token.ts` | the window's content, what it shows, its secret | when the window opens |
 | `pages/accounts.*` | the Accounts page | when opened |
 | `vault/{format,crypto,transfer}.ts` | parse and write 2.1, encryption, import and export. No browser APIs | worker, on demand |
 | `worker.ts` | listens, repairs a cut-off check, hands over the rest | worker, always (small) |

@@ -99,7 +99,7 @@ export type OpenMenu = (anchor: HTMLElement, o: { label: string; items: readonly
 export type OpenPopover = (anchor: HTMLElement, o: { label: string; body: Child; side?: Side; /** Closes it. */ signal?: AbortSignal }) => Floating;
 /** `text`: "" shows nothing; an element is drawn as it is. `card`: a panel with controls in it, beside the anchor. It opens on hover and on keyboard focus. */
 export type Tooltip = (anchor: HTMLElement, text: string | (() => string | HTMLElement), o?: { card?: string }) => void;
-export interface DialogOptions { title: string; body: Child; /** Right side, main one last. */ actions?: readonly HTMLElement[]; /** "xl": for a grid of many cards. */ size?: "s" | "m" | "l" | "xl"; /** "top": near the top, without a title bar (the title is read out). "side": a panel on the left that leaves the page usable. */ at?: "middle" | "top" | "side"; /** Grow out of this card and go back into it. */ from?: Element; closed?: boolean; css?: string; /** Closes it: the feature stopped, or what it is about went away. */ signal?: AbortSignal; onClose?(): void }
+export interface DialogOptions { title: string; body: Child; /** Right side, main one last. */ actions?: readonly HTMLElement[]; /** "xl": for a grid of many cards. */ size?: "s" | "m" | "l" | "xl"; /** "top": near the top, without a title bar (the title is read out). "side": a panel on the left that leaves the page usable. */ at?: "middle" | "top" | "side"; /** Grow out of this card and go back into it. */ from?: Element; closed?: boolean; css?: string; /** Closes it: the feature stopped, or what it is about went away. */ signal?: AbortSignal; staysOpen?(): boolean; onClose?(): void }
 export interface Dialog extends Floating { readonly root: UiRoot; readonly body: HTMLElement }
 export type OpenDialog = (o: DialogOptions) => Dialog;
 /** In the browser's top layer, with its own colours and font: no theme or page style gets in. Focus starts on Cancel.
@@ -135,7 +135,7 @@ export type PageRow = (row: HTMLElement, o: { width: number; gap: number; arrow(
 export type Shelf = (o: { label: string; items: readonly HTMLElement[]; gap?: number; width?: number }) => HTMLElement;
 /** Our own pages and frames have no Roblox theme: follow the computer, or what the frame was told, with the user's accent and "less motion". Returns a way to change it. */
 export type OwnPage = (mode?: "dark" | "light") => (mode?: "dark" | "light") => void;
-export interface DisclosureOptions { label: string; body: Child | (() => Child); open?: boolean; onToggle?(open: boolean): void }
+export interface DisclosureOptions { label: string; icon?: IconPath; aside?: Child; body: Child | (() => Child); open?: boolean; onToggle?(open: boolean): void }
 export type Disclosure = (o: DisclosureOptions) => Handle<{ open: boolean }>;
 export type RollingNumber = (value: number, format?: (v: number) => string) => Handle<{ value: number }>;
 /** Grey blocks the size of what is coming, so nothing jumps. "text" rows, a "box", or a "circle". */
