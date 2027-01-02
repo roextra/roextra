@@ -1,5 +1,7 @@
 // Messages between page scripts, extension pages and the worker. Both sides import the same definition, so a name, its data and its answer
 // can't drift apart. The worker checks who sent it before anything else (worker/shell.ts).
+import type { Items } from "./settings/keys";
+
 type Sender = chrome.runtime.MessageSender;
 export type From = "roblox" | "extension" | "frame" | "any" | "worker" | ((sender: Sender) => boolean);
 export type Message<I, O> = {
@@ -14,6 +16,9 @@ export type Message<I, O> = {
   readonly answer?: O; // type only
 };
 export const message = <I = void, O = void>(name: string, o: Omit<Message<I, O>, "name" | "answer">): Message<I, O> => ({ name, ...o });
+
+export type Swap = { keys: string[]; seen: string; next: Items };
+export const ourFrame: { swap: ((s: Swap) => Promise<boolean>) | null } = { swap: null };
 
 /** For messages without data. */
 export const nothing = (): void => undefined;
